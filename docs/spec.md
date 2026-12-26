@@ -20,7 +20,8 @@ as the name for now, on 2026-12-26. `docs/design.md` holds the look and the func
 - The day changes at the player's midnight. A round begun before midnight counts for its own day.
 - Everyone gets the same daily puzzle on every device, with no server: it is worked out from the date.
 - Each device keeps the result of every daily puzzle, and works out statistics from those. A day played on two devices
-  counts once, with the result of the device that adds the other's.
+  counts once, with the result of the device that adds the other's. A round finished
+  today on the other device replaces an unfinished one here, after asking.
 - Only daily rounds count in statistics. A challenge on today's puzzle is today's puzzle; any other
   challenge is not counted.
 - A Routes puzzle needs three to six countries and has more than one shortest route. It follows the borders

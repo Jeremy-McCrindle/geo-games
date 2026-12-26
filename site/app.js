@@ -1,7 +1,7 @@
 import {load, norm, search, outline as shapeOf, daily, km, bearing, pick, hash} from './kit.js';
 import {encode, decode, merge, rank, isDay, MAX_PLAYERS} from './challenge.js';
 import {network} from './routes.js';
-import {summary, combine, pack, unpack} from './progress.js';
+import {summary, combine, rebuild, pack, unpack} from './progress.js';
 import {quizSet, chain, people, clues, QUIZ, CHAIN} from './sets.js';
 import {places, toCountry, toCity, points, PLACES, BEST} from './pinpoint.js';
 
@@ -92,7 +92,7 @@ GAMES.routes = {
   how: ['Name the countries you would cross to get from one end to the other, in any order.', 'Every guess says whether it lies on a shortest route. There can be several, so make sure your countries join up.', 'You can go a longer way round, but you have only 4 guesses to spare.', 'Every land border counts, even one with a detached part, such as Poland and Russia’s. Overseas territories do not, nor does Spain’s with Morocco.'],
 };
 const pinpoint = (salt, more) => ({
-  title: 'Pinpoint', tile: '#f29b94', board: 'globe', pin: true, scored: true, raw: Array.isArray, max: 0, limit: () => PLACES, note: () => '',
+  title: 'Pinpoint', tile: '#f29b94', board: 'globe', pin: true, scored: true, raw: x => Array.isArray(x) && x.length === 2 && x.every(Number.isFinite), max: 0, limit: () => PLACES, note: () => '',
   tally: () => round.guesses.reduce((t, _, i) => t + landed(i).points, 0), outcome: n => `${num(n)} of ${BEST} points`, short: n => `${num(n)} points`, mark: (g, i) => grade(landed(i).points), row: pinRow,
   bands: [0, 100, 200, 300, 400].map(a => [a, a === 400 ? BEST : a + 99, a === 400 ? '400+' : `${a}–${a + 99}`]),
   puzzle: (seed, day) => ({id: salt, name: 'All five places', places: places(known.filter(c => !disputed.includes(c.id)), 'pinpoint', seed, day, salt !== 'pinpoint')}),
@@ -155,7 +155,7 @@ function begin(name, seed) {
   const day = dayKey();
   const today = store.get('day.' + name), begun = seed && today?.day === seed && !today.over;   // yesterday's round, still going
   round = {seed: seed ?? day, daily: !seed || begun, guesses: [], over: null};
-  round.board = store.get('boards', {})[roundKey()] ?? [];
+  round.board = (store.get('boards', {})[roundKey()] ?? []).filter(p => !isMe(p.id));
   round.answer = G.puzzle ? G.puzzle(round.seed, isDay(round.seed)) : isDay(round.seed) ? todays(name, round.seed) : pick(poolFor(name), name, seed);
   const done = store.get('played', {})[roundKey()], s = done || !round.daily && store.get('going', {})[roundKey()] ? {...(done || store.get('going')[roundKey()]), day: round.seed} : store.get(slot());
   if (s?.day === round.seed) { round.guesses = G.raw ? s.guesses.filter(G.raw) : s.guesses.map(x => W.byId.get(x)).filter(Boolean); round.over = s.over; if (s.over && !done) keep('played', {guesses: s.guesses, over: s.over}); }
@@ -256,7 +256,7 @@ function present() {
 let said = '';
 function say(t) { said = t; $('say').textContent = typeof t === 'function' ? t() : t; }   // a function is asked again when the units change
 let toastTimer;
-function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 1800); }
+function toast(t) { (panel.open ? panel : document.body).append($('toast')); $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 1800); }
 
 function row(c, latest) {
   const m = worth(c), d = G.route ? 0 : G.gap(c, round.answer), right = m === 'x', li = el('li', {className: (right ? 'right ' : '') + (latest ? 'latest' : '')});
@@ -617,7 +617,7 @@ function help() {
 let clock;
 function stats() {
   const s = summary(store.get('log', {})[id]);
-  const y = new Date(); y.setDate(y.getDate() - 1); const live = s.last === dayKey() || s.last === dayKey(y) ? s.streak : 0;
+  const y = new Date(); y.setDate(y.getDate() - 1); const live = s.last >= dayKey(y) ? s.streak : 0;   // later than today after flying west
   const top = G.max || Math.max(8, ...Object.keys(s.dist).map(Number)), groups = G.bands ? G.bands : G.max ? [1, 2, 3, 4, 5, 6].map(n => [n, n, String(n)]) : [[1, 3, '1–3'], [4, 6, '4–6'], [7, 9, '7–9'], [10, 14, '10–14'], [15, Math.max(15, top), '15+']];
   const counts = groups.map(([a, b]) => Object.entries(s.dist).reduce((t, [n, v]) => t + (n >= a && n <= b ? v : 0), 0)), most = Math.max(1, ...counts);
   const own = round.over === 'won' && round.daily ? tally() : -1;
@@ -640,21 +640,35 @@ function settings() {
     el('div', {className: 'set'}, 'Your streaks', el('button', {className: 'pill plain', onclick: moveOut, ariaLabel: 'Move your streaks to another device'}, 'Move')));
 }
 /* ---------- moving to another device ---------- */
-/** Results from before the daily log existed, worked out from the rounds this device still holds. */
+/** What a finished daily round scored. */
+function scoreOf(name, day, guesses) {
+  if (!GAMES[name].scored) return guesses.length;
+  const playing = [id, G, round];
+  [id, G, round] = [name, GAMES[name], {guesses, answer: GAMES[name].puzzle(day, true)}]; const n = tally();
+  [id, G, round] = playing; return n;
+}
+/** Fills the log on every opening: once from the totals an older version kept, and always with a finished daily round it
+ *  lacks, which an old version still open in another tab can leave behind. */
 function startLog() {
-  if (store.get('log')) return;
-  const log = {}, add = (name, day, guesses, over, n) => {
-    if (!(name in GAMES) || !isDay(day) || !over) return;
-    if (over === 'won' && n === undefined) {
-      [id, G] = [name, GAMES[name]]; n = guesses.length;
-      if (G.scored) { round = {guesses: guesses.filter(G.raw), answer: G.puzzle(day, true)}; n = tally(); }
-      [id, G, round] = [null, null, null];
+  const first = !store.get('log'), log = store.get('log', {});
+  for (const name of Object.keys(GAMES)) {
+    const old = first && store.get('stats.' + name), slot = store.get('day.' + name);
+    if (old?.played) {
+      const seen = {};
+      for (const [key, r] of Object.entries(store.get('played', {}))) { const [game, day] = key.split('/'); if (game === name && isDay(day) && r.over) seen[day] = r.over === 'won' ? scoreOf(name, day, r.guesses) : -1; }
+      const days = rebuild(old, seen); if (Object.keys(days).length) log[name] = days;
     }
-    (log[name] ??= {})[day] ??= over === 'won' ? n : -1;
-  };
-  for (const [key, r] of Object.entries(store.get('played', {}))) { const [name, day] = key.split('/'); add(name, day, r.guesses, r.over); }
-  for (const name of Object.keys(GAMES)) { const s = store.get('day.' + name); if (s) add(name, s.day, s.guesses, s.over, s.over === 'won' ? s.n ?? s.guesses.length : undefined); }
+    if (slot?.over && isDay(slot.day)) (log[name] ??= {})[slot.day] ??= slot.over === 'won' ? slot.n ?? scoreOf(name, slot.day, slot.guesses) : -1;
+  }
   store.set('log', log);
+}
+/** What a real result can look like in each game, for links that anyone could have written. */
+function rules() {
+  return Object.fromEntries(Object.entries(GAMES).map(([name, g]) => {
+    const most = g.pin ? PLACES : g.quiz ? QUIZ : g.high ? CHAIN : g.max || (g.route ? 10 : 195), valid = x => g.raw ? g.raw(x) : W.byId.has(x);
+    return [name, {low: g.scored ? 0 : 1, high: g.pin ? BEST : most,
+      fits: (guesses, n) => guesses.length > 0 && guesses.length <= most && (g.high || !g.scored || guesses.length === most) && guesses.every(valid) && (n < 0 || scoreOf(name, dayKey(), guesses) === n)}];
+  }));
 }
 async function moveOut() {
   const today = {};
@@ -667,22 +681,25 @@ async function moveOut() {
     el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: copy}, 'Copy'), navigator.share ? el('button', {className: 'pill plain', onclick: () => navigator.share({url: url.href}).catch(() => {})}, 'Send') : ''));
 }
 async function moveIn(code) {
-  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
-  const theirs = await unpack(code, Object.keys(GAMES), dayKey(tomorrow));
+  const theirs = await unpack(code, rules(), dayKey());
   if (!theirs) return open('That link is incomplete', el('p', {}, 'Copy your progress again on the other device, and make sure the whole link comes across.'));
-  const here = store.get('log', {}), {log, added} = combine(here, theirs.log);
+  const {added} = combine(store.get('log', {}), theirs.log);
   if (!added) return open('Already up to date', el('p', {}, 'Every daily result in that link is on this device.'));
-  open('Add your progress?', el('p', {}, `This link has ${num(added)} daily ${added === 1 ? 'result' : 'results'} that ${added === 1 ? 'is' : 'are'} not on this device. Results already here stay as they are.`),
+  const replaced = Object.keys(theirs.today).filter(name => { const s = store.get('day.' + name); return s?.day === dayKey() && !s.over && s.guesses.length; }).map(name => `${GAMES[name].title} (${groupOf(name)})`);
+  open('Is this your progress?', el('p', {}, `It is from ${theirs.name ? `${theirs.name} on ` : ''}another device, and has ${num(added)} daily ${added === 1 ? 'result' : 'results'} that ${added === 1 ? 'is' : 'are'} not here. Add it only if it is yours. Results already here stay as they are.`),
+    replaced.length ? el('p', {}, `Finished there today, so your unfinished round here is replaced: ${replaced.join(', ')}.`) : '',
     el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: () => {
-      store.set('log', log);
+      const here = store.get('log', {}), empty = !Object.keys(here).length;   // read again: another tab may have finished a round since
+      store.set('log', combine(here, theirs.log).log);
       for (const [name, t] of Object.entries(theirs.today)) {
         const s = store.get('day.' + name); if (s && (s.day > t.day || s.day === t.day && s.over)) continue;
-        store.set('day.' + name, t); keep('played', {guesses: t.guesses, over: t.over}, `${name}/${t.day}`);
+        store.set('day.' + name, {...t, n: scoreOf(name, t.day, t.guesses)}); keep('played', {guesses: t.guesses, over: t.over}, `${name}/${t.day}`);
       }
-      if (!Object.keys(here).length && theirs.id) store.set('player', mine = theirs.id);   // a new device becomes the same player
+      // A new device becomes the same player. One already in use keeps its own name in challenges, and knows the other as you.
+      if (theirs.id && theirs.id !== mine) { if (empty) store.set('player', mine = theirs.id); else store.set('alsoMe', [...new Set([...store.get('alsoMe', []), theirs.id])].slice(-10)); }
       if (!prefs.name && theirs.name) setName(theirs.name);
       panel.close(); home(); toast('Added');
-    }}, 'Add'), el('button', {className: 'pill plain', onclick: () => panel.close()}, 'Cancel')));
+    }}, 'Yes, add it'), el('button', {className: 'pill plain', onclick: () => panel.close()}, 'Cancel')));
 }
 /** For the Home Screen app: iOS opens links in Safari, so a challenge or your progress can be pasted in here. */
 $('paste').onclick = () => {
@@ -712,6 +729,8 @@ async function send(text) {
 /* ---------- challenges ---------- */
 const player = () => { let p = store.get('player'); if (!p) store.set('player', p = Math.random().toString(36).slice(2, 8)); return p; };
 let mine = player();   // tells your results from your friends'; made up on this device
+/** This player, here or on a device whose progress was added here. */
+const isMe = p => p === mine || store.get('alsoMe', []).includes(p);
 const rivals = () => round.board;
 const full = () => rivals().length >= MAX_PLAYERS;
 const called = p => p.id === mine ? 'You' : p.name || 'A friend';
@@ -779,7 +798,7 @@ function go() {
   begin(name, seed && seed !== dayKey() ? seed : undefined);   // a challenge on today's puzzle is today's puzzle
   if (part === 'c' && !dare) return open('That link is incomplete', el('p', {}, 'Ask your friend to send the challenge again. Until then, here is today’s puzzle.'), el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: () => panel.close()}, 'Play today’s puzzle')));
   if (dare) {
-    round.board = merge(round.board, dare.players.filter(p => p.id !== mine));
+    round.board = merge(round.board, dare.players.filter(p => !isMe(p.id)));
     if (round.board.length) keep('boards', round.board);
     paint(false);
     if (round.over) return results();
