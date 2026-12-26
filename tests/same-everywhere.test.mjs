@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {player, ready, URL0} from './helper.mjs';
 import {open} from '../tools/shot.mjs';
 
-const GOLDEN = ['RWA IDN PER VNM', 'MEX LKA NLD CRI', 'MEX BLR MMR OMN', 'DNK FRA NIC MOZ', 'MLI-SOM IRQ-KGZ ARE-DEU AUT-KOR', 'HUN UZB YEM IRQ', 'RUS CAN MWI TJK NZL', 'NER CUB SWE LAO URY',
-  'ITA TZA AFG PER CMR AUS SYR', 'DZA HRV POL SLV MWI MYS SEN VEN'];
+const GOLDEN = ['RWA IDN PER VNM', 'MEX LKA NLD CRI', 'MEX BLR MMR OMN', 'DNK FRA NIC MOZ', 'MLI-SOM IRQ-KGZ ARE-DEU AUT-KOR', 'SWE YEM KHM KOR', 'RUS CAN MWI TJK NZL', 'NER CUB SWE LAO URY',
+  'ITA TZA AFG AUS SYR SOM NOR', 'DZA HRV POL SLV MWI MYS SEN VEN'];
 const DAYS = ['2026-12-26', '2027-01-01', '2027-01-02', '2028-02-29'];
 const answers = page => page.evaluate(async days => { return [...['countries', 'capitals', 'shapes', 'flags', 'routes', 'clues'].map(n => days.map(d => geo.todays(n, d).id).join(' ')),
     ...['pinpoint', 'pinpoint-capitals'].map(n => geo.GAMES[n].puzzle(days[0], true).places.map(c => c.id).join(' ')),

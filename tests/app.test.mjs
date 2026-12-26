@@ -8,7 +8,7 @@ const link = (hash, name) => `${hash}/c/` + Buffer.from(JSON.stringify([1, name,
 
 test('the five guessing games never share a day\'s answer in the first two years', async () => {
   const p = await player();
-  assert.equal(await p.page.evaluate(() => { let same = 0; for (let i = 0; i < 730; i++) { const d = new Date(Date.UTC(2026, 11, 31 + i)).toISOString().slice(0, 10); same += 5 - new Set(['countries', 'capitals', 'shapes', 'flags', 'clues'].map(n => geo.todays(n, d).id)).size; } return same; }), 0);
+  assert.equal(await p.page.evaluate(() => { let same = 0; for (let i = 0; i < 730; i++) { const d = new Date(Date.UTC(2026, 11, 27 + i)).toISOString().slice(0, 10); same += 5 - new Set(['countries', 'capitals', 'shapes', 'flags', 'clues'].map(n => geo.todays(n, d).id)).size; } return same; }), 0);
 });
 test('the home page shows one group at a time and remembers which', async () => {
   const p = await player(), games = () => p.page.$$eval('#games .day', x => x.map(a => a.hash)), on = () => p.page.textContent('#groups [aria-pressed=true]');

@@ -4,10 +4,13 @@ import {hash, dayNumber} from './kit.js';
 export const QUIZ = 7, CHAIN = 20;
 const shuffled = (list, salt) => list.map(c => [hash(salt + c.id), c]).sort((a, b) => a[0] - b[0] || (a[1].id < b[1].id ? -1 : 1)).map(x => x[1]);
 
-/** Seven countries to name the capital of, the largest first. A daily set works through one shuffle, leaving out `skip`. */
+/** Seven countries to name the capital of, the largest first. A daily set works through one shuffle. A country
+ *  in `skip` gives its place to one from half the list away, so the next days do not ask for that one again. */
 export function quizSet(list, seed, day, skip = []) {
   const order = day ? shuffled(list, 'quiz') : shuffled(list, 'quiz' + seed), from = day ? dayNumber(seed) * QUIZ : 0, out = [];
-  for (let i = 0; out.length < QUIZ; i++) { const c = order[(((from + i) % order.length) + order.length) % order.length]; if (!skip.includes(c)) out.push(c); }
+  const at = i => order[((i % order.length) + order.length) % order.length], fresh = c => !skip.includes(c) && !out.includes(c);
+  for (let i = 0; i < QUIZ; i++) if (fresh(at(from + i))) out.push(at(from + i));
+  for (let i = from + (order.length >> 1); out.length < QUIZ; i++) if (fresh(at(i))) out.push(at(i));
   return out.sort((a, b) => b.pop - a.pop || (a.id < b.id ? -1 : 1));
 }
 /** Countries to compare, each with its neighbour in the chain. The figures are estimates some years old, so neighbours

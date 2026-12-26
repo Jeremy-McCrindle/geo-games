@@ -43,14 +43,14 @@ const known = W.countries.filter(c => !c.tiny && c.pop > 3e6 && c.id !== 'ISR' &
 // Their outlines depend on whose claim is drawn, so they are never the answer in Shapes.
 const disputed = ['UKR', 'MAR', 'IND', 'PAK'];
 // Chad's flag is all but Romania's, and Afghanistan has two in use. A flag needs a file from tools/build-flags.mjs.
-const unfair = {shapes: disputed, flags: ['TCD', 'AFG'], clues: [...disputed, 'TCD', 'AFG'], higher: ['UKR', 'TCD', 'AFG']};
+const unfair = {shapes: disputed, flags: ['TCD', 'AFG'], clues: [...disputed, 'TCD', 'AFG'], higher: ['UKR', 'TCD', 'AFG', 'ERI', 'SOM']};   // the last two have populations far from other estimates
 const twins = {ROU: 'TCD', IDN: 'MCO'};   // answer: a look-alike, which costs no guess
 const land = network(W.countries);
 let routes;   // worked out the first time it is needed
 // These games walk one shuffle from different starting points, so they do not give each other's answer away.
 // Days before the change keep the order they were played in.
-const START = {countries: 0, capitals: 32, shapes: 64, flags: 96, clues: 48}, ONE_SHUFFLE = '2026-12-31';
-const todays = (name, day) => name in START && day >= ONE_SHUFFLE ? daily(poolFor(name), 'one country', day, START[name]) : daily(poolFor(name), name, day);
+const START = {countries: 0, capitals: 32, shapes: 64, flags: 96, clues: 49}, ONE_SHUFFLE = '2026-12-31';
+const todays = (name, day) => name in START && (day >= ONE_SHUFFLE || name === 'clues') ? daily(poolFor(name), 'one country', day, START[name]) : daily(poolFor(name), name, day);
 const poolFor = name => name === 'routes' ? routes ??= land.puzzles(known) : known.filter(c => !unfair[name]?.includes(c.id));
 const city = c => [c.cap[1], c.cap[2]];
 const country = {
@@ -116,7 +116,7 @@ const questions = {scored: true, max: 0, note: () => '', tally: () => round.gues
 GAMES.quiz = {
   ...questions, title: 'Quiz', line: `Name ${QUIZ} capitals`, tile: '#8fcfc0', board: 'globe', quiz: true, raw: x => x === null || W.byId.has(x), limit: () => QUIZ,
   label: c => c.places ? c.name : c.cap[0], keys: c => c.capKeys, ask: 'Capital city',
-  puzzle: (seed, day) => ({id: 'quiz', name: 'All seven capitals', places: quizSet(known, seed, day, day ? [todays('capitals', seed), todays('clues', seed)] : [])}),
+  puzzle: (seed, day) => ({id: 'quiz', name: 'All seven capitals', places: quizSet(known, seed, day, day ? [todays('capitals', seed), todays('clues', seed), ...GAMES['pinpoint-capitals'].puzzle(seed, true).places] : [])}),
   first: () => { const i = round.guesses.length - (round.shown ? 1 : 0), c = round.answer.places[i]; return !round.shown ? `${i + 1} of ${QUIZ}: ${c.name}` : right(i) ? `Right, ${c.cap[0]}` : `Wrong, it is ${c.cap[0]}`; },
   outcome: n => `${n} of ${QUIZ} right`, short: n => `${n} of ${QUIZ}`, bands: [[0, 1, '0–1'], [2, 3, '2–3'], [4, 5, '4–5'], [6, 6, '6'], [7, 7, '7']],
   row: (i, latest) => { const c = round.answer.places[i], said = round.guesses[i]; return questionRow(i, latest, `${c.cap[0]}, ${c.name}`, right(i) ? '' : said ? `You said ${W.byId.get(said).cap[0]}` : 'Skipped'); },
@@ -185,6 +185,7 @@ function save() {
 /** One answer in Quiz or Higher or lower: marked at once, and settled when it is the last. */
 function reply(x) {
   if (round.over || round.shown) return;
+  if (G.quiz) hold($('drop'));   // Next appears where Guess was, and a double tap must not skip the answer
   round.guesses.push(x); round.shown = true; $('q').value = ''; hits = []; showHits();
   const i = round.guesses.length - 1;
   if (G.quiz ? i + 1 === QUIZ : !right(i) || i + 1 === CHAIN) record('won'); else save();
@@ -212,11 +213,13 @@ function guess(c) {
   }
   if (matchMedia('(pointer: coarse)').matches) $('q').blur();
 }
+/** Makes a button wait, so that a double tap counts once. */
+function hold(button) { button.setAttribute('aria-disabled', 'true'); setTimeout(() => button.setAttribute('aria-disabled', 'false'), 600); }
 /** Pinpoint: the pin goes where the middle of the map is. */
 function drop() {
   const button = $('drop');
   if (round.over && !round.shown || button.getAttribute('aria-disabled') === 'true') return;
-  button.setAttribute('aria-disabled', 'true'); setTimeout(() => button.setAttribute('aria-disabled', 'false'), 600);   // a double tap must not spend the next pin
+  hold(button);   // a double tap must not spend the next pin
   if (round.shown) {
     round.shown = false;
     if (round.over) return present();
@@ -375,7 +378,12 @@ function mark() {
   $('q').setAttribute('aria-expanded', !!hits.length);
   at >= 0 ? $('q').setAttribute('aria-activedescendant', 'hit' + at) : $('q').removeAttribute('aria-activedescendant');
 }
-$('q').oninput = () => { hits = search(W.countries, $('q').value, G.keys, 5); showHits(); };
+/** Suggestions. Where the capital is the answer, typing its country must not bring it up as a near spelling. */
+function find(text) {
+  const found = search(W.countries, text, G.keys, 5), k = norm(text);
+  return (G.quiz || G.board === 'clues') && W.countries.some(c => c.keys.includes(k)) ? found.filter(h => h.score < 3) : found;
+}
+$('q').oninput = () => { hits = find($('q').value); showHits(); };
 $('q').onkeydown = e => {
   if (e.key === 'Escape') { hits = []; showHits(); }
   if (!hits.length || !/^Arrow(Up|Down)$/.test(e.key)) return;
@@ -385,7 +393,7 @@ $('form').onsubmit = e => {
   e.preventDefault();
   if (!norm($('q').value)) return $('q').focus();
   if (chosen && hits[at]) return guess(hits[at].c);
-  hits = search(W.countries, $('q').value, G.keys, 5);
+  hits = find($('q').value);
   const exact = hits.filter(h => h.score === 0), sure = exact.length === 1 ? exact[0] : hits.length === 1 && hits[0].score < 3 ? hits[0] : null;
   if (sure) return guess(sure.c);
   showHits();
@@ -523,13 +531,18 @@ function cards() {
   const flagOf = c => el('img', {src: `flags/${c.id}.svg`, alt: '', width: 84, height: 56});
   const card = (c, ...rest) => el('div', {className: 'card'}, flagOf(c), el('b', {}, c.name), ...rest);
   const answers = [['Higher', 1], ['Lower', 0]].map(([t, v]) => el('button', {className: 'pill', onclick: () => reply(v)}, t));
+  const focused = $('cards').contains(document.activeElement) || $('cards').dataset.keys === 'true';
+  $('cards').dataset.keys = focused;   // whoever answers from the keyboard keeps their place
   $('cards').replaceChildren(card(a, el('span', {}, people(a.pop))), shown ? card(b, el('span', {className: right(i) ? 'yes' : 'no'}, people(b.pop))) : card(b, el('div', {className: 'choose'}, ...answers)));
+  if (focused && !shown) $('cards').querySelector('button').focus({preventScroll: true});
   if (next) new Image().src = `flags/${next.id}.svg`;   // ready before it is needed
 }
 /** Clues: the outline is always there, and each miss adds a line. */
 function moreClues() {
-  const c = round.answer, n = round.guesses.length;
-  $('clues').replaceChildren(...clues(c, W.byId).slice(0, n).map(([title, text]) => el('li', {}, el('span', {}, title), text === null ? el('img', {src: `flags/${c.id}.svg`, alt: 'The country’s flag', width: 72, height: 48}) : el('b', {}, text))));
+  // Only what is new is added, so that a screen reader reads out the new clue alone.
+  const c = round.answer, n = round.guesses.length, list = $('clues'); if (list.dataset.round !== roundKey() || list.children.length > n) list.replaceChildren();
+  list.dataset.round = roundKey();
+  list.append(...clues(c, W.byId).slice(list.children.length, n).map(([title, text]) => el('li', {}, el('span', {}, title), text === null ? el('img', {src: `flags/${c.id}.svg`, alt: 'The country’s flag', width: 72, height: 48}) : el('b', {}, text))));
 }
 /** The flag under six covers. They come off in an order set by the puzzle, so everyone sees the same pieces. */
 function flag() {
@@ -646,7 +659,7 @@ dark.addEventListener('change', () => { applyPrefs(); view.dirty = true; });
 const titled = () => `${G.title}, ${groupOf(id).toLowerCase()}`;
 async function share() {
   const light = ['⬜', '🟨', '🟧', '🟥', '🟫', '⬛'], blue = ['1', '2', '3', '4', '5', '6'].map(n => n + '\ufe0f\u20e3');
-  const marks = trail().map(m => G.scored ? (m === 'x' || m > 4 ? '🟩' : m > 2 ? '🟨' : G.pin ? '⬜' : '🟥') : m === 'x' ? '✅' : (prefs.contrast === 'high' ? blue : light)[m]);
+  const marks = trail().map(m => G.scored ? (m === 'x' || m > 4 ? (prefs.contrast === 'high' ? '🟦' : '🟩') : m > 2 ? '🟨' : G.pin ? '⬜' : prefs.contrast === 'high' ? '🟧' : '🟥') : m === 'x' ? '✅' : (prefs.contrast === 'high' ? blue : light)[m]);
   const url = new URL(location.pathname, location.origin); url.hash = round.daily ? id : `${id}/${round.seed}`;
   const text = `Geo Games: ${titled()}${round.daily ? ', ' + dayName(round.seed) : ''}\n${outcome(tally(), round.over === 'won')}\n${marks.slice(0, 24).join('')}${marks.length > 24 ? '…' : ''}\n${url}`;
   await send(text);

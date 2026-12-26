@@ -62,7 +62,7 @@ its name, and the header says which group it is.
 | Higher or lower | whether the next country has more people | until a miss, or 20 | right or wrong with the figure |
 | Flags | the country from its flag, a sixth at a time | 6 | the same, and another piece of the flag |
 
-Pinpoint is the one game without typing: the pin stays in the middle and the map moves under it, so a finger
+Pinpoint and Higher or lower have no typing. In Pinpoint the pin stays in the middle and the map moves under it, so a finger
 never hides the spot. More points win there, and in Quiz and Higher or
 lower; fewer guesses win everywhere else.
 

@@ -22,8 +22,9 @@ as the name for now, on 2026-12-26. `docs/design.md` holds the look and the func
   challenge is not counted.
 - A Routes puzzle needs three to six countries and has more than one shortest route. It follows the borders
   in `docs/data.md`, so a border the map leaves neutral, such as Morocco and Mauritania's, cannot be crossed.
-- Clues starts with one clue, the outline, which is enough to win in one. Typing a country never gives its capital
-  away in Clues or Quiz. The daily Quiz leaves out that day's other hidden capitals.
+- Clues starts with one clue, the outline, which is enough to win in one. Typing a country does not bring up its
+  capital in Clues or Quiz, unless the capital starts with the country's name, as Kuwait City does. The daily Quiz
+  leaves out the capitals of that day's other games, and may ask for a country again sooner to do so.
 - Higher or lower only compares countries that differ by at least 30%, because its figures are from 2019.
 - In a challenge the first result stands. Your own score comes from your phone, never from a link, and the
   last 100 finished rounds are remembered.

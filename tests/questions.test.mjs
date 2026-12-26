@@ -16,6 +16,17 @@ test('Clues can be won on the first clue, and each miss adds one', async () => {
   await p.guess(wrong[5]); assert.equal((await p.state()).over, 'lost');
   await p.go('#clues/c2'); await p.guess(await cap(p)); assert.equal((await p.state()).over, 'won'); assert.match(await p.page.textContent('#done'), /Solved in 1 guess/);
 });
+test('typing a country never brings up its capital as a near spelling', async () => {
+  const p = await player(); await p.go('#quiz/q1');
+  for (const x of ['Brazil', 'Tunisia', 'Algeria']) { await p.page.fill('#q', x); assert.equal(await p.page.locator('#hits li').count(), 0, x); }
+  await p.page.fill('#q', 'Brasila'); assert.match(await p.page.textContent('#hits'), /Brasília/, 'a misspelt capital still helps');
+});
+test('a double tap on Guess still shows the answer, and I don’t know is in sight', async () => {
+  const p = await player(); await p.go('#quiz/q2'); const box = await p.page.locator('#giveup').boundingBox(); assert.ok(box.y + box.height < 659, `at ${box.y}`);
+  await p.page.fill('#q', 'Lima'); const at = await p.page.locator('#form .pill').boundingBox();
+  await p.page.touchscreen.tap(at.x + 20, at.y + 20); await p.page.waitForTimeout(120); await p.page.touchscreen.tap(at.x + 20, at.y + 20); await p.page.waitForTimeout(50);
+  assert.match((await p.state()).say, /^(Right|Wrong)/); assert.equal((await p.state()).n, 1);
+});
 test('clue texts', () => {
   const says = id => Object.fromEntries(clues(byId.get(id), byId));
   assert.equal(says('MDG').Neighbours, 'None by land'); assert.equal(says('PRT').Neighbours, 'Spain');
@@ -35,7 +46,7 @@ test('Quiz marks each answer at once, gives the right one, and scores out of sev
 });
 test('the daily Quiz never asks for the capital hidden in another game that day', async () => {
   const p = await player();
-  assert.equal(await p.page.evaluate(() => { let n = 0; for (let i = 0; i < 300; i++) { const d = new Date(Date.UTC(2026, 11, 26 + i)).toISOString().slice(0, 10), q = geo.GAMES.quiz.puzzle(d, true).places.map(c => c.id); n += q.includes(geo.todays('capitals', d).id) + q.includes(geo.todays('clues', d).id); } return n; }), 0);
+  assert.equal(await p.page.evaluate(() => { let n = 0, before = []; for (let i = 0; i < 300; i++) { const d = new Date(Date.UTC(2026, 11, 26 + i)).toISOString().slice(0, 10), q = geo.GAMES.quiz.puzzle(d, true).places.map(c => c.id); n += [geo.todays('capitals', d), geo.todays('clues', d), ...geo.GAMES['pinpoint-capitals'].puzzle(d, true).places].filter(c => q.includes(c.id)).length; n += q.filter(x => before.includes(x)).length + 7 - new Set(q).size; before = q; } return n; }), 0, 'nor one from the day before');
 });
 test('Higher or lower goes on until a miss, never asks a close call, and the higher score wins a challenge', async () => {
   const p = await player(); await p.page.evaluate(() => localStorage.setItem('geo.prefs', '{"theme":"auto","units":"km","contrast":"normal","name":"Sam"}'));

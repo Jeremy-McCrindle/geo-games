@@ -98,6 +98,7 @@ body[data-pin] #say, body[data-big] #say { font-size: 18px; font-weight: 700; }
 
 /* Questions and clues */
 #cards { display: grid; gap: 8px; margin-top: 8px; }
+body[data-big] #side { display: flex; flex-direction: column; } body[data-big] #giveup { order: -1; align-self: center; }   /* “I don’t know” stays in sight */
 body[data-big] #play { display: flex; flex-direction: column; }
 body[data-big] #drop { order: -1; margin: 0; }   /* Next stands where the text box was, so nothing moves */
 .card { display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 14px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 14px; min-height: 124px; }

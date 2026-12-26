@@ -72,7 +72,7 @@ addEventListener('error', e => { const p = document.getElementById('loading'); i
       <div id="flag" role="img" hidden><img alt=""><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <p id="flag-error" hidden>The flag did not load. <button class="link">Try again</button></p></div>
     <div id="cards" hidden></div>
-    <ul id="clues" aria-label="More clues" hidden></ul>
+    <ul id="clues" aria-label="More clues" aria-live="polite" hidden></ul>
     <button id="drop" class="pill" hidden>Drop the pin</button>
   </div>
   <section id="side" aria-label="Your guesses">
