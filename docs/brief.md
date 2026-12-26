@@ -1,0 +1,29 @@
+# Brief
+
+What the user asked for on 2026-12-26. Change this file only when the user changes the ask;
+choices made along the way go in `docs/adr/`.
+
+## The product
+
+- A web app of geography guessing games, following the patterns of the popular daily games.
+  The user named Worldle, globe-based games, and hot-and-cold country guessing, where you try to
+  find the country in as few guesses as possible. Hot and cold is the one they find most fun.
+- Subjects: countries, continents and capitals.
+- The user wants to be offered other games of this kind, and a proposal for what players can
+  configure or customize.
+- Single player and multiplayer.
+- Phones first: usually an iPhone, sometimes Android. It must also work on iPad and laptop.
+
+## Constraints
+
+- A hosted front end on something like GitHub Pages. The user does not think a back end is needed.
+- The GitHub repo is private. The published Pages site is public.
+- Architecture is delegated to the agents.
+
+## How the user wants to work
+
+- The whole software development lifecycle, run by an orchestrator agent, starting with
+  planning and research.
+- Prototype-driven: settle the look and the interaction by choosing between things they can see,
+  such as five screenshots or five HTML screens.
+- They have little time and only a phone. Ask a few questions at once, in one batch.

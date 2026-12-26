@@ -1,0 +1,17 @@
+# geo-games
+
+Daily geography guessing games, as a static web app on GitHub Pages. Read
+[docs/brief.md](docs/brief.md) first: it holds what the user asked for and how they want to work.
+
+## Rules
+
+- **The live site is public**, although the repo is private: anyone with the link can open what
+  `main` publishes. Keep the user's name, private notes and secrets out of it. A static site
+  cannot keep a secret, so any key in the bundle is public.
+- **Serve from a subpath.** The site lives at `/geo-games/`, so root-relative URLs such as
+  `/app.js` break there.
+- **Work on a branch** and reach `main` through a pull request. Every push to `main` deploys.
+- **Decisions** worth defending later go in `docs/adr/NNNN-<slug>.md`. Work to do goes in GitHub
+  Issues, through `gh`.
+- **Data and assets** (borders, flags, city lists, fonts, sounds) need a licence that allows
+  this use. Record each source and its licence in the repo.
