@@ -1,0 +1,7 @@
+{
+  "name": "geo-games",
+  "private": true,
+  "type": "module",
+  "scripts": {"test": "node --test --test-concurrency=4 'tests/*.test.mjs'", "serve": "python3 -m http.server 8790 -d site"},
+  "devDependencies": {"playwright-core": "1.66.1"}
+}
