@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#111317">
+<title>Crossing: country to country by land</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="board">
+  <a id="back" href="../" aria-label="All prototypes"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="3"/></svg></a>
+  <dl id="trip">
+    <div><dt>From</dt><dd id="from"></dd></div>
+    <div><dt>To</dt><dd id="to"></dd></div>
+  </dl>
+  <div id="count"><span id="count-label">Borders</span><span id="count-flaps" class="flaps" aria-hidden="true"></span><span id="count-text" class="sr"></span></div>
+  <div id="now"><span class="now-label">Now in</span><span id="now-flaps" class="flaps" aria-hidden="true"></span></div>
+</header>
+<main id="stage" aria-label="Map">
+  <canvas id="map"></canvas>
+  <div id="rings"></div>
+  <div id="sign" hidden><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 13h18M13 4l9 9-9 9" fill="none" stroke="currentColor" stroke-width="4"/></svg><span><b></b><i></i></span></div>
+</main>
+<section id="strip">
+  <div id="say"><p id="msg" role="status"></p><button id="giveup" type="button">Give up</button></div>
+  <div id="line"><div id="stops"></div><div id="dest"><span id="dest-name"></span><i></i></div></div>
+</section>
+<section id="end" hidden>
+  <div id="result"><h1 id="headline"></h1><p id="detail"></p></div>
+  <div id="key"><span class="k-you">Your line</span><span class="k-short">A shortest line</span></div>
+  <div id="diagram" tabindex="0" aria-label="Your line compared with a shortest line"></div>
+  <div id="acts"><button id="share" type="button">Share the line</button><button id="again" type="button">Play another</button></div>
+</section>
+<script src="../shared/d3.min.js"></script>
+<script src="../shared/topojson-client.min.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
