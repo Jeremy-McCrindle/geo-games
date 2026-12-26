@@ -1,4 +1,4 @@
-// Writes site/flags/<id>.svg for every country that can be an answer, from hampusborgos/country-flags (public domain).
+// Writes site/flags/<id>.svg for every country that can be an answer, small ones included, from hampusborgos/country-flags (public domain).
 // Usage: node tools/build-flags.mjs <country-flags checkout> <ne_10m_admin_0_countries_iso.geojson>
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,9 +7,9 @@ const [,, flags, borders] = process.argv, out = new URL('../site/flags/', import
 const {countries} = JSON.parse(fs.readFileSync(new URL('../site/world.json', import.meta.url)));
 const two = Object.fromEntries(JSON.parse(fs.readFileSync(borders)).features.map(f => [f.properties.ISO_A3_EH, f.properties.ISO_A2_EH.toLowerCase()]));
 fs.rmSync(out, {recursive: true, force: true}); fs.mkdirSync(out);
-// Not answers: two unfair flags, two countries never used as answers, and two too small to be.
-const SKIP = ['AFG', 'TCD', 'ISR', 'PSE', 'SGP', 'LBN'];
-for (const {id, pop} of countries.filter(c => c.pop > 3e6 && !SKIP.includes(c.id))) {
+// Never answers in Flags: look-alikes, a flag in dispute, and two countries that are never answers at all.
+const SKIP = ['AFG', 'TCD', 'MCO', 'ISR', 'PSE'];
+for (const {id} of countries.filter(c => !SKIP.includes(c.id))) {
   let svg = fs.readFileSync(path.join(flags, 'svg', two[id] + '.svg'), 'utf8');
   const tag = svg.match(/<svg[^>]*>/)[0], size = n => +(tag.match(new RegExp(`\\s${n}="([\\d.]+)(px)?"`))?.[1] ?? 0);
   const box = tag.match(/viewBox="([^"]+)"/)?.[1] ?? `0 0 ${size('width')} ${size('height')}`, [, , w, h] = box.split(/[\s,]+/).map(Number);

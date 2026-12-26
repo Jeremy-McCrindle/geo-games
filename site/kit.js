@@ -48,6 +48,8 @@ export function outline(c) {
     || main.coordinates[0].some(v => d3.geoDistance(v, p[0][0]) < reach));
   return {type: 'Feature', geometry: {type: 'MultiPolygon', coordinates: keep}};
 }
+/** A fixed order for a salt, the same on every device. */
+export const shuffled = (list, salt) => list.map(c => [hash(salt + c.id), c]).sort((a, b) => a[0] - b[0] || (a[1].id < b[1].id ? -1 : 1)).map(x => x[1]);
 export const dayNumber = day => Math.round((Date.parse(day) - Date.parse('2026-12-26')) / 864e5);
 /** What the globe draws: all land as one shape, and its lines. */
 function layers(topo) {

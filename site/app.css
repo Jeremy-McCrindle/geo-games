@@ -165,6 +165,16 @@ dialog .close { position: absolute; top: 14px; right: 10px; width: 44px; height:
 .scores li.me { border-color: var(--ink); font-weight: 600; } .scores li > span { overflow-wrap: anywhere; }
 .trail { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; } .trail i { width: 11px; height: 11px; border-radius: 2px; }
 .name-box { height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; background: var(--bg); font-size: 16px; width: 160px; }
+.range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.range label, .small { position: relative; display: block; } .range input, .small input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.range span, .small span { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 8px; line-height: 1.2; }
+.range span::before, .small span::before { content: ""; flex: none; width: 18px; height: 18px; border: 2px solid var(--soft); border-radius: 4px; }
+.range input:checked + span, .small input:checked + span { border-color: var(--ink); font-weight: 600; }
+.range input:checked + span::before, .small input:checked + span::before { border-color: var(--button); background: var(--button) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 14px no-repeat; }
+:root[data-theme="dark"] .range input:checked + span::before, :root[data-theme="dark"] .small input:checked + span::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23121213' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+.range input:focus-visible + span, .small input:focus-visible + span { outline: 2px solid var(--link); outline-offset: 2px; }
+.small { margin-top: 8px; } .count { color: var(--soft); text-align: center; margin: 14px 0 0; }
+.pill:disabled { opacity: .4; cursor: default; }
 .stack { display: grid; gap: 12px; margin-bottom: 16px; } .stack .name-box { width: 100%; }
 dialog .rows { margin-top: 0; }
 #panel-body > .acts { margin-top: 18px; }

@@ -1,5 +1,5 @@
 // Pinpoint: five places to find on a blank map, up to 100 points each.
-import {daily, pick, km} from './kit.js';
+import {daily, pick, km, shuffled} from './kit.js';
 
 export const PLACES = 5, BEST = PLACES * 100;
 const GROUPS = [['Africa'], ['Asia'], ['Europe'], ['North America'], ['South America', 'Oceania']];
@@ -10,6 +10,8 @@ export function places(list, salt, seed, day, later) {
   return GROUPS.map(g => { const some = list.filter(c => g.includes(c.cont)), s = salt + g[0]; return day ? daily(some, s, seed, later ? some.length >> 1 : 0) : pick(some, s + (later ? 'later' : ''), seed); })
     .sort((a, b) => b.pop - a.pop || (a.id < b.id ? -1 : 1));
 }
+/** Five places from a chosen part of the world. */
+export const placesFrom = (list, salt, seed) => shuffled(list, salt + seed).slice(0, PLACES).sort((a, b) => b.pop - a.pop || (a.id < b.id ? -1 : 1));
 /** From a pin to a country: the distance to its nearest border and where that is, or 0 inside it. */
 export function toCountry(pin, c) {
   if (d3.geoContains(c.shape, pin)) return {km: 0, at: pin};

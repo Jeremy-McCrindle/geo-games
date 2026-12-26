@@ -3,7 +3,7 @@ import {encode, decode, merge, rank, isDay, MAX_PLAYERS} from './challenge.js';
 import {network} from './routes.js';
 import {summary, combine, rebuild, pack, unpack} from './progress.js';
 import {quizSet, chain, people, clues, QUIZ, CHAIN} from './sets.js';
-import {places, toCountry, toCity, points, PLACES, BEST} from './pinpoint.js';
+import {places, placesFrom, toCountry, toCity, points, PLACES, BEST} from './pinpoint.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -44,15 +44,30 @@ const known = W.countries.filter(c => !c.tiny && c.pop > 3e6 && c.id !== 'ISR' &
 // Their outlines depend on whose claim is drawn, so they are never the answer in Shapes.
 const disputed = ['UKR', 'MAR', 'IND', 'PAK'];
 // Chad's flag is all but Romania's, and Afghanistan has two in use. A flag needs a file from tools/build-flags.mjs.
-const unfair = {shapes: disputed, flags: ['TCD', 'AFG'], clues: [...disputed, 'TCD', 'AFG'], higher: ['UKR', 'TCD', 'AFG', 'ERI', 'SOM']};   // the last two have populations far from other estimates
-const twins = {ROU: 'TCD', IDN: 'MCO'};   // answer: a look-alike, which costs no guess
+// These outlines are blobs, specks far apart, or, for Guyana, half a country.
+const shapeless = ['MCO', 'NRU', 'SMR', 'VAT', 'MDV', 'MHL', 'FSM', 'SYC', 'TON', 'TUV', 'KIR', 'ATG', 'BHS', 'PLW', 'SLB', 'VUT', 'STP', 'GRD', 'GUY'];
+const unfair = {shapes: [...disputed, ...shapeless], flags: ['TCD', 'AFG', 'MCO'], clues: [...disputed, ...shapeless, 'TCD', 'AFG', 'MCO'], pinpoint: disputed, 'pinpoint-capitals': disputed, higher: ['UKR', 'TCD', 'AFG', 'MCO', 'ERI', 'SOM']};   // the last two have populations far from other estimates
+const twins = {ROU: 'TCD', IDN: 'MCO', NLD: 'LUX', LUX: 'NLD'};   // answer: a look-alike, which costs no guess
 const land = network(W.countries);
-let routes;   // worked out the first time it is needed
 // These games walk one shuffle from different starting points, so they do not give each other's answer away.
 // Days before the change keep the order they were played in.
 const START = {countries: 0, capitals: 32, shapes: 64, flags: 96, clues: 49}, ONE_SHUFFLE = '2026-12-31';
 const todays = (name, day) => name in START && (day >= ONE_SHUFFLE || name === 'clues') ? daily(poolFor(name), 'one country', day, START[name]) : daily(poolFor(name), name, day);
-const poolFor = name => name === 'routes' ? routes ??= land.puzzles(known) : known.filter(c => !unfair[name]?.includes(c.id));
+/** Unlimited rounds can be kept to some continents, and can let small countries in. The choice is part of the seed, so a
+ *  challenge has it too: 'k3j9x2-fex' is Africa, Europe and small countries. */
+const CONTINENTS = {f: 'Africa', a: 'Asia', e: 'Europe', n: 'North America', s: 'South America', o: 'Oceania'};
+const rangeOf = seed => /^[a-z0-9]{6}-([faenso]+x?)$/.exec(seed ?? '')?.[1] ?? '';
+const within = range => W.countries.filter(c => c.id !== 'ISR' && c.id !== 'PSE' && (range.endsWith('x') || known.includes(c)) && [...range].some(k => CONTINENTS[k] === c.cont));
+const pools = new Map();
+const poolFor = (name, seed) => {
+  const range = rangeOf(seed), key = name + range;
+  if (!pools.has(key)) { const list = range ? within(range) : known; pools.set(key, name === 'routes' ? land.puzzles(list) : list.filter(c => !unfair[name]?.includes(c.id))); }
+  return pools.get(key);
+};
+/** Whether a range holds enough answers for a game to be worth playing. */
+const enough = (name, range) => poolFor(name, 'xxxxxx-' + range).length >= ({quiz: 10, higher: 30, routes: 10}[name] ?? 5);
+const headerRange = range => { const c = [...range].filter(k => k !== 'x'); return c.length === 1 ? CONTINENTS[c[0]] : c.length % 6 ? `${c.length} continents` : 'unlimited'; };
+const rangeName = range => { const c = [...range].filter(k => k !== 'x'); return [c.length === 6 ? '' : c.length < 3 ? c.map(k => CONTINENTS[k]).join(' and ') : `${c.length} continents`, range.endsWith('x') ? 'small countries too' : ''].filter(Boolean).join(', '); };
 const city = c => [c.cap[1], c.cap[2]];
 const country = {
   label: c => c.name, note: () => '', keys: c => c.keys,
@@ -95,7 +110,7 @@ const pinpoint = (salt, more) => ({
   title: 'Pinpoint', tile: '#f29b94', board: 'globe', pin: true, scored: true, raw: x => Array.isArray(x) && x.length === 2 && x.every(Number.isFinite), max: 0, limit: () => PLACES, note: () => '',
   tally: () => round.guesses.reduce((t, _, i) => t + landed(i).points, 0), outcome: n => `${num(n)} of ${BEST} points`, short: n => `${num(n)} points`, mark: (g, i) => grade(landed(i).points), row: pinRow,
   bands: [0, 100, 200, 300, 400].map(a => [a, a === 400 ? BEST : a + 99, a === 400 ? '400+' : `${a}–${a + 99}`]),
-  puzzle: (seed, day) => ({id: salt, name: 'All five places', places: places(known.filter(c => !disputed.includes(c.id)), 'pinpoint', seed, day, salt !== 'pinpoint')}),
+  puzzle: (seed, day) => ({id: salt, name: 'All five places', places: rangeOf(seed) ? placesFrom(poolFor(salt, seed), salt, seed) : places(poolFor(salt), 'pinpoint', seed, day, salt !== 'pinpoint')}),
   first: () => { const i = round.guesses.length - (round.shown ? 1 : 0), c = round.answer.places[i]; if (!round.shown) return `${i + 1} of ${PLACES}: ${G.label(c)}`; const r = landed(i); return `${r.km ? far(r.km) + ' away' : 'Right on it'}, ${r.points} points`; },
   ...more,
 });
@@ -117,7 +132,7 @@ const questions = {scored: true, max: 0, note: () => '', tally: () => round.gues
 GAMES.quiz = {
   ...questions, title: 'Quiz', line: `Name ${QUIZ} capitals`, tile: '#8fcfc0', board: 'globe', quiz: true, raw: x => x === null || W.byId.has(x), limit: () => QUIZ,
   label: c => c.places ? c.name : c.cap[0], keys: c => c.capKeys, ask: 'Capital city',
-  puzzle: (seed, day) => ({id: 'quiz', name: 'All seven capitals', places: quizSet(known, seed, day, day ? [todays('capitals', seed), todays('clues', seed), ...GAMES['pinpoint-capitals'].puzzle(seed, true).places] : [])}),
+  puzzle: (seed, day) => ({id: 'quiz', name: 'All seven capitals', places: quizSet(poolFor('quiz', seed), seed, day, day ? [todays('capitals', seed), todays('clues', seed), ...GAMES['pinpoint-capitals'].puzzle(seed, true).places] : [])}),
   first: () => { const i = round.guesses.length - (round.shown ? 1 : 0), c = round.answer.places[i]; return !round.shown ? `${i + 1} of ${QUIZ}: ${c.name}` : right(i) ? `Right, ${c.cap[0]}` : `Wrong, it is ${c.cap[0]}`; },
   outcome: n => `${n} of ${QUIZ} right`, short: n => `${n} of ${QUIZ}`, bands: [[0, 1, '0–1'], [2, 3, '2–3'], [4, 5, '4–5'], [6, 6, '6'], [7, 7, '7']],
   row: (i, latest) => { const c = round.answer.places[i], said = round.guesses[i]; return questionRow(i, latest, `${c.cap[0]}, ${c.name}`, right(i) ? '' : said ? `You said ${W.byId.get(said).cap[0]}` : 'Skipped'); },
@@ -125,7 +140,7 @@ GAMES.quiz = {
 };
 GAMES.higher = {
   ...questions, title: 'Higher or lower', line: 'Compare populations', tile: '#b4c0ee', board: 'cards', high: true, raw: x => x === 0 || x === 1, limit: () => 0, label: c => c.name,
-  puzzle: seed => ({id: 'higher', name: 'Higher or lower', chain: chain(poolFor('higher'), seed)}),
+  puzzle: seed => ({id: 'higher', name: 'Higher or lower', chain: chain(poolFor('higher', seed), seed)}),
   first: () => { const n = round.guesses.length, c = round.answer.chain; return round.shown ? `${right(n - 1) ? 'Right' : 'Wrong'}, ${tally()} in a row` : `Does ${c[n + 1].name} have more people than ${c[n].name}, or fewer?`; },
   outcome: n => `${n} in a row`, short: n => `${n} in a row`, bands: [[0, 2, '0–2'], [3, 5, '3–5'], [6, 9, '6–9'], [10, 14, '10–14'], [15, CHAIN, '15+']],
   row: (i, latest) => { const c = round.answer.chain[i + 1]; return questionRow(i, latest, c.name, people(c.pop)); },
@@ -156,7 +171,7 @@ function begin(name, seed) {
   const today = store.get('day.' + name), begun = seed && today?.day === seed && !today.over;   // yesterday's round, still going
   round = {seed: seed ?? day, daily: !seed || begun, guesses: [], over: null};
   round.board = (store.get('boards', {})[roundKey()] ?? []).filter(p => !isMe(p.id));
-  round.answer = G.puzzle ? G.puzzle(round.seed, isDay(round.seed)) : isDay(round.seed) ? todays(name, round.seed) : pick(poolFor(name), name, seed);
+  round.answer = G.puzzle ? G.puzzle(round.seed, isDay(round.seed)) : isDay(round.seed) ? todays(name, round.seed) : pick(poolFor(name, seed), name, seed);
   const done = store.get('played', {})[roundKey()], s = done || !round.daily && store.get('going', {})[roundKey()] ? {...(done || store.get('going')[roundKey()]), day: round.seed} : store.get(slot());
   if (s?.day === round.seed) { round.guesses = G.raw ? s.guesses.filter(G.raw) : s.guesses.map(x => W.byId.get(x)).filter(Boolean); round.over = s.over; if (s.over && !done) keep('played', {guesses: s.guesses, over: s.over}); }
   $('q').value = ''; hits = []; showHits();
@@ -297,7 +312,7 @@ function pinRow(i, latest) {
 function paint(moved) {
   document.body.dataset.board = G.board; document.body.dataset.rows = G.max ? 'table' : 'list';
   const {guesses, answer} = round, over = !round.shown && round.over, last = guesses.at(-1);   // Pinpoint shows the last pin before the score
-  $('title').replaceChildren(G.title); $('title').append(el('small', {}, groupOf(id) + (rivals().length ? ', challenge' : round.daily ? '' : isDay(round.seed) ? ', ' + dayName(round.seed) : ', unlimited')));
+  $('title').replaceChildren(G.title); $('title').append(el('small', {}, groupOf(id) + (rivals().length ? ', challenge' : round.daily ? '' : isDay(round.seed) ? ', ' + dayName(round.seed) : ', ' + headerRange(rangeOf(round.seed)))));
   cv.hidden = G.board === 'flag' || G.board === 'cards'; $('flag').hidden = G.board !== 'flag'; $('flag-error').hidden = true; if (G.board === 'flag') flag();
   $('cards').hidden = !G.high || !!over; if (G.high && !over) cards();
   $('clues').hidden = G.board !== 'clues' || !!over; if (!$('clues').hidden) moreClues();
@@ -340,13 +355,31 @@ function unlimited(name) {
 }
 /** A seed whose answer you have not had lately. */
 function freshSeed(name) {
-  let seed = newSeed(); if (!(name in START)) return seed;
-  const list = poolFor(name), lately = new Set(Object.keys(store.get('played', {})).filter(k => k.startsWith(name + '/')).slice(-40).map(k => { const s = k.slice(name.length + 1); return isDay(s) ? todays(name, s) : pick(list, name, s); }));
-  for (let i = 0; i < 30 && lately.has(pick(list, name, seed)); i++) seed = newSeed();
+  const end = prefs.range && enough(name, prefs.range) ? '-' + prefs.range : ''; let seed = newSeed() + end; if (!(name in START)) return seed;
+  const lately = new Set(Object.keys(store.get('played', {})).filter(k => k.startsWith(name + '/')).slice(-40).map(k => { const s = k.slice(name.length + 1); return isDay(s) ? todays(name, s) : pick(poolFor(name, s), name, s); }));
+  for (let i = 0; i < 30 && lately.has(pick(poolFor(name, seed), name, seed)); i++) seed = newSeed() + end;
   return seed;
 }
-const newSeed = () => Math.random().toString(36).slice(2, 8);
-function another() { $('panel').close(); location.hash = `${id}/${freshSeed(id)}`; scrollTo(0, 0); }
+const newSeed = () => Array.from({length: 6}, () => Math.floor(Math.random() * 36).toString(36)).join('');
+/** Which countries unlimited rounds draw from, asked before the first one and remembered. */
+function chooseRange(name) {
+  const all = Object.keys(CONTINENTS), saved = prefs.range || all.join('');
+  const boxes = all.map(k => el('input', {type: 'checkbox', value: k, checked: saved.includes(k), onchange: count})), small = el('input', {type: 'checkbox', value: 'x', checked: saved.endsWith('x'), onchange: count});
+  const note = el('p', {className: 'count'}), play = el('button', {className: 'pill', onclick: () => {
+    const r = range(); prefs.range = r === all.join('') ? '' : r; store.set('prefs', prefs);
+    panel.close(); location.hash = `${name}/${freshSeed(name)}`;
+  }}, 'Play');
+  note.setAttribute('role', 'status');
+  function range() { return [...boxes, small].filter(b => b.checked).map(b => b.value).join(''); }
+  function count() {
+    const r = range(), ok = r.replace('x', '') !== '' && enough(name, r), n = ok ? poolFor(name, 'xxxxxx-' + r).length : 0; play.disabled = !ok;
+    note.textContent = ok ? `${num(n)} ${GAMES[name].route ? 'routes' : groupOf(name).toLowerCase()} to draw from` : 'Too few for this game. Add a continent, or small countries.';
+  }
+  open(`Unlimited ${GAMES[name].title}`, el('div', {className: 'range'}, ...boxes.map((b, i) => el('label', {}, b, el('span', {}, CONTINENTS[all[i]])))),
+    el('label', {className: 'small'}, small, el('span', {}, 'Small countries too')), note, el('div', {className: 'acts'}, play));
+  count();
+}
+function another() { if (round.daily) return chooseRange(id); $('panel').close(); location.hash = `${id}/${freshSeed(id)}`; scrollTo(0, 0); }
 
 let armed = false;
 $('giveup').onclick = () => {
@@ -762,7 +795,7 @@ function results() {
 function invite() {
   const parts = rank(rivals(), G.scored).map(p => el('li', {}, `${called(p)}: ${G.scored ? outcome(p.n) : p.won ? tries(p.n) : 'not solved'}`));
   store.set('seen.' + id.split('-')[0], true);
-  open(rivals().length === 1 ? `${called(rivals()[0])} challenged you` : 'You are challenged', el('p', {}, `Same puzzle, one round each. ${G.line}.`), el('h3', {}, 'To beat'), el('ul', {className: 'how'}, ...parts),
+  open(rivals().length === 1 ? `${called(rivals()[0])} challenged you` : 'You are challenged', el('p', {}, `Same puzzle, one round each. ${G.line}${rangeOf(round.seed) ? ` (${rangeName(rangeOf(round.seed))})` : ''}.`), el('h3', {}, 'To beat'), el('ul', {className: 'how'}, ...parts),
     el('h3', {}, 'How it works'), el('ul', {className: 'how'}, ...G.how.map(t => el('li', {}, t))), el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: () => panel.close()}, 'Play')));
 }
 
@@ -780,7 +813,7 @@ function home() {
     const [label, done] = now?.over ? [g.scored ? g.short(now.n) : now.over === 'won' ? `Solved in ${now.guesses.length}` : 'Finished', true] : [now?.guesses.length ? 'Continue' : 'Play', false];
     const {going, href} = unlimited(name);
     return el('li', {}, el('a', {className: 'day', href: '#' + name}, tile, el('div', {}, el('b', {}, g.title), el('span', {}, g.line)), el('span', {className: 'pill' + (done ? ' done' : '')}, label)),
-      el('a', {className: 'more', href, ariaLabel: `${going ? 'Continue unlimited' : 'Unlimited'} ${g.title}`}, going ? 'Continue unlimited' : 'Unlimited'));
+      el('a', {className: 'more', href, onclick: e => { if (!going) { e.preventDefault(); chooseRange(name); } }, ariaLabel: `${going ? 'Continue unlimited' : 'Unlimited'} ${g.title}`}, going ? 'Continue unlimited' : 'Unlimited'));
   }));
 }
 function go() {

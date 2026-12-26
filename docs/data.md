@@ -32,6 +32,9 @@ Consequences worth knowing:
   depend on whose claim is drawn. They are ordinary answers in the other games.
 - Chad and Afghanistan are never the answer in Flags: Chad's flag is all but identical to Romania's, and
   Afghanistan has two in use. Guessing Chad for Romania, or Monaco for Indonesia, costs nothing.
+- Small countries, those under 3 million people or 12,000 km², are answers only in unlimited rounds that let them in.
+  Nineteen of them are never answers in Shapes or Clues, because their outlines are blobs or specks (`shapeless` in
+  `site/app.js`), and Monaco never is in Flags, where it looks like Indonesia.
 - Clues leaves out the same six countries as Shapes and Flags together, and Higher or lower leaves out Ukraine,
   Chad and Afghanistan, and also Eritrea and Somalia, whose figures are far from other estimates. Its populations are Natural Earth's estimates, mostly for 2019.
 - Israel and Palestine can be guessed, and are never answers for now. No Routes puzzle needs them, which

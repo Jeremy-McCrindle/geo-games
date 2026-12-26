@@ -19,7 +19,7 @@ test('every device gets the same daily puzzle, and an update does not change it'
 });
 test('unlimited play is open before the daily, and an unfinished round can be continued', async () => {
   const p = await player();
-  await p.page.locator('#games .more').first().tap(); await p.page.waitForFunction(() => geo.round); const {answer} = await p.state();
+  await p.page.locator('#games .more').first().tap(); await p.page.locator('#panel .pill').tap(); await p.page.waitForFunction(() => geo.round); const {answer} = await p.state();
   await p.guess(answer === 'Fiji' ? 'Peru' : 'Fiji'); await p.go('');
   assert.equal(await p.page.locator('#games .more').first().textContent(), 'Continue unlimited');
   await p.page.locator('#games .more').first().tap(); await p.page.waitForFunction(() => geo.round);
