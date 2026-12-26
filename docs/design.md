@@ -51,6 +51,10 @@ Distance is always the gap between the nearest borders, or between cities when t
 | Capitals | the hidden capital | none | the same, between cities |
 | Shapes | the country from its outline | 6 | distance, direction, closeness |
 | Routes | the countries that join two others by land | the shortest, and 4 more | on a shortest route, one country longer, or off the route |
+| Pinpoint | five countries, or five capitals, on a map with only coasts | 5 pins | distance and up to 100 points each |
 | Flags | the country from its flag, a sixth at a time | 6 | the same, and another piece of the flag |
+
+Pinpoint is the one game without typing: the pin stays in the middle and the map moves under it, so a finger
+never hides the spot. More points win there; fewer guesses win everywhere else.
 
 A new game must fit the shell. Add it here first.
