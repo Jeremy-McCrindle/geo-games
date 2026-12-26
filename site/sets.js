@@ -1,12 +1,12 @@
 // The two games made of quick questions: Quiz, a set of capitals, and Higher or lower, a chain of countries.
-import {hash, dayNumber} from './kit.js';
+import {shuffled, dayNumber} from './kit.js';
 
 export const QUIZ = 7, CHAIN = 20;
-const shuffled = (list, salt) => list.map(c => [hash(salt + c.id), c]).sort((a, b) => a[0] - b[0] || (a[1].id < b[1].id ? -1 : 1)).map(x => x[1]);
 
 /** Seven countries to name the capital of, the largest first. A daily set works through one shuffle. A country
  *  in `skip` gives its place to one from half the list away, so the next days do not ask for that one again. */
 export function quizSet(list, seed, day, skip = []) {
+  if (list.length < QUIZ + skip.length) throw new Error('too few countries for a quiz');
   const order = day ? shuffled(list, 'quiz') : shuffled(list, 'quiz' + seed), from = day ? dayNumber(seed) * QUIZ : 0, out = [];
   const at = i => order[((i % order.length) + order.length) % order.length], fresh = c => !skip.includes(c) && !out.includes(c);
   for (let i = 0; i < QUIZ; i++) if (fresh(at(from + i))) out.push(at(from + i));
@@ -16,15 +16,20 @@ export function quizSet(list, seed, day, skip = []) {
 /** Countries to compare, each with its neighbour in the chain. The figures are estimates some years old, so neighbours
  *  differ by at least 30%: newer figures should not turn an answer round. */
 export function chain(list, seed) {
-  const left = shuffled(list, 'chain' + seed), out = [left.shift()];
-  while (out.length <= CHAIN) {
-    const last = out.at(-1).pop, i = left.findIndex(c => Math.max(c.pop, last) / Math.min(c.pop, last) >= 1.3);
-    out.push(...left.splice(i, 1));
+  // In a short list the last few can all be too close, so another order is tried.
+  for (let turn = 0; turn < 200; turn++) {
+    const left = shuffled(list, 'chain' + seed + (turn || '')), out = [left.shift()];
+    while (out.length <= CHAIN) {
+      const last = out.at(-1).pop, i = left.findIndex(c => Math.max(c.pop, last) / Math.min(c.pop, last) >= 1.3);
+      if (i < 0) break;
+      out.push(...left.splice(i, 1));
+    }
+    if (out.length > CHAIN) return out;
   }
-  return out;
+  return null;
 }
 /** Population in words, rounded as an estimate should be. */
-export const people = n => n >= 995e6 ? `${(n / 1e9).toFixed(1)} billion` : n >= 9.95e6 ? `${Math.round(n / 1e6)} million` : `${(n / 1e6).toFixed(1)} million`;
+export const people = n => n >= 995e6 ? `${(n / 1e9).toFixed(1)} billion` : n >= 9.95e6 ? `${Math.round(n / 1e6)} million` : n >= 9.95e5 ? `${(n / 1e6).toFixed(1)} million` : new Intl.NumberFormat().format(n < 1000 ? Math.round(n / 10) * 10 : +n.toPrecision(2));
 
 /** What the later clues of a capital say. The first clue is the outline, which is enough on its own. */
 export function clues(c, byId) {

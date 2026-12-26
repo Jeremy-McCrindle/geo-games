@@ -5,8 +5,8 @@ import {player, ready, URL0} from './helper.mjs';
 import {open} from '../tools/shot.mjs';
 
 test('every possible answer has a flag', async () => {
-  const p = await player(), ids = await p.page.evaluate(() => geo.poolFor('flags').map(c => c.id));
-  assert.ok(ids.length > 120); await Promise.all(ids.map(id => access(new URL(`../site/flags/${id}.svg`, import.meta.url))));
+  const p = await player(), ids = await p.page.evaluate(() => geo.poolFor('flags', 'aaaaaa-faensox').map(c => c.id));
+  assert.ok(ids.length > 180); await Promise.all(ids.map(id => access(new URL(`../site/flags/${id}.svg`, import.meta.url))));
 });
 test('each miss uncovers one more piece, the same ones for everyone, and the end shows it all', async () => {
   const [a, b] = await Promise.all([player(), player()]), shown = p => p.page.$$eval('#flag i', x => x.map(t => +t.classList.contains('off')).join(''));

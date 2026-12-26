@@ -10,6 +10,7 @@ as the name for now, on 2026-12-26. `docs/design.md` holds the look and the func
 - Each game has a daily puzzle, its own streak, and unlimited play at any time. The two kinds of Pinpoint never use
   the same country on the same day.
 - **Alone:** statistics, streaks and spoiler-free sharing, saved on the device.
+- **Unlimited rounds** can be kept to some continents, and can let small countries in. The choice is remembered.
 - **On several devices:** a link carries your daily results to another device, where the two histories are joined.
 - **With friends:** a challenge link gives a friend the same puzzle and your score to beat. Their reply
   adds their score, so a group of up to twelve builds one table by passing the link on.
@@ -22,6 +23,8 @@ as the name for now, on 2026-12-26. `docs/design.md` holds the look and the func
 - Each device keeps the result of every daily puzzle, and works out statistics from those. A day played on two devices
   counts once, with the result of the device that adds the other's. A round finished
   today on the other device replaces an unfinished one here, after asking.
+- The daily puzzle ignores the choice of continents. An unlimited round carries it in its seed, as `k3j9x2-fex` for
+  Africa, Europe and small countries, so a challenge asks both players the same. Seeds without it keep their puzzle.
 - Only daily rounds count in statistics. A challenge on today's puzzle is today's puzzle; any other
   challenge is not counted.
 - A Routes puzzle needs three to six countries and has more than one shortest route. It follows the borders
