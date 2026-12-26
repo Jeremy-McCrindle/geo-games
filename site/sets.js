@@ -6,6 +6,7 @@ export const QUIZ = 7, CHAIN = 20;
 /** Seven countries to name the capital of, the largest first. A daily set works through one shuffle. A country
  *  in `skip` gives its place to one from half the list away, so the next days do not ask for that one again. */
 export function quizSet(list, seed, day, skip = []) {
+  if (list.length < QUIZ + skip.length) throw new Error('too few countries for a quiz');
   const order = day ? shuffled(list, 'quiz') : shuffled(list, 'quiz' + seed), from = day ? dayNumber(seed) * QUIZ : 0, out = [];
   const at = i => order[((i % order.length) + order.length) % order.length], fresh = c => !skip.includes(c) && !out.includes(c);
   for (let i = 0; i < QUIZ; i++) if (fresh(at(from + i))) out.push(at(from + i));
@@ -28,7 +29,7 @@ export function chain(list, seed) {
   return null;
 }
 /** Population in words, rounded as an estimate should be. */
-export const people = n => n >= 995e6 ? `${(n / 1e9).toFixed(1)} billion` : n >= 9.95e6 ? `${Math.round(n / 1e6)} million` : `${(n / 1e6).toFixed(1)} million`;
+export const people = n => n >= 995e6 ? `${(n / 1e9).toFixed(1)} billion` : n >= 9.95e6 ? `${Math.round(n / 1e6)} million` : n >= 9.95e5 ? `${(n / 1e6).toFixed(1)} million` : new Intl.NumberFormat().format(n < 1000 ? Math.round(n / 10) * 10 : +n.toPrecision(2));
 
 /** What the later clues of a capital say. The first clue is the outline, which is enough on its own. */
 export function clues(c, byId) {

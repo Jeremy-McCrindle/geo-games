@@ -30,3 +30,19 @@ test('choosing a range, too few countries, playing on in it, and sharing it with
   await p.page.locator('#done button', {hasText: 'Play another'}).tap(); await p.page.waitForFunction(s => geo.round.seed !== s, first); assert.match(await p.page.evaluate(() => geo.round.seed), /-ox$/);
   await p.go('#shapes'); assert.equal(await p.page.evaluate(() => geo.round.daily && geo.known.includes(geo.round.answer)), true, 'the daily is the same for everyone');
 });
+test('a link with too narrow a range opens today’s puzzle instead of breaking', async () => {
+  const p = await player();
+  for (const h of ['quiz/abcdef-o', 'higher/abcdef-s', 'routes/abcdef-n', 'shapes/abcdef-o', 'higher/c/' + Buffer.from(JSON.stringify([1, 'abcdef-o', ['a', 'A', 1, 1, '']])).toString('base64url')]) {
+    await p.go('#' + h); assert.equal(await p.title(), 'That link is incomplete', h); assert.equal(await p.page.evaluate(() => geo.round.daily), true);
+  }
+});
+test('small numbers of people are written out, and tiny countries can be seen in Quiz', async () => {
+  const {people} = await import('../site/sets.js');
+  assert.deepEqual([825, 11646, 58791, 623000, 1310000, 9500000, 67059887, 1397715000].map(people), ['830', '12,000', '59,000', '620,000', '1.3 million', '9.5 million', '67 million', '1.4 billion']);
+  const p = await player(); await p.go('#quiz/z10002-ox'); const dark = () => p.page.evaluate(() => { const c = document.querySelector('#canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i] === 26 && d[i + 1] === 26 && d[i + 2] === 26; return n; });
+  for (let i = 0; i < 7; i++) { await p.page.waitForFunction(() => !geo.view.dirty); assert.ok(await dark() > 60, `question ${i + 1}`); await p.page.locator('#giveup').tap(); if (i < 6) await p.page.locator('#drop').tap(); }
+});
+test('playing on in a small range does not give the same answer twice running', async () => {
+  const p = await player(); await p.page.evaluate(() => localStorage.setItem('geo.prefs', '{"theme":"auto","units":"km","contrast":"normal","range":"ox"}')); await p.go('#shapes/abcdef-ox'); let last = null;
+  for (let i = 0; i < 12; i++) { const {answer} = await p.state(); assert.notEqual(answer, last, `round ${i}`); last = answer; await p.win(); await p.page.locator('#done button', {hasText: 'Play another'}).tap(); await p.page.waitForFunction(() => !geo.round.over); }
+});

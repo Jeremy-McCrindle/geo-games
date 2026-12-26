@@ -46,7 +46,8 @@ const disputed = ['UKR', 'MAR', 'IND', 'PAK'];
 // Chad's flag is all but Romania's, and Afghanistan has two in use. A flag needs a file from tools/build-flags.mjs.
 // These outlines are blobs, specks far apart, or, for Guyana, half a country.
 const shapeless = ['MCO', 'NRU', 'SMR', 'VAT', 'MDV', 'MHL', 'FSM', 'SYC', 'TON', 'TUV', 'KIR', 'ATG', 'BHS', 'PLW', 'SLB', 'VUT', 'STP', 'GRD', 'GUY'];
-const unfair = {shapes: [...disputed, ...shapeless], flags: ['TCD', 'AFG', 'MCO'], clues: [...disputed, ...shapeless, 'TCD', 'AFG', 'MCO'], pinpoint: disputed, 'pinpoint-capitals': disputed, higher: ['UKR', 'TCD', 'AFG', 'MCO', 'ERI', 'SOM']};   // the last two have populations far from other estimates
+const moving = ['GNQ'];   // Equatorial Guinea decreed a new capital in January 2026, and sources differ on whether it has moved
+const unfair = {shapes: [...disputed, ...shapeless], flags: ['TCD', 'AFG', 'MCO'], clues: [...disputed, ...shapeless, ...moving, 'TCD', 'AFG', 'MCO'], pinpoint: [...disputed, 'GUY'], 'pinpoint-capitals': [...disputed, ...moving], capitals: moving, quiz: moving, higher: ['UKR', 'TCD', 'AFG', 'MCO', 'ERI', 'SOM']};   // the last two have populations far from other estimates
 const twins = {ROU: 'TCD', IDN: 'MCO', NLD: 'LUX', LUX: 'NLD'};   // answer: a look-alike, which costs no guess
 const land = network(W.countries);
 // These games walk one shuffle from different starting points, so they do not give each other's answer away.
@@ -356,7 +357,7 @@ function unlimited(name) {
 /** A seed whose answer you have not had lately. */
 function freshSeed(name) {
   const end = prefs.range && enough(name, prefs.range) ? '-' + prefs.range : ''; let seed = newSeed() + end; if (!(name in START)) return seed;
-  const lately = new Set(Object.keys(store.get('played', {})).filter(k => k.startsWith(name + '/')).slice(-40).map(k => { const s = k.slice(name.length + 1); return isDay(s) ? todays(name, s) : pick(poolFor(name, s), name, s); }));
+  const lately = new Set(Object.keys(store.get('played', {})).filter(k => k.startsWith(name + '/')).slice(-Math.min(40, poolFor(name, 'xxxxxx' + end).length >> 1)).map(k => { const s = k.slice(name.length + 1); return isDay(s) ? todays(name, s) : pick(poolFor(name, s), name, s); }));
   for (let i = 0; i < 30 && lately.has(pick(poolFor(name, seed), name, seed)); i++) seed = newSeed() + end;
   return seed;
 }
@@ -373,13 +374,13 @@ function chooseRange(name) {
   function range() { return [...boxes, small].filter(b => b.checked).map(b => b.value).join(''); }
   function count() {
     const r = range(), ok = r.replace('x', '') !== '' && enough(name, r), n = ok ? poolFor(name, 'xxxxxx-' + r).length : 0; play.disabled = !ok;
-    note.textContent = ok ? `${num(n)} ${GAMES[name].route ? 'routes' : groupOf(name).toLowerCase()} to draw from` : 'Too few for this game. Add a continent, or small countries.';
+    note.textContent = ok ? `${num(n)} ${GAMES[name].route ? 'routes' : groupOf(name).toLowerCase()} to draw from` : `Too few for this game. Add a continent${small.checked ? '' : ', or small countries'}.`;
   }
   open(`Unlimited ${GAMES[name].title}`, el('div', {className: 'range'}, ...boxes.map((b, i) => el('label', {}, b, el('span', {}, CONTINENTS[all[i]])))),
     el('label', {className: 'small'}, small, el('span', {}, 'Small countries too')), note, el('div', {className: 'acts'}, play));
   count();
 }
-function another() { if (round.daily) return chooseRange(id); $('panel').close(); location.hash = `${id}/${freshSeed(id)}`; scrollTo(0, 0); }
+function another() { if (round.daily || prefs.range && !enough(id, prefs.range)) return chooseRange(id); $('panel').close(); location.hash = `${id}/${freshSeed(id)}`; scrollTo(0, 0); }
 
 let armed = false;
 $('giveup').onclick = () => {
@@ -509,11 +510,15 @@ function globe(color) {
 /** Quiz: the country being asked about, then its capital. At the end, every country, green where you were right. */
 function quizMap(color, p, path, r) {
   const {guesses, answer, shown} = round, over = !shown && round.over, i = guesses.length - (shown ? 1 : 0), cx = view.w / 2, cy = view.h / 2;
-  for (const [n, c] of (over ? [...answer.places.entries()] : [[i, answer.places[i]]])) {
-    ctx.beginPath(); path(c.shape); ctx.fillStyle = color(shown || over ? (right(n) ? '--right' : '--h3') : '--ink'); ctx.fill();
-  }
+  const asked = over ? [...answer.places.entries()] : [[i, answer.places[i]]], tint = n => color(shown || over ? (right(n) ? '--right' : '--h3') : '--ink');
+  for (const [n, c] of asked) { ctx.beginPath(); path(c.shape); ctx.fillStyle = tint(n); ctx.fill(); }
   ctx.lineJoin = 'round'; ctx.strokeStyle = color('--coast'); ctx.lineWidth = .8; ctx.beginPath(); path(view.map.borders); path(view.map.coast); ctx.stroke(); ctx.restore();
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.strokeStyle = color('--coast'); ctx.lineWidth = 1; ctx.stroke();
+  for (const [n, c] of asked) {   // too small to see without a marker
+    const [[x0, y0], [x1, y1]] = path.bounds(c.main); if (Math.max(x1 - x0, y1 - y0) > 9 || d3.geoDistance([view.lon, view.lat], c.center) > 1.5) continue;
+    const [x, y] = p(c.center); if (Math.hypot(x - cx, y - cy) > r) continue;
+    ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fillStyle = tint(n); ctx.fill(); ctx.strokeStyle = color('--bg'); ctx.lineWidth = 2; ctx.stroke();
+  }
   if (!shown) return;
   const spot = city(answer.places[i]); if (d3.geoDistance([view.lon, view.lat], spot) > 1.5) return;
   const [x, y] = p(spot), name = answer.places[i].cap[0]; if (Math.hypot(x - cx, y - cy) > r) return;
@@ -822,14 +827,15 @@ function go() {
   if (panel.open) panel.close();
   $('home').hidden = !!game; $('game').hidden = !game;
   if (!game) { home(); if (name === 'move') { history.replaceState(null, '', location.pathname + location.search); moveIn(part ?? ''); } return; }
+  const cut = rangeOf(seed) && !enough(name, rangeOf(seed));   // no game makes such a link, and some could not even start it
   if (isDay(seed) && seed > dayKey()) {   // a friend whose day started sooner
     $('home').hidden = false; $('game').hidden = true; home();
     return open('Not open yet', el('p', {}, `This is the puzzle for ${dayName(seed)}. Open the link again on that day.`));
   }
   inGroup(groupOf(name));   // so Back leads to the games you were among
   document.body.classList.remove('at-home'); scrollTo(0, 0); document.title = `${game.title}, ${groupOf(name).toLowerCase()} | Geo Games`;
-  begin(name, seed && seed !== dayKey() ? seed : undefined);   // a challenge on today's puzzle is today's puzzle
-  if (part === 'c' && !dare) return open('That link is incomplete', el('p', {}, 'Ask your friend to send the challenge again. Until then, here is today’s puzzle.'), el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: () => panel.close()}, 'Play today’s puzzle')));
+  begin(name, seed && seed !== dayKey() && !cut ? seed : undefined);   // a challenge on today's puzzle is today's puzzle
+  if (cut || part === 'c' && !dare) return open('That link is incomplete', el('p', {}, 'Ask your friend to send the challenge again. Until then, here is today’s puzzle.'), el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: () => panel.close()}, 'Play today’s puzzle')));
   if (dare) {
     round.board = merge(round.board, dare.players.filter(p => !isMe(p.id)));
     if (round.board.length) keep('boards', round.board);
