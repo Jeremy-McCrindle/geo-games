@@ -5,6 +5,7 @@ import {chromium} from 'playwright-core';
 const SIZE = {
   phone: {viewport: {width: 393, height: 659}, deviceScaleFactor: 3, isMobile: true, hasTouch: true}, // iPhone in Safari, bars showing
   keyboard: {viewport: {width: 393, height: 360}, deviceScaleFactor: 3, isMobile: true, hasTouch: true}, // what the iOS keyboard leaves visible
+  test: {viewport: {width: 393, height: 659}, deviceScaleFactor: 1, isMobile: true, hasTouch: true, reducedMotion: 'reduce'}, // cheap to draw, for the test suite
   small: {viewport: {width: 375, height: 548}, deviceScaleFactor: 2, isMobile: true, hasTouch: true},
   ipad: {viewport: {width: 820, height: 1106}, deviceScaleFactor: 2, isMobile: true, hasTouch: true},
   laptop: {viewport: {width: 1440, height: 800}, deviceScaleFactor: 1},

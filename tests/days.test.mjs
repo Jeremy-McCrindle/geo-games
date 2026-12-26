@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {player, URL0, wait} from './helper.mjs';
+import {player, ready, URL0, wait} from './helper.mjs';
 
 test('streaks follow local midnight and break on a missed day', async () => {
   const p = await player({date: '2027-01-01T23:58'}), answers = new Set();
@@ -14,9 +14,9 @@ test('streaks follow local midnight and break on a missed day', async () => {
 });
 test('a finished round left open gives way to the new day, and two tabs count once', async () => {
   const p = await player({date: '2027-01-01T12:00'}); await p.go('#countries'); await p.win(); await p.title();
-  await p.at('2027-01-02T09:00'); await p.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(150);
+  await p.at('2027-01-02T09:00'); await p.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.page.waitForFunction(() => !geo.round.over);
   const s = await p.state(); assert.equal(s.over, null);
-  const tab = await p.page.context().newPage(); await tab.clock.setFixedTime(new Date('2027-01-02T09:00')); await tab.goto(URL0 + '#countries'); await wait(300);
+  const tab = await p.page.context().newPage(); await tab.clock.setFixedTime(new Date('2027-01-02T09:00')); await tab.goto(URL0 + '#countries'); await ready(tab);
   await p.win(); await tab.fill('#q', s.answer); await tab.press('#q', 'Enter'); await wait(150);
   assert.deepEqual([(await p.stats()).played, (await p.stats()).streak], [2, 2]);
 });

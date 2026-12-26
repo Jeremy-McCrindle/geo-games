@@ -12,17 +12,20 @@ await new Promise(f => server.listen(0, f));
 export const URL0 = `http://localhost:${server.address().port}/`;
 export const wait = ms => new Promise(f => setTimeout(f, ms));
 
+/** The game has loaded and drawn the page; a fixed wait is too short on a slow machine. */
+export const ready = page => page.waitForFunction(() => window.geo);
+
 /** One player on one phone, past the first-visit help. */
 export async function player({date, help = false} = {}) {
-  const {page, close} = await open('about:blank');
+  const {page, close} = await open('about:blank', 'test');
   if (date) await page.clock.setFixedTime(new Date(date));
   await page.addInitScript(() => { window.sent = []; navigator.share = d => { window.sent.push(d.text); return Promise.resolve(); }; });
-  await page.goto(URL0);
+  await page.goto(URL0); await ready(page);
   if (!help) await page.evaluate(() => ['countries', 'capitals', 'shapes'].forEach(n => localStorage.setItem('geo.seen.' + n, 'true')));
   const me = {
     page, close,
     at: d => page.clock.setFixedTime(new Date(d)),
-    go: async hash => { await page.goto('about:blank'); await page.goto(URL0 + hash); await wait(250); },
+    go: async hash => { await page.goto('about:blank'); await page.goto(URL0 + hash); await ready(page); },
     guess: async name => { await page.fill('#q', name); await page.locator('#form .pill').tap(); await wait(70); },
     state: () => page.evaluate(() => ({n: geo.round.guesses.length, over: geo.round.over, answer: geo.round.answer.name, last: geo.round.guesses.at(-1)?.id, toast: document.querySelector('#toast').textContent})),
     win: async () => me.guess((await me.state()).answer),
