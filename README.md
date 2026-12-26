@@ -10,6 +10,7 @@ working title.
 
 - What we learned from other games: [docs/research.md](docs/research.md)
 - Map and country data, licences, and what counts as a country: [docs/data.md](docs/data.md)
+- How it looks and behaves, and why: [docs/design.md](docs/design.md)
 
-`site/` is published by `.github/workflows/pages.yml` on every push to `main`. For now it holds the
-five throwaway prototypes described in [docs/prototypes.md](docs/prototypes.md).
+`site/` is published by `.github/workflows/pages.yml` on every push to `main`: plain HTML, CSS and
+JavaScript, with no build step.

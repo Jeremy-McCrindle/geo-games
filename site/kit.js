@@ -1,4 +1,4 @@
-// Shared by the throwaway prototypes. Load d3.min.js and topojson-client.min.js first, then: import {load} from '../shared/kit.js'
+// Country data and geometry. Load vendor/d3.min.js and vendor/topojson-client.min.js first.
 const EARTH = 6371;
 export const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ')
   .replace(/\bst\b\.?/g, 'saint').replace(/['’.]/g, '').replace(/[^a-z]+/g, ' ').replace(/^the /, '').trim();
@@ -18,6 +18,7 @@ export async function load() {
     c.center = d3.geoCentroid(c.main);                           // [lon, lat]
     c.tiny = c.area < 12000;                                     // needs a marker or enlarged touch target
     c.keys = [c.name, ...c.alias].map(norm);
+    c.capKeys = [norm(c.cap[0])];
   }
   return {
     countries: w.countries, shapes, byId, topo: w.topo,
@@ -29,26 +30,16 @@ export async function load() {
       const i = Math.max(a.i, b.i), j = Math.min(a.i, b.i);
       return w.dist[i * (i - 1) / 2 + j];
     },
-    /** Exact name or alias, ignoring case, accents and punctuation. */
-    find(text) { const k = norm(text); return k ? w.countries.find(c => c.keys.includes(k)) || null : null; },
-    /** Autocomplete: names starting with the text first, then a later word starting with it, then near spellings. */
-    suggest(text, n = 6) {
-      const k = norm(text);
-      if (!k) return [];
-      const score = c => Math.min(...c.keys.map(x => x === k ? 0 : x.startsWith(k) ? 1 : x.includes(' ' + k) ? 2
-        : k.length > 3 && edits(x.slice(0, k.length + 1), k) <= (k.length > 6 ? 2 : 1) ? 3 : 9));
-      return w.countries.map(c => [score(c), c]).filter(x => x[0] < 9)
-        .sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name)).slice(0, n).map(x => x[1]);
-    },
-    /** Country at a [lon, lat], or the nearest one within slackKm so small countries can be tapped. */
-    at(lonlat, slackKm = 0) {
-      const tinyHit = w.countries.filter(c => c.tiny).map(c => [km(lonlat, c.center), c]).sort((a, b) => a[0] - b[0])[0];
-      const hit = shapes.find(f => f.country && d3.geoContains(f, lonlat));
-      if (hit && (hit.country.tiny || tinyHit[0] > slackKm)) return hit.country;
-      if (tinyHit[0] <= slackKm) return tinyHit[1];
-      return hit ? hit.country : null;
-    },
   };
+}
+/** Countries whose names (as listed by `keys`) match what was typed: best first, near spellings last and marked. */
+export function search(list, text, keys, n = 6) {
+  const k = norm(text);
+  if (!k) return [];
+  const score = c => Math.min(...keys(c).map(x => x === k ? 0 : x.startsWith(k) ? 1 : x.includes(' ' + k) ? 2
+    : k.length > 3 && Math.min(edits(x, k), edits(x.slice(0, k.length), k), edits(x.slice(0, k.length + 1), k)) <= (k.length > 6 ? 2 : 1) ? 3 : 9));
+  const hits = list.map(c => ({c, score: score(c)})).filter(x => x.score < 9).sort((a, b) => a.score - b.score || a.c.name.localeCompare(b.c.name));
+  return hits.filter(h => h.score < 3 || hits[0].score === 3).slice(0, n);
 }
 function largest(f) {
   if (f.geometry.type === 'Polygon') return f;

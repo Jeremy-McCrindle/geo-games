@@ -5,17 +5,19 @@
 | Borders, territories, continents, population | [Natural Earth](https://www.naturalearthdata.com/) 5.x, `ne_10m_admin_0_countries_iso` (ISO point of view) and `ne_10m_admin_0_countries`, from [nvkelso/natural-earth-vector](https://github.com/nvkelso/natural-earth-vector) | Public domain |
 | Capitals | Natural Earth `ne_10m_populated_places_simple`, corrected by hand in the build script | Public domain |
 | Names people type (aliases) | Written by hand in the build script | Ours |
+| Libre Franklin 6.0.0 (`site/fonts/`) | npm `@fontsource-variable/libre-franklin` | OFL 1.1, in `site/fonts/OFL.txt` |
+| `web-design-guidelines` skill, commit `434b7f9` | [vercel-labs/web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines) | MIT |
 | `d3` 7.9.2, `topojson-client` 3.1.0 | npm | ISC |
 
 `node tools/build-data.mjs <folder with those three .geojson files>` rebuilds
-`site/prototypes/shared/world.json`: simplified shapes, 195 countries with neighbours and capitals,
+`site/world.json`: simplified shapes, 195 countries with neighbours and capitals,
 and the distance between the nearest borders of every pair.
 
 ## What counts as a country
 
 The 193 member states of the United Nations and its two observer states, the Holy See and
 Palestine: 195 in all. Everything else is drawn in a neutral colour and is never an answer or a
-guess. This is the working rule for the prototypes; the spec confirms it.
+guess. This is the working rule; the spec confirms it.
 
 Consequences worth knowing:
 
@@ -30,6 +32,8 @@ Consequences worth knowing:
 - Natural Earth draws Western Sahara only east of the berm, and gives the rest to Morocco.
 - Essequibo is neutral in this view, which cuts Guyana to a fraction of its size.
 - Distances sample the full-detail borders every 6 km or so, so expect errors of up to about 6 km.
+  In large countries, small islands more than 200 km from
+  the rest are ignored.
 - Spain and Morocco read as 1 km apart, not touching, because Ceuta and Melilla are lost when shapes
   are simplified. The build script lists by hand the land borders that blank disputed areas hide, such
   as Korea's.

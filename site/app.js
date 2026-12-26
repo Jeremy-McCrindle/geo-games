@@ -1,0 +1,354 @@
+import {load, norm, search, km, bearing, pick} from './kit.js';
+
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const icon = name => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS(s.namespaceURI, 'use'); u.setAttribute('href', '#' + name); s.append(u); s.setAttribute('aria-hidden', 'true'); return s; };
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* ---------- saved on this device ---------- */
+const store = {
+  get(k, or) { try { return JSON.parse(localStorage.getItem('geo.' + k)) ?? or; } catch { return or; } },
+  set(k, v) { try { localStorage.setItem('geo.' + k, JSON.stringify(v)); } catch { /* private window: play on without saving */ } },
+};
+const prefs = {theme: 'auto', units: 'km', contrast: 'normal', ...store.get('prefs', {})};
+const dark = matchMedia('(prefers-color-scheme: dark)');
+function applyPrefs() {
+  const r = document.documentElement;
+  r.dataset.theme = prefs.theme === 'auto' ? (dark.matches ? 'dark' : 'light') : prefs.theme;
+  r.dataset.contrast = prefs.contrast;
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(r).getPropertyValue('--bg').trim();
+}
+applyPrefs();
+
+/* ---------- words and numbers ---------- */
+const num = n => new Intl.NumberFormat().format(n);
+const far = d => prefs.units === 'km' ? `${num(Math.round(d))}\u00a0km` : `${num(Math.round(d * .621371))}\u00a0mi`;
+const dayKey = (d = new Date()) => d.toLocaleDateString('en-CA');
+const dayName = key => new Date(key + 'T12:00').toLocaleDateString(undefined, {month: 'long', day: 'numeric'});
+// Six steps, most of them close to the answer, where they help.
+const step = d => d < 400 ? 5 : d < 1000 ? 4 : d < 2200 ? 3 : d < 4200 ? 2 : d < 7500 ? 1 : 0;
+const heat = d => `var(--h${step(d)})`;
+
+/* ---------- the games ---------- */
+const W = await load();
+const known = W.countries.filter(c => !c.tiny && c.pop > 3e6 && c.id !== 'ISR' && c.id !== 'PSE');
+const city = c => [c.cap[1], c.cap[2]];
+const country = {
+  label: c => c.name, note: () => '', keys: c => c.keys,
+  gap: (a, b) => W.borderKm(a, b), text: d => d ? far(d) : 'Borders it', ask: 'Country',
+};
+const GAMES = {
+  countries: {
+    ...country, title: 'Countries', line: 'Find the hidden country', tile: '#f6b26b', board: 'globe', max: 0,
+    first: 'Guess any country to begin.',
+    how: ['Guess a country. It lights up on the globe.', 'The darker the colour, the closer it is.', 'Distance is measured between the nearest borders.'],
+    sample: ['JPN', ['BRA', 'IND', 'KOR']],
+  },
+  capitals: {
+    title: 'Capitals', line: 'Find the hidden capital city', tile: '#8ab8e6', board: 'globe', max: 0,
+    label: c => c.cap[0], note: c => c.name, keys: c => [...c.capKeys, ...c.keys],
+    gap: (a, b) => a === b ? 0 : Math.max(1, km(city(a), city(b))), text: far, ask: 'Capital city',
+    first: 'Guess any capital to begin.',
+    how: ['Guess a capital city. It is marked on the globe.', 'The darker the colour, the closer it is.', 'Type a country to find its capital.'],
+    sample: ['EGY', ['PER', 'IND', 'GRC']],
+  },
+  shapes: {
+    ...country, title: 'Shapes', line: 'Guess it from the outline', tile: '#93c98f', board: 'shape', max: 6,
+    first: 'Which country is this?',
+    how: ['You have 6 guesses.', 'Each guess shows how far away the country is, and which way to go.', 'The last number is how close you are: 100% is correct.'],
+    sample: ['ITA', ['ESP']],
+  },
+};
+const percent = d => d === 0 ? 99 : Math.max(0, Math.min(99, Math.floor(100 - d / 200)));
+
+let G = null, id = null, round = null;   // the game's rules, its name, and the round in play
+
+/* ---------- a round ---------- */
+function begin(name, seed) {
+  id = name; G = GAMES[name];
+  const day = dayKey();
+  round = {seed: seed ?? day, daily: !seed, guesses: [], over: null};
+  round.answer = pick(known, name, round.seed);
+  if (round.daily) {
+    const s = store.get('day.' + name);
+    if (s?.day === day) { round.guesses = s.guesses.map(x => W.byId.get(x)).filter(Boolean); round.over = s.over; }
+  }
+  $('q').value = ''; hits = []; showHits();
+  $('q').placeholder = G.ask + '…'; $('q').setAttribute('aria-label', G.ask);
+  const last = round.guesses.at(-1);
+  cam.set(round.over ? round.answer : last || null, true, round.over ? close(round.answer) : 1);
+  say(round.over ? '' : last ? '' : G.first);
+  paint(false);
+}
+const close = c => c.area > 2e6 ? 1 : c.area > 3e5 ? 1.8 : 3;   // how far to zoom in on the answer
+function save() { if (round.daily) store.set('day.' + id, {day: round.seed, guesses: round.guesses.map(c => c.id), over: round.over}); }
+
+function guess(c) {
+  if (round.over) return;
+  if (round.guesses.includes(c)) return toast('Already guessed');
+  const best = Math.min(...round.guesses.map(g => G.gap(g, round.answer)));
+  round.guesses.push(c); $('q').value = ''; hits = []; showHits();
+  const d = G.gap(c, round.answer);
+  if (c === round.answer) finish('won');
+  else if (G.max && round.guesses.length === G.max) finish('lost');
+  else {
+    save();
+    say(round.guesses.length === 1 ? `${G.label(c)}: ${G.text(d)}` : d < best ? `${G.label(c)} is closer` : d > best ? `${G.label(c)} is no closer` : `${G.label(c)} is just as close`);
+    cam.set(c); paint(true);
+  }
+  if (matchMedia('(pointer: coarse)').matches) $('q').blur();
+}
+function finish(how) {
+  round.over = how; say(''); save();
+  if (round.daily) {
+    const s = store.get('stats.' + id, {played: 0, won: 0, streak: 0, best: 0, last: null, dist: {}});
+    const y = new Date(round.seed + 'T12:00'); y.setDate(y.getDate() - 1);
+    s.played++;
+    if (how === 'won') {
+      s.won++; s.streak = s.last === dayKey(y) ? s.streak + 1 : 1; s.best = Math.max(s.best, s.streak); s.last = round.seed;
+      s.dist[round.guesses.length] = (s.dist[round.guesses.length] || 0) + 1;
+    } else s.streak = 0;
+    store.set('stats.' + id, s);
+  }
+  cam.set(round.answer, false, close(round.answer)); paint(true);
+  const r = round; setTimeout(() => { if (round === r && !$('panel').open) stats(); }, calm.matches ? 300 : 1300);
+}
+
+/* ---------- drawing the page ---------- */
+function say(t) { $('say').textContent = t; }
+let toastTimer;
+function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 1800); }
+
+function row(c, latest) {
+  const d = G.gap(c, round.answer), right = c === round.answer, li = el('li', {className: (right ? 'right ' : '') + (latest ? 'latest' : '')});
+  li.style.setProperty('--heat', heat(d));
+  const name = el('span', {className: 'name'}, G.label(c));
+  if (G.board === 'shape') {
+    const way = el('span', {});
+    if (right) way.append(icon('i-check'));
+    else { const a = icon('i-arrow'), deg = bearing(c.center, round.answer.center); a.style.rotate = Math.round(deg / 45) * 45 + 'deg'; way.append(a); way.setAttribute('role', 'img'); way.setAttribute('aria-label', 'Go ' + ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(deg / 45) % 8]); }
+    li.append(name, el('span', {className: 'km'}, right ? far(0) : G.text(d)), way, el('span', {className: 'pc'}, (right ? 100 : percent(d)) + '%'));
+    if (!right) li.lastChild.style.color = step(d) > 3 ? '#fff' : '#1a1a1a';
+  } else {
+    const chip = el('i', {}, right ? icon('i-check') : String(round.guesses.indexOf(c) + 1));
+    if (!right) chip.style.color = step(d) > 3 ? '#fff' : '#1a1a1a';
+    li.append(chip, name, el('span', {className: 'km'}, right ? 'Correct' : G.text(d)));
+  }
+  return li;
+}
+function paint(moved) {
+  document.body.dataset.game = id;
+  const {guesses, over, answer} = round, last = guesses.at(-1);
+  const list = G.max ? guesses : [...guesses].sort((a, b) => (b === answer) - (a === answer) || G.gap(a, answer) - G.gap(b, answer));
+  $('rows').replaceChildren(...list.map(c => row(c, moved && c === last)));
+  if (!over) for (let i = guesses.length; i < G.max; i++) $('rows').append(el('li', {className: 'slot', ariaHidden: 'true'}));
+  $('form').hidden = $('say').hidden = !!over; $('giveup').hidden = !!over || !guesses.length; $('done').hidden = !over;
+  if (over) {
+    const note = G.note(answer);
+    $('done').replaceChildren(el('h2', {}, G.label(answer) + (note ? ', ' + note : '')),
+      el('p', {}, over === 'won' ? `Solved in ${tries(guesses.length)}` : 'Not solved this time'),
+      el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: share}, 'Share'), el('button', {className: 'pill plain', onclick: another}, 'Play unlimited')));
+  }
+  armed = false; $('giveup').textContent = 'Give up';
+  view.dirty = true;
+}
+const tries = n => n === 1 ? '1 guess' : `${num(n)} guesses`;
+function another() { $('panel').close(); location.hash = `${id}/${Math.random().toString(36).slice(2, 8)}`; scrollTo(0, 0); }
+
+let armed = false;
+$('giveup').onclick = () => {
+  if (armed) return finish('lost');
+  armed = true; $('giveup').textContent = 'Show the answer?';
+  setTimeout(() => { if (armed) { armed = false; $('giveup').textContent = 'Give up'; } }, 3000);
+};
+
+/* ---------- typing ---------- */
+let hits = [], at = 0, chosen = false;
+function showHits() {
+  const list = $('hits'); list.hidden = !hits.length; at = 0; chosen = false;
+  list.replaceChildren(...hits.map(({c}, i) => {
+    const used = round?.guesses.includes(c), b = el('button', {type: 'button', tabIndex: -1, onclick: () => guess(c)}, G.label(c));
+    if (used || G.note(c)) b.append(el('small', {}, used ? 'Already guessed' : G.note(c)));
+    const li = el('li', {id: 'hit' + i}, b); li.setAttribute('role', 'option'); return li;
+  }));
+  mark();
+}
+function mark() {
+  [...$('hits').children].forEach((li, i) => li.setAttribute('aria-selected', i === at));
+  $('q').setAttribute('aria-expanded', !!hits.length);
+  hits.length ? $('q').setAttribute('aria-activedescendant', 'hit' + at) : $('q').removeAttribute('aria-activedescendant');
+}
+$('q').oninput = () => { hits = search(W.countries, $('q').value, G.keys, 5); showHits(); };
+$('q').onkeydown = e => {
+  if (e.key === 'Escape') { hits = []; showHits(); }
+  if (!hits.length || !/^Arrow(Up|Down)$/.test(e.key)) return;
+  e.preventDefault(); chosen = true; at = (at + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length; mark();
+};
+$('form').onsubmit = e => {
+  e.preventDefault();
+  if (!norm($('q').value)) return $('q').focus();
+  const h = hits[at];
+  if (h && (chosen || h.score < 3)) return guess(h.c);
+  toast(h ? `Did you mean ${G.label(h.c)}?` : 'Not in the list');
+};
+$('hits').onmousedown = e => e.preventDefault();
+document.addEventListener('pointerdown', e => { if (!$('field').contains(e.target) && hits.length) { hits = []; showHits(); } });
+
+/* ---------- the globe and the outline ---------- */
+const cv = $('canvas'), ctx = cv.getContext('2d');
+const view = {dirty: true, w: 0, h: 0, lon: 10, lat: 20, k: 1};
+const cam = {
+  move: null,
+  set(c, now, k = 1) {
+    const to = c ? (G.board === 'globe' && id === 'capitals' ? city(c) : c.center) : [10, 20];
+    const from = [view.lon, view.lat], fly = d3.geoInterpolate(from, to);
+    if (now || calm.matches) { [view.lon, view.lat] = to; view.k = k; this.move = null; }
+    else this.move = {t0: performance.now(), ms: 600, fly, k0: view.k, k1: k};
+    view.dirty = true;
+  },
+};
+new ResizeObserver(() => {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  if (!r.width) return;
+  view.w = r.width; view.h = r.height; cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); view.dpr = dpr; view.dirty = true;
+}).observe(cv);
+const radius = () => Math.min(view.w, view.h) / 2 - 2;
+const projection = () => d3.geoOrthographic().rotate([-view.lon, -view.lat]).translate([view.w / 2, view.h / 2]).scale(radius() * view.k).clipAngle(90).precision(.4);
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!round || $('game').hidden) return;
+  const m = cam.move;
+  if (m) {
+    const t = Math.min(1, (now - m.t0) / m.ms), e = 1 - (1 - t) ** 3;
+    [view.lon, view.lat] = m.fly(e); view.k = m.k0 + (m.k1 - m.k0) * e; view.dirty = true;
+    if (t === 1) cam.move = null;
+  }
+  if (!view.dirty || !view.w) return;
+  view.dirty = false;
+  ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); ctx.clearRect(0, 0, view.w, view.h);
+  const css = getComputedStyle(document.documentElement), color = n => css.getPropertyValue(n).trim();
+  G.board === 'globe' ? globe(color) : outline(color);
+}
+function globe(color) {
+  const p = projection(), path = d3.geoPath(p, ctx), {guesses, over, answer} = round, r = radius() * view.k;
+  ctx.save(); ctx.beginPath(); ctx.arc(view.w / 2, view.h / 2, r, 0, 7); ctx.fillStyle = color('--sea'); ctx.fill(); ctx.clip();
+  ctx.beginPath(); for (const f of W.shapes) path(f); ctx.fillStyle = color('--land'); ctx.fill();
+  const shown = over && !guesses.includes(answer) ? [...guesses, answer] : guesses;
+  const tint = c => color(c === answer ? '--right' : '--h' + step(G.gap(c, answer)));
+  if (id === 'countries') for (const c of shown) { ctx.beginPath(); path(c.shape); ctx.fillStyle = tint(c); ctx.fill(); }
+  ctx.lineJoin = 'round'; ctx.strokeStyle = color('--coast'); ctx.lineWidth = .8; ctx.beginPath(); path(W.borders); path(W.coast); ctx.stroke();
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(view.w / 2, view.h / 2, r, 0, 7); ctx.strokeStyle = color('--coast'); ctx.lineWidth = 1; ctx.stroke();
+  const here = [view.lon, view.lat];
+  for (const c of shown) {
+    const spot = id === 'capitals' ? city(c) : c.center;
+    if ((id === 'countries' && !c.tiny) || d3.geoDistance(here, spot) > 1.5) continue;
+    const [x, y] = p(spot);
+    ctx.beginPath(); ctx.arc(x, y, c === answer ? 8 : 6.5, 0, 7); ctx.fillStyle = tint(c); ctx.fill(); ctx.strokeStyle = color('--ink'); ctx.lineWidth = 1.5; ctx.stroke();
+  }
+}
+function outline(color) {
+  const c = round.answer, p = d3.geoAzimuthalEqualArea().rotate([-c.center[0], -c.center[1]]).fitExtent([[8, 4], [view.w - 8, view.h - 4]], c.shape);
+  ctx.beginPath(); d3.geoPath(p, ctx)(c.shape); ctx.fillStyle = color(round.over ? '--right' : '--ink'); ctx.fill();
+}
+requestAnimationFrame(frame);
+
+// Spin with a finger or mouse; pinch or wheel to zoom. Vertical swipes still scroll the page unless they start sideways.
+const fingers = new Map(); let pinch = 0;
+cv.addEventListener('pointerdown', e => {
+  if (G?.board !== 'globe') return;
+  const r = cv.getBoundingClientRect(); if (Math.hypot(e.clientX - r.left - view.w / 2, e.clientY - r.top - view.h / 2) > radius() * view.k) return;
+  cam.move = null; fingers.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); pinch = 0;
+});
+cv.addEventListener('pointermove', e => {
+  const was = fingers.get(e.pointerId); if (!was) return;
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (fingers.size === 2) {
+    const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinch) zoom(d / pinch); pinch = d; return;
+  }
+  const turn = 57.3 / (radius() * view.k);
+  view.lon -= (e.clientX - was[0]) * turn; view.lat = Math.max(-85, Math.min(85, view.lat + (e.clientY - was[1]) * turn)); view.dirty = true;
+});
+for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { fingers.delete(e.pointerId); pinch = 0; });
+cv.addEventListener('touchstart', e => { const t = e.touches[0], r = cv.getBoundingClientRect(); if (G?.board === 'globe' && Math.hypot(t.clientX - r.left - view.w / 2, t.clientY - r.top - view.h / 2) <= radius() * view.k) e.preventDefault(); }, {passive: false});
+cv.addEventListener('wheel', e => { if (G?.board !== 'globe') return; e.preventDefault(); zoom(Math.exp(-e.deltaY / 400)); }, {passive: false});
+function zoom(f) { view.k = Math.max(1, Math.min(8, view.k * f)); view.dirty = true; }
+
+/* ---------- panels ---------- */
+const panel = $('panel');
+function open(title, ...body) { $('panel-title').textContent = title; $('panel-body').replaceChildren(...body); if (!panel.open) panel.showModal(); panel.focus(); panel.scrollTop = 0; }
+panel.querySelector('.close').onclick = () => panel.close();
+panel.onclick = e => { if (e.target === panel) { const r = panel.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) panel.close(); } };
+
+function help() {
+  const [a, tried] = G.sample, answer = W.byId.get(a), body = [el('p', {}, G.line + (G.max ? '.' : ' in as few guesses as you can.')), el('h3', {}, 'How it works'), el('ul', {className: 'how'}, ...G.how.map(t => el('li', {}, t))), el('h3', {}, `Example: the answer is ${G.label(answer)}`)];
+  for (const t of tried) {
+    const c = W.byId.get(t), d = G.gap(c, answer), s = el('div', {className: 'sample'}, el('i'), el('b', {}, G.label(c)), el('span', {}, G.text(d))); s.style.setProperty('--heat', heat(d)); body.push(s);
+  }
+  const scale = el('div', {className: 'scale', ariaHidden: 'true'}, ...[0, 1, 2, 3, 4, 5].map(i => { const x = el('i'); x.style.background = `var(--h${i})`; return x; }));
+  body.push(el('h3', {}, 'Colours'), scale, el('div', {className: 'ends'}, el('span', {}, 'Far'), el('span', {}, 'Close')), el('p', {className: 'next'}, 'A new puzzle every day at midnight.'));
+  open('How to play', ...body);
+}
+let clock;
+function stats() {
+  const s = store.get('stats.' + id, {played: 0, won: 0, streak: 0, best: 0, dist: {}});
+  const y = new Date(); y.setDate(y.getDate() - 1); const live = s.last === dayKey() || s.last === dayKey(y) ? s.streak : 0;
+  const top = G.max || Math.max(8, ...Object.keys(s.dist).map(Number)), groups = G.max ? [1, 2, 3, 4, 5, 6].map(n => [n, n, String(n)]) : [[1, 3, '1–3'], [4, 6, '4–6'], [7, 9, '7–9'], [10, 14, '10–14'], [15, Math.max(15, top), '15+']];
+  const counts = groups.map(([a, b]) => Object.entries(s.dist).reduce((t, [n, v]) => t + (n >= a && n <= b ? v : 0), 0)), most = Math.max(1, ...counts);
+  const mine = round.over === 'won' && round.daily ? round.guesses.length : -1;
+  const bars = el('div', {className: 'bars'}, ...groups.flatMap(([a, b, label], i) => { const bar = el('i', {className: mine >= a && mine <= b ? 'now' : ''}, String(counts[i])); bar.style.width = 100 * counts[i] / most + '%'; return [el('span', {}, label), bar]; }));
+  const body = [el('div', {className: 'nums'}, ...[[s.played, 'Played'], [s.played ? Math.round(100 * s.won / s.played) : 0, 'Solved %'], [live, 'Current streak'], [s.best, 'Best streak']].map(([n, t]) => el('div', {}, el('b', {}, num(n)), el('span', {}, t)))), el('h3', {}, 'Guesses'), bars];
+  const left = el('b'), tick = () => { const n = new Date(), t = Math.max(0, new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 1000 | 0; left.textContent = [t / 3600, t / 60 % 60, t % 60].map(x => String(x | 0).padStart(2, '0')).join(':'); };
+  tick(); clearInterval(clock); clock = setInterval(() => panel.open ? tick() : clearInterval(clock), 1000);
+  body.push(el('p', {className: 'next'}, 'Next puzzle in ', left));
+  if (round.over) body.push(el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: share}, 'Share'), el('button', {className: 'pill plain', onclick: another}, 'Play unlimited')));
+  open(round.over ? (round.over === 'won' ? `Solved in ${tries(round.guesses.length)}` : `It was ${G.label(round.answer)}`) : 'Statistics', ...body);
+}
+function settings() {
+  const set = (key, label, options) => el('div', {className: 'set'}, el('span', {id: 's-' + key}, label), (() => {
+    const g = el('div', {className: 'seg'}); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-labelledby', 's-' + key);
+    for (const [v, t] of options) g.append(el('label', {}, el('input', {type: 'radio', name: key, value: v, checked: prefs[key] === v, onchange: () => { prefs[key] = v; store.set('prefs', prefs); applyPrefs(); if (round && !$('game').hidden) paint(false); view.dirty = true; } }), el('span', {}, t)));
+    return g;
+  })());
+  open('Settings', set('theme', 'Theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]), set('units', 'Distance', [['km', 'km'], ['mi', 'Miles']]), set('contrast', 'High contrast', [['normal', 'Off'], ['high', 'On']]));
+}
+$('open-help').onclick = help; $('open-stats').onclick = stats; $('open-settings').onclick = settings;
+dark.addEventListener('change', () => { applyPrefs(); view.dirty = true; });
+
+/* ---------- sharing ---------- */
+async function share() {
+  const light = ['⬜', '🟨', '🟧', '🟥', '🟫', '⬛'], blue = ['1', '2', '3', '4', '5', '6'].map(n => n + '\ufe0f\u20e3');
+  const marks = round.guesses.map(c => c === round.answer ? '✅' : (prefs.contrast === 'high' ? blue : light)[step(G.gap(c, round.answer))]);
+  const url = new URL(location.pathname, location.origin); url.hash = round.daily ? id : `${id}/${round.seed}`;
+  const text = `Geo Games: ${G.title}${round.daily ? ', ' + dayName(round.seed) : ''}\n${round.over === 'won' ? `Solved in ${tries(round.guesses.length)}` : 'Not solved'}\n${marks.slice(0, 24).join('')}${marks.length > 24 ? '…' : ''}\n${url}`;
+  try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({text}); else { await navigator.clipboard.writeText(text); toast('Copied'); } }
+  catch (e) { if (e.name !== 'AbortError') toast('Could not share'); }
+}
+
+/* ---------- pages ---------- */
+function home() {
+  round = null; id = null; document.body.classList.add('at-home'); delete document.body.dataset.game; document.title = 'Geo Games';
+  $('today').textContent = new Date().toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric'});
+  $('games').replaceChildren(...Object.entries(GAMES).map(([name, g]) => {
+    const s = store.get('day.' + name), now = s?.day === dayKey() ? s : null, tile = el('i', {className: 'tile'}, icon('g-' + name)); tile.style.setProperty('--tile', g.tile);
+    const [label, done] = now?.over ? [now.over === 'won' ? `Solved in ${now.guesses.length}` : 'Finished', true] : [now?.guesses.length ? 'Continue' : 'Play', false];
+    return el('li', {}, el('a', {href: '#' + name}, tile, el('div', {}, el('b', {}, g.title), el('span', {}, g.line)), el('span', {className: 'pill' + (done ? ' done' : '')}, label)));
+  }));
+}
+function go() {
+  const [name, seed] = location.hash.slice(1).split('/'), game = GAMES[name];
+  if (panel.open) panel.close();
+  $('home').hidden = !!game; $('game').hidden = !game;
+  if (!game) return home();
+  document.body.classList.remove('at-home'); $('title').textContent = game.title; document.title = `${game.title} | Geo Games`;
+  document.body.dataset.game = name;
+  begin(name, seed || undefined);
+  if (!store.get('seen.' + name)) { store.set('seen.' + name, true); help(); }
+}
+addEventListener('hashchange', go);
+// Left open past midnight: an unfinished daily round still counts for its own day; the home page moves on.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('home').hidden) home(); });
+go();
+if (location.hostname === 'localhost') window.geo = {get round() { return round; }, view, W, GAMES, known};
