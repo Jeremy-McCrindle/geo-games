@@ -27,6 +27,10 @@ Consequences worth knowing:
 - Land the ISO view assigns to nobody (Crimea, Kashmir, Golan, Abyei, Essequibo and others) is one
   neutral shape with the id `XXX`.
 
+- Ukraine, Morocco, India and Pakistan are never the answer in Shapes, because their outlines depend on
+  whose claim is drawn. They are ordinary answers in Countries and Capitals.
+- Israel and Palestine can be guessed, and are never answers for now.
+
 ## Known faults to fix before release
 
 - Natural Earth draws Western Sahara only east of the berm, and gives the rest to Morocco.

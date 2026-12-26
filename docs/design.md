@@ -29,7 +29,7 @@ background.
 
 Defined once at the top of `site/app.css`, for light, dark and high contrast.
 
-- **Type:** Libre Franklin, 400 to 800. 16px body, 20px title, 28px home heading. Numbers are tabular.
+- **Type:** Libre Franklin, 400 to 800. 16px body, 20px title, 24px home heading. Numbers are tabular.
 - **Shape:** 8px corners on boxes, fully round buttons, 1px borders, no shadows except under a panel.
 - **Heat:** six steps from pale yellow to dark red. Each step is darker than the last, so the order
   survives without seeing hue. High contrast runs from pale to dark blue.

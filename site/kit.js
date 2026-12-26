@@ -18,7 +18,7 @@ export async function load() {
     c.center = d3.geoCentroid(c.main);                           // [lon, lat]
     c.tiny = c.area < 12000;                                     // needs a marker or enlarged touch target
     c.keys = [c.name, ...c.alias].map(norm);
-    c.capKeys = [norm(c.cap[0])];
+    c.capKeys = [c.cap[0], ...c.capAlias].map(norm);
   }
   return {
     countries: w.countries, shapes, byId, topo: w.topo,
@@ -41,6 +41,20 @@ export function search(list, text, keys, n = 6) {
   const hits = list.map(c => ({c, score: score(c)})).filter(x => x.score < 9).sort((a, b) => a.score - b.score || a.c.name.localeCompare(b.c.name));
   return hits.filter(h => h.score < 3 || hits[0].score === 3).slice(0, n);
 }
+/** The outline people know: the mainland with near or sizeable islands, without specks far out at sea. */
+export function outline(c) {
+  if (c.shape.geometry.type === 'Polygon') return c.shape;
+  const main = c.main.geometry, area = d3.geoArea(main), reach = Math.sqrt(area) * .3;
+  const keep = c.shape.geometry.coordinates.filter(p => p === main.coordinates || d3.geoArea({type: 'Polygon', coordinates: p}) > area * .08
+    || main.coordinates[0].some(v => d3.geoDistance(v, p[0][0]) < reach));
+  return {type: 'Feature', geometry: {type: 'MultiPolygon', coordinates: keep}};
+}
+/** Today's puzzle: one fixed shuffle of the list, a step a day, so an answer returns only after all the others. */
+export function daily(list, salt, day) {
+  const order = list.map(c => [hash(salt + c.id), c]).sort((a, b) => a[0] - b[0] || a[1].id.localeCompare(b[1].id)).map(x => x[1]);
+  const n = Math.round((Date.parse(day) - Date.parse('2026-12-26')) / 864e5);
+  return order[(n % order.length + order.length) % order.length];
+}
 function largest(f) {
   if (f.geometry.type === 'Polygon') return f;
   let best, m = -1;
@@ -61,16 +75,19 @@ function edits(a, b) {
 }
 /** Great-circle kilometres between two [lon, lat] points. */
 export const km = (a, b) => d3.geoDistance(a, b) * EARTH;
-/** Compass bearing in degrees from a to b. */
+/** Direction from a to b in degrees as it looks on a flat map, the shorter way round; not the great-circle route over a pole. */
 export function bearing([x1, y1], [x2, y2]) {
-  const r = Math.PI / 180, dx = (x2 - x1) * r;
-  return (Math.atan2(Math.sin(dx) * Math.cos(y2 * r),
-    Math.cos(y1 * r) * Math.sin(y2 * r) - Math.sin(y1 * r) * Math.cos(y2 * r) * Math.cos(dx)) / r + 360) % 360;
+  const r = Math.PI / 180, up = y => Math.log(Math.tan(Math.PI / 4 + y * r / 2));
+  const dx = ((x2 - x1 + 540) % 360 - 180) * r;
+  return (Math.atan2(dx, up(y2) - up(y1)) / r + 360) % 360;
 }
-/** The same puzzle for everyone on a local calendar day; `?seed=3` or a replay button passes another number. */
-export function pick(list, salt, seed = new Date().toLocaleDateString('en-CA')) {
+/** One item from a list, always the same for the same salt and seed. */
+export function pick(list, salt, seed) {
+  return list[hash(salt + seed) % list.length];
+}
+function hash(text) {
   let h = 2166136261;
-  for (const ch of salt + seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13;
-  return list[(h >>> 0) % list.length];
+  return h >>> 0;
 }

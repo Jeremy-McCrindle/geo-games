@@ -34,9 +34,10 @@
   </nav>
 </header>
 
+<p id="loading" role="status">Loading…</p>
+
 <main id="home" hidden>
-  <h2>Geo Games</h2>
-  <p id="today"></p>
+  <h2 id="today"></h2>
   <ul id="games"></ul>
 </main>
 
@@ -50,7 +51,7 @@
       <button class="pill" type="submit">Guess</button>
     </form>
     <p id="say" role="status"></p>
-    <div id="board"><canvas id="canvas"></canvas></div>
+    <div id="board"><canvas id="canvas" role="img"></canvas></div>
   </div>
   <section id="side" aria-label="Your guesses">
     <div id="done" hidden></div>

@@ -5,7 +5,7 @@
 :root {
   color-scheme: light;
   --bg: #fff; --ink: #1a1a1a; --soft: #5f6368; --line: #d3d6da; --fill: #f1f2f4;
-  --sea: #e6eef4; --land: #fafafa; --coast: #9aa1a8;
+  --sea: #edf4f9; --land: #dcdfe2; --coast: #8b9298;
   --button: #1a1a1a; --on-button: #fff; --right: #2e7d4f; --link: #1a5fb4;
   --h0: #fff0b8; --h1: #fdd279; --h2: #fba04b; --h3: #f0652f; --h4: #cc2a24; --h5: #8a0f22;
 }
@@ -13,9 +13,11 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #121213; --ink: #f5f5f5; --soft: #a5a9ae; --line: #3a3a3c; --fill: #232325;
-  --sea: #1c2329; --land: #45494e; --coast: #7d848b;
+  --sea: #1a2026; --land: #34383c; --coast: #787f86;
   --button: #f5f5f5; --on-button: #121213; --right: #3f9464; --link: #8ab8f0;
+  --h4: #e0372d; --h5: #b5142f;
 }
+:root[data-theme="dark"][data-contrast="high"] { --h4: #2f72c4; --h5: #1f55a0; --right: #c96a10; }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -31,16 +33,17 @@ h1, h2, p, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: none; }
 header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 52px; border-bottom: 1px solid var(--line);
   padding: env(safe-area-inset-top) max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left)); }
 header h1 { font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+header h1 small { display: block; font-size: 12px; font-weight: 500; color: var(--soft); text-align: center; line-height: 1; letter-spacing: 0; }
 header nav { display: flex; justify-content: flex-end; }
 header a, header button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 8px; background: none; color: inherit; }
 header nav button { width: 42px; }
 @media (hover: hover) { header a:hover, header button:hover { background: var(--fill); } }
-body.at-home header h1, body.at-home #back, body.at-home #open-help, body.at-home #open-stats { visibility: hidden; }
+body.at-home #back, body.at-home #open-help, body.at-home #open-stats { visibility: hidden; }
 
 /* Home */
-#home { max-width: 520px; margin: auto; padding: 28px 16px 48px; }
-#home h2 { font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; }
-#today { color: var(--soft); margin: 4px 0 24px; }
+#home { max-width: 520px; margin: auto; padding: 24px 16px 48px; }
+#today { font-size: 24px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; margin-bottom: 20px; }
+#loading { text-align: center; color: var(--soft); padding: 48px 16px; }
 #games a { display: grid; grid-template-columns: 56px 1fr auto; gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
 #games li:last-child a { border-bottom: 1px solid var(--line); }
 #games b { display: block; font-size: 18px; font-weight: 700; line-height: 1.25; }
@@ -84,12 +87,13 @@ body[data-game="shapes"] #canvas { height: min(56vw, 32dvh, 300px); min-height: 
 #rows li.latest { border-color: var(--ink); }
 #rows li.right { border-color: var(--right); } #rows li.right > i { background: var(--right); color: #fff; }
 #rows li.slot { background: var(--fill); border-color: transparent; }
-body[data-game="shapes"] #rows li:not(.slot) { grid-template-columns: minmax(0, 1fr) 84px 40px 56px; }
+body[data-game="shapes"] #rows li:not(.slot) { grid-template-columns: minmax(0, 1fr) 94px 40px 54px; }
 body[data-game="shapes"] #rows li > * + * { border-left: 1px solid var(--line); align-self: stretch; display: grid; place-items: center; padding: 0; }
 #rows .pc { background: var(--heat); font-weight: 700; font-size: 15px; } #rows svg { width: 20px; height: 20px; }
 #rows li.right .pc { background: var(--right); color: #fff; }
 #side { text-align: center; } #rows { text-align: left; }
 #done { border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin-top: 12px; }
+#done h2:focus { outline: 0; }
 #done h2 { font-size: 22px; font-weight: 800; line-height: 1.2; } #done p { color: var(--soft); margin: 2px 0 12px; }
 .acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 @keyframes in { from { opacity: 0; transform: translateY(-6px); } }

@@ -34,6 +34,9 @@ const CAP_NAME = {KAZ: 'Astana', COL: 'Bogotá', USA: 'Washington, D.C.', DNK: '
 // Land borders that simplification or blank disputed areas hide.
 const TOUCH = new Set(['ITA-VAT', 'VAT-ITA', 'BWA-ZMB', 'ZMB-BWA', 'CHN-PAK', 'PAK-CHN',
   'KOR-PRK', 'PRK-KOR', 'ISR-SYR', 'SYR-ISR', 'GUY-VEN', 'VEN-GUY']);
+// Old spellings, and the other city where a country splits the role of capital.
+const CAP_ALIAS = {UKR: ['Kiev'], BOL: ['La Paz'], ZAF: ['Cape Town', 'Bloemfontein'], MNG: ['Ulan Bator'], KAZ: ['Nur-Sultan'], LKA: ['Colombo', 'Kotte'],
+  CHN: ['Peking'], MDA: ['Kishinev'], BEN: ['Cotonou'], NLD: ['The Hague'], USA: ['Washington']};
 const A3 = {PSX: 'PSE', SDS: 'SSD'};
 
 const iso = read('ne_10m_admin_0_countries_iso');
@@ -106,7 +109,7 @@ const countries = un.map((f, i) => {
     if (!c) throw new Error('no capital for ' + id);
     cap = [CAP_NAME[id] || c.name, +c.longitude.toFixed(3), +c.latitude.toFixed(3)];
   }
-  return {id, name, alias: ALIAS[id] || [], cont, pop, cap, nb: nb[i]};
+  return {id, name, alias: ALIAS[id] || [], capAlias: CAP_ALIAS[id] || [], cont, pop, cap, nb: nb[i]};
 });
 fs.writeFileSync(out, JSON.stringify({topo, countries, dist}));
 console.log(countries.length, 'countries,', topo.objects.c.geometries.length, 'shapes,', fs.statSync(out).size, 'bytes');
