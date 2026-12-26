@@ -1,0 +1,32 @@
+# Map and country data
+
+| What | Source | Licence |
+|---|---|---|
+| Borders, territories, continents, population | [Natural Earth](https://www.naturalearthdata.com/) 5.x, `ne_10m_admin_0_countries_iso` (ISO point of view) and `ne_10m_admin_0_countries`, from [nvkelso/natural-earth-vector](https://github.com/nvkelso/natural-earth-vector) | Public domain |
+| Capitals | Natural Earth `ne_10m_populated_places_simple`, corrected by hand in the build script | Public domain |
+| Names people type (aliases) | Written by hand in the build script | Ours |
+| `d3` 7.9.2, `topojson-client` 3.1.0 | npm | ISC |
+
+`node tools/build-data.mjs <folder with those three .geojson files>` rebuilds
+`site/prototypes/shared/world.json`: simplified shapes, 195 countries with neighbours and capitals,
+and the distance between the nearest borders of every pair.
+
+## What counts as a country
+
+The 193 member states of the United Nations and its two observer states, the Holy See and
+Palestine: 195 in all. Everything else is drawn in a neutral colour and is never an answer or a
+guess. This is the working rule for the prototypes; the spec confirms it.
+
+Consequences worth knowing:
+
+- Taiwan and Kosovo are not playable. Kosovo is drawn inside Serbia, as in the ISO view.
+- Overseas parts with their own ISO code, such as French Guiana and Greenland, are separate neutral
+  shapes, so France does not border Brazil.
+- Land the ISO view assigns to nobody (Crimea, Kashmir, Golan, Abyei, Essequibo and others) is one
+  neutral shape with the id `XXX`.
+
+## Known faults to fix before release
+
+- Natural Earth draws Western Sahara only east of the berm, and gives the rest to Morocco.
+- Essequibo is neutral in this view, which cuts Guyana to a fraction of its size.
+- Distances use simplified borders, so expect errors of a few kilometres.
