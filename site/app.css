@@ -142,7 +142,7 @@ dialog[open] { animation: in .18s ease-out; }
 dialog h2 { font-size: 22px; font-weight: 800; padding-right: 40px; margin-bottom: 10px; overflow-wrap: anywhere; }
 dialog h3 { font-size: 16px; font-weight: 700; margin: 20px 0 8px; }
 dialog .close { position: absolute; top: 14px; right: 10px; width: 44px; height: 44px; border: 0; background: none; display: grid; place-items: center; }
-.how { display: grid; gap: 6px; padding-left: 20px; list-style: disc; }
+.how { display: grid; gap: 6px; padding-left: 20px; list-style: disc; } .how.numbered { list-style: decimal; margin-bottom: 12px; }
 .sample { display: grid; grid-template-columns: 44px 1fr auto; min-height: 44px; align-items: center; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-top: 6px; }
 .sample i { align-self: stretch; background: var(--heat); } .sample b { padding: 0 12px; font-weight: 600; } .sample span { padding-right: 12px; }
 .scale { display: grid; grid-template-columns: repeat(6, 1fr); height: 16px; border-radius: 4px; overflow: hidden; }

@@ -1,6 +1,7 @@
 import {load, norm, search, outline as shapeOf, daily, km, bearing, pick, hash} from './kit.js';
 import {encode, decode, merge, rank, isDay, MAX_PLAYERS} from './challenge.js';
 import {network} from './routes.js';
+import {summary, combine, pack, unpack} from './progress.js';
 import {quizSet, chain, people, clues, QUIZ, CHAIN} from './sets.js';
 import {places, toCountry, toCity, points, PLACES, BEST} from './pinpoint.js';
 
@@ -170,9 +171,9 @@ const aim = now => { const c = round.over ? null : round.answer.places[round.gue
 const close = c => c.area > 2e6 ? 1 : c.area > 3e5 ? 1.8 : 3;   // how far to zoom in on the answer
 const roundKey = () => `${id}/${round.seed}`;
 /** Files something under this round: 'played' holds your finished rounds, 'boards' your friends' results. */
-function keep(shelf, value) {
-  const others = Object.entries(store.get(shelf, {})).filter(([k]) => k !== roundKey()).slice(-99);
-  store.set(shelf, Object.fromEntries([...others, [roundKey(), value]]));
+function keep(shelf, value, key = roundKey()) {
+  const others = Object.entries(store.get(shelf, {})).filter(([k]) => k !== key).slice(-99);
+  store.set(shelf, Object.fromEntries([...others, [key, value]]));
 }
 const kept = () => round.guesses.map(g => G.raw ? g : g.id);
 const slot = () => (round.daily ? 'day.' : 'free.') + id;
@@ -237,17 +238,10 @@ $('drop').onclick = drop;
 function finish(how) { record(how); present(); }
 /** Settles the round: saved, and counted if it is a daily one. */
 function record(how) {
-  const had = store.get(slot()), counted = had && (had.day > round.seed || had.day === round.seed && had.over);   // finished in another tab
   round.over = how; save();
-  if (round.daily && !counted) {
-    const s = store.get('stats.' + id, {played: 0, won: 0, streak: 0, best: 0, last: null, dist: {}});
-    const y = new Date(round.seed + 'T12:00'); y.setDate(y.getDate() - 1);
-    s.played++;
-    if (how === 'won') {
-      s.won++; s.streak = s.last === dayKey(y) ? s.streak + 1 : 1; s.best = Math.max(s.best, s.streak); s.last = round.seed;
-      s.dist[tally()] = (s.dist[tally()] || 0) + 1;
-    } else s.streak = 0;
-    store.set('stats.' + id, s);
+  if (round.daily) {
+    const log = store.get('log', {}), days = log[id] ??= {};
+    if (!(round.seed in days)) { days[round.seed] = how === 'won' ? tally() : -1; store.set('log', log); }   // the first result of a day stands, whichever tab it came from
   }
   if (!store.get('played', {})[roundKey()]) keep('played', {guesses: kept(), over: how});
 }
@@ -622,7 +616,7 @@ function help() {
 }
 let clock;
 function stats() {
-  const s = store.get('stats.' + id, {played: 0, won: 0, streak: 0, best: 0, dist: {}});
+  const s = summary(store.get('log', {})[id]);
   const y = new Date(); y.setDate(y.getDate() - 1); const live = s.last === dayKey() || s.last === dayKey(y) ? s.streak : 0;
   const top = G.max || Math.max(8, ...Object.keys(s.dist).map(Number)), groups = G.bands ? G.bands : G.max ? [1, 2, 3, 4, 5, 6].map(n => [n, n, String(n)]) : [[1, 3, '1–3'], [4, 6, '4–6'], [7, 9, '7–9'], [10, 14, '10–14'], [15, Math.max(15, top), '15+']];
   const counts = groups.map(([a, b]) => Object.entries(s.dist).reduce((t, [n, v]) => t + (n >= a && n <= b ? v : 0), 0)), most = Math.max(1, ...counts);
@@ -642,15 +636,61 @@ function settings() {
     return g;
   })());
   open('Settings', set('theme', 'Theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]), set('units', 'Distance', [['km', 'km'], ['mi', 'Miles']]), set('contrast', 'High contrast', [['normal', 'Off'], ['high', 'On']]),
-    el('label', {className: 'set'}, 'Your name', nameBox({onchange: e => setName(e.target.value)})));
+    el('label', {className: 'set'}, 'Your name', nameBox({onchange: e => setName(e.target.value)})),
+    el('div', {className: 'set'}, 'Your streaks', el('button', {className: 'pill plain', onclick: moveOut, ariaLabel: 'Move your streaks to another device'}, 'Move')));
 }
-/** For the Home Screen app: iOS opens links from messages in Safari, so a challenge can be pasted in here. */
+/* ---------- moving to another device ---------- */
+/** Results from before the daily log existed, worked out from the rounds this device still holds. */
+function startLog() {
+  if (store.get('log')) return;
+  const log = {}, add = (name, day, guesses, over, n) => {
+    if (!(name in GAMES) || !isDay(day) || !over) return;
+    if (over === 'won' && n === undefined) {
+      [id, G] = [name, GAMES[name]]; n = guesses.length;
+      if (G.scored) { round = {guesses: guesses.filter(G.raw), answer: G.puzzle(day, true)}; n = tally(); }
+      [id, G, round] = [null, null, null];
+    }
+    (log[name] ??= {})[day] ??= over === 'won' ? n : -1;
+  };
+  for (const [key, r] of Object.entries(store.get('played', {}))) { const [name, day] = key.split('/'); add(name, day, r.guesses, r.over); }
+  for (const name of Object.keys(GAMES)) { const s = store.get('day.' + name); if (s) add(name, s.day, s.guesses, s.over, s.over === 'won' ? s.n ?? s.guesses.length : undefined); }
+  store.set('log', log);
+}
+async function moveOut() {
+  const today = {};
+  for (const name of Object.keys(GAMES)) { const s = store.get('day.' + name); if (s?.over) today[name] = {n: s.guesses.length, ...s}; }
+  // Ready before the tap: Safari allows copying only as a direct answer to one.
+  const url = new URL(location.pathname, location.origin); url.hash = 'move/' + await pack({id: mine, name: prefs.name ?? '', log: store.get('log', {}), today});
+  const copy = async () => { try { await navigator.clipboard.writeText(url.href); toast('Copied'); } catch { toast('Could not copy'); } };
+  open('Move your streaks', el('ol', {className: 'how numbered'}, el('li', {}, 'Copy your progress here, or send it to yourself.'), el('li', {}, 'On the other device, open the link. In the Home Screen app, tap Paste a link at the bottom of the first page.')),
+    el('p', {}, 'The two histories are joined. Nothing is lost on either side.'),
+    el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: copy}, 'Copy'), navigator.share ? el('button', {className: 'pill plain', onclick: () => navigator.share({url: url.href}).catch(() => {})}, 'Send') : ''));
+}
+async function moveIn(code) {
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+  const theirs = await unpack(code, Object.keys(GAMES), dayKey(tomorrow));
+  if (!theirs) return open('That link is incomplete', el('p', {}, 'Copy your progress again on the other device, and make sure the whole link comes across.'));
+  const here = store.get('log', {}), {log, added} = combine(here, theirs.log);
+  if (!added) return open('Already up to date', el('p', {}, 'Every daily result in that link is on this device.'));
+  open('Add your progress?', el('p', {}, `This link has ${num(added)} daily ${added === 1 ? 'result' : 'results'} that ${added === 1 ? 'is' : 'are'} not on this device. Results already here stay as they are.`),
+    el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: () => {
+      store.set('log', log);
+      for (const [name, t] of Object.entries(theirs.today)) {
+        const s = store.get('day.' + name); if (s && (s.day > t.day || s.day === t.day && s.over)) continue;
+        store.set('day.' + name, t); keep('played', {guesses: t.guesses, over: t.over}, `${name}/${t.day}`);
+      }
+      if (!Object.keys(here).length && theirs.id) store.set('player', mine = theirs.id);   // a new device becomes the same player
+      if (!prefs.name && theirs.name) setName(theirs.name);
+      panel.close(); home(); toast('Added');
+    }}, 'Add'), el('button', {className: 'pill plain', onclick: () => panel.close()}, 'Cancel')));
+}
+/** For the Home Screen app: iOS opens links in Safari, so a challenge or your progress can be pasted in here. */
 $('paste').onclick = () => {
   const box = el('input', {className: 'name-box', type: 'text', required: true, placeholder: 'Paste the link here', autocomplete: 'off'});
-  open('Open a challenge', el('form', {onsubmit: e => {
-    e.preventDefault(); const hash = box.value.match(/#([a-z-]+\/c\/[\w-]+)/)?.[1];
-    if (!hash) return toast('That is not a challenge link'); panel.close(); if (location.hash === '#' + hash) go(); else location.hash = hash;
-  }}, el('label', {className: 'stack'}, 'Copy the link your friend sent, then paste it here.', box), el('div', {className: 'acts'}, el('button', {className: 'pill'}, 'Open'))));
+  open('Paste a link', el('form', {onsubmit: e => {
+    e.preventDefault(); const hash = box.value.match(/#((?:[a-z-]+\/c|move)\/[\w-]+)/)?.[1];
+    if (!hash) return toast('That is not a link from Geo Games'); panel.close(); if (location.hash === '#' + hash) go(); else location.hash = hash;
+  }}, el('label', {className: 'stack'}, 'A challenge from a friend, or your progress from another device.', box), el('div', {className: 'acts'}, el('button', {className: 'pill'}, 'Open'))));
 };
 $('open-help').onclick = help; $('open-stats').onclick = stats; $('open-settings').onclick = settings;
 dark.addEventListener('change', () => { applyPrefs(); view.dirty = true; });
@@ -671,7 +711,7 @@ async function send(text) {
 
 /* ---------- challenges ---------- */
 const player = () => { let p = store.get('player'); if (!p) store.set('player', p = Math.random().toString(36).slice(2, 8)); return p; };
-const mine = player();   // tells your results from your friends'; made up on this device
+let mine = player();   // tells your results from your friends'; made up on this device
 const rivals = () => round.board;
 const full = () => rivals().length >= MAX_PLAYERS;
 const called = p => p.id === mine ? 'You' : p.name || 'A friend';
@@ -729,7 +769,7 @@ function go() {
   const seed = part === 'c' ? dare?.seed : part;
   if (panel.open) panel.close();
   $('home').hidden = !!game; $('game').hidden = !game;
-  if (!game) return home();
+  if (!game) { home(); if (name === 'move') { history.replaceState(null, '', location.pathname + location.search); moveIn(part ?? ''); } return; }
   if (isDay(seed) && seed > dayKey()) {   // a friend whose day started sooner
     $('home').hidden = false; $('game').hidden = true; home();
     return open('Not open yet', el('p', {}, `This is the puzzle for ${dayName(seed)}. Open the link again on that day.`));
@@ -755,6 +795,7 @@ const stale = () => round?.daily && round.over && round.seed !== dayKey();
 const nextDay = () => { if (id) history.replaceState(null, '', '#' + id); location.reload(); };
 const opened = dayKey();
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (!$('home').hidden) opened === dayKey() ? home() : nextDay(); else if (stale()) nextDay(); });
+startLog();
 go();
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // plays offline; see sw.js
-if (location.hostname === 'localhost') window.geo = {get round() { return round; }, view, W, GAMES, known, poolFor, mine, todays};
+if (location.hostname === 'localhost') window.geo = {get round() { return round; }, view, W, GAMES, known, poolFor, get mine() { return mine; }, todays, stats: name => { const days = store.get('log', {})[name]; return days ? summary(days) : null; }};
