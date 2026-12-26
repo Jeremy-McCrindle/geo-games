@@ -4,7 +4,7 @@ import {player} from './helper.mjs';
 
 test('unknown, misspelt, partial and repeated guesses are free', async () => {
   const p = await player(); await p.go('#countries/t1');
-  for (const [text, says] of [['Taiwan', /Not in the list/], ['Siberia', /Did you mean/], ['Swizterland', /Switzerland/], ['n', /Choose one/], ['united', /Choose one/]]) {
+  for (const [text, says] of [['Taiwan', /Not one of the 195 countries/], ['Siberia', /Did you mean/], ['Swizterland', /Switzerland/], ['n', /Choose one/], ['united', /Choose one/]]) {
     await p.guess(text); const s = await p.state(); assert.equal(s.n, 0, text); assert.match(s.toast, says);
   }
   await p.guess('franc'); await p.guess('France'); const s = await p.state(); assert.equal(s.n, 1); assert.match(s.toast, /Already/);

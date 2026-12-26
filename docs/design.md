@@ -33,6 +33,7 @@ Defined once at the top of `site/app.css`, for light, dark and high contrast.
 - **Shape:** 8px corners on boxes, fully round buttons, 1px borders, no shadows except under a panel.
 - **Heat:** six steps from pale yellow to dark red. Each step is darker than the last, so the order
   survives without seeing hue. High contrast runs from pale to dark blue.
+- **Points:** in Pinpoint, green that deepens with the score. Heat would make a good score look like a bad one.
 - **Correct:** green, always with the word or a tick.
 
 ## Shared functions

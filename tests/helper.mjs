@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {after} from 'node:test';
 import {open} from '../tools/shot.mjs';
 
-const TYPES = {html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', woff2: 'font/woff2'};
+const TYPES = {html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'application/manifest+json', woff2: 'font/woff2'};
 const server = http.createServer(async (q, r) => {
   const path = new URL(q.url, 'http://x').pathname.replace(/\/$/, '/index.html');
   try { const body = await readFile(new URL('../site' + path, import.meta.url)); r.setHeader('content-type', TYPES[path.split('.').pop()] ?? 'text/plain'); r.end(body); } catch { r.statusCode = 404; r.end(); }

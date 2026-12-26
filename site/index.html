@@ -6,7 +6,12 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffffff">
 <title>Geo Games</title>
+<meta name="application-name" content="Geo Games">
+<meta name="apple-mobile-web-app-title" content="Geo Games">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preload" href="fonts/libre-franklin-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
@@ -38,10 +43,15 @@
 </header>
 
 <p id="loading" role="status">Loading…</p>
+<script>
+// A file that fails to arrive must not leave "Loading…" for ever.
+addEventListener('error', e => { const p = document.getElementById('loading'); if (p && e.target.tagName === 'SCRIPT') p.innerHTML = 'The games did not load. <button class="link" onclick="location.reload()">Try again</button>'; }, true);
+</script>
 
 <main id="home" hidden>
   <h2 id="today"></h2>
   <ul id="games"></ul>
+  <button id="paste" class="link">Open a challenge link</button>
 </main>
 
 <main id="game" hidden>
@@ -62,7 +72,7 @@
   </div>
   <section id="side" aria-label="Your guesses">
     <div id="done" hidden></div>
-    <ol id="rows"></ol>
+    <ol id="rows" class="rows"></ol>
     <button id="giveup" class="link">Give up</button>
   </section>
 </main>
