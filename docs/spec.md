@@ -5,7 +5,7 @@ as the name for now, on 2026-12-26. `docs/design.md` holds the look and the func
 
 ## In it
 
-- **Games:** Countries, Capitals and Shapes. A daily puzzle for each, then unlimited play.
+- **Games:** Countries, Capitals and Shapes. A daily puzzle for each, and unlimited play at any time.
 - **Alone:** statistics, streaks and spoiler-free sharing, saved on the device.
 - **With friends:** a challenge link gives a friend the same puzzle and your score to beat. Their reply
   adds their score, so a group of up to twelve builds one table by passing the link on.
@@ -14,6 +14,7 @@ as the name for now, on 2026-12-26. `docs/design.md` holds the look and the func
 ## Rules worth stating
 
 - The day changes at the player's midnight. A round begun before midnight counts for its own day.
+- Everyone gets the same daily puzzle on every device, with no server: it is worked out from the date.
 - Only daily rounds count in statistics. A challenge on today's puzzle is today's puzzle; any other
   challenge is not counted.
 - In a challenge the first result stands. Your own score comes from your phone, never from a link, and the

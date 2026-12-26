@@ -184,7 +184,8 @@ function acts(inPanel) {
     el('button', {className: 'link', onclick: another}, round.daily ? 'Play unlimited' : 'Play another'));
 }
 const tries = n => n === 1 ? '1 guess' : `${num(n)} guesses`;
-function another() { $('panel').close(); location.hash = `${id}/${Math.random().toString(36).slice(2, 8)}`; scrollTo(0, 0); }
+const newSeed = () => Math.random().toString(36).slice(2, 8);
+function another() { $('panel').close(); location.hash = `${id}/${newSeed()}`; scrollTo(0, 0); }
 
 let armed = false;
 $('giveup').onclick = () => {
@@ -418,7 +419,9 @@ function home() {
   $('games').replaceChildren(...Object.entries(GAMES).map(([name, g]) => {
     const s = store.get('day.' + name), now = s?.day === dayKey() ? s : null, tile = el('i', {className: 'tile'}, icon('g-' + name)); tile.style.setProperty('--tile', g.tile);
     const [label, done] = now?.over ? [now.over === 'won' ? `Solved in ${now.guesses.length}` : 'Finished', true] : [now?.guesses.length ? 'Continue' : 'Play', false];
-    return el('li', {}, el('a', {href: '#' + name}, tile, el('div', {}, el('b', {}, g.title), el('span', {}, g.line)), el('span', {className: 'pill' + (done ? ' done' : '')}, label)));
+    const last = store.get('free.' + name), free = last && !last.over && last.guesses.length ? last : null;
+    return el('li', {}, el('a', {className: 'day', href: '#' + name}, tile, el('div', {}, el('b', {}, g.title), el('span', {}, g.line)), el('span', {className: 'pill' + (done ? ' done' : '')}, label)),
+      el('a', {className: 'more', href: '#' + name + '/' + (free ? free.day : newSeed()), ariaLabel: `${free ? 'Continue unlimited' : 'Unlimited'} ${g.title}`}, free ? 'Continue unlimited' : 'Unlimited'));
   }));
 }
 function go() {

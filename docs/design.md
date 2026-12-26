@@ -37,7 +37,7 @@ Defined once at the top of `site/app.css`, for light, dark and high contrast.
 
 ## Shared functions
 
-Every game has: a daily puzzle that changes at the player's midnight, unlimited play afterwards,
+Every game has: a daily puzzle that changes at the player's midnight, unlimited play at any time,
 suggestions while typing, How to play, statistics with streaks, sharing without spoilers, km or miles,
 light or dark, high contrast, giving up, challenging a friend by link, and a round that survives closing the page.
 

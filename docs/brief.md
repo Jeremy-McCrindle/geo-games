@@ -11,6 +11,8 @@ choices made along the way go in `docs/adr/`.
 - Subjects: countries, continents and capitals.
 - The user wants to be offered other games of this kind, and a proposal for what players can
   configure or customize.
+- Every game has a daily puzzle and always allows more than one round a day. The daily puzzle is the same
+  on every device, from a seed, without an external server (added 2026-12-26).
 - Single player and multiplayer.
 - Phones first: usually an iPhone, sometimes Android. It must also work on iPad and laptop.
 
