@@ -36,7 +36,7 @@ test('a challenge link can be pasted in from the home page', async () => {
   await p.page.waitForFunction(() => geo.round); assert.equal(await p.title(), 'Sam challenged you');
 });
 test('a pin dropped while the map is gliding lands where it was sent', async () => {
-  const {page, close} = await open(URL0, 'phone'); await ready(page); await page.evaluate(() => { localStorage.setItem('geo.seen.pinpoint', 'true'); location.hash = 'pinpoint/p1'; }); await page.waitForFunction(() => geo.round); await page.waitForTimeout(200);
+  const {page, close} = await open(URL0, 'phone'); await ready(page); await page.evaluate(() => { localStorage.setItem('geo.seen.pinpoint', 'true'); location.hash = 'pinpoint/p1'; }); await page.waitForFunction(() => geo.round && geo.view.w && !geo.view.dirty);
   const lon = await page.evaluate(async () => {
     const c = document.querySelector('#canvas'), r = c.getBoundingClientRect(), at = {clientX: r.left + r.width / 2 + 70, clientY: r.top + r.height / 2, pointerId: 1, bubbles: true}; c.setPointerCapture = () => {};
     c.dispatchEvent(new PointerEvent('pointerdown', at)); c.dispatchEvent(new PointerEvent('pointerup', at)); await new Promise(requestAnimationFrame); document.querySelector('#drop').click(); return geo.round.guesses[0][0];
