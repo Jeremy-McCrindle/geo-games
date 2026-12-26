@@ -32,10 +32,12 @@ const CAP = {ZAF: 'Pretoria', CIV: 'Yamoussoukro', BOL: 'Sucre', MMR: 'Naypyidaw
 const CAP_FIX = {NRU: ['Yaren', 166.921, -0.547], BDI: ['Gitega', 29.925, -3.427], PLW: ['Ngerulmud', 134.624, 7.501]};
 const CAP_NAME = {KAZ: 'Astana', COL: 'Bogotá', USA: 'Washington, D.C.', DNK: 'Copenhagen', AND: 'Andorra la Vella'};
 // Land borders that simplification or blank disputed areas hide.
-const TOUCH = new Set(['ITA-VAT', 'VAT-ITA', 'BWA-ZMB', 'ZMB-BWA', 'CHN-PAK', 'PAK-CHN']);
+const TOUCH = new Set(['ITA-VAT', 'VAT-ITA', 'BWA-ZMB', 'ZMB-BWA', 'CHN-PAK', 'PAK-CHN',
+  'KOR-PRK', 'PRK-KOR', 'ISR-SYR', 'SYR-ISR', 'GUY-VEN', 'VEN-GUY']);
 const A3 = {PSX: 'PSE', SDS: 'SSD'};
 
 const iso = read('ne_10m_admin_0_countries_iso');
+const full = new Map(iso.features.map(f => [f.properties.ISO_A3_EH, f.geometry])); // before simplification, which drops small islands
 for (const f of iso.features) {
   const p = f.properties, id = p.ISO_A3_EH;
   const un = id === 'PSE' || id === 'ISR' || (STATE.test(p.TYPE) && !NOT_UN.has(id));
@@ -59,16 +61,18 @@ const un = geo.features.filter(f => f.properties.un).sort((a, b) => a.properties
 const rad = Math.PI / 180;
 const vec = ([x, y]) => [Math.cos(y * rad) * Math.cos(x * rad), Math.cos(y * rad) * Math.sin(x * rad), Math.sin(y * rad)];
 const rings = f => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates);
-// Points along each border, with long segments subdivided to about 25 km so vertex distance is close to border distance.
-const pts = un.map(f => rings(f).flatMap(p => p.flatMap(r => {
-  const o = [];
+// Points about 6 km apart along the full-detail borders, small islands included.
+const STEP = 6;
+const pts = un.map(f => rings({geometry: full.get(f.properties.id)}).flatMap(p => p.flatMap(r => {
+  const o = [vec(r[0])];
+  let run = 0;
   for (let i = 1; i < r.length; i++) {
-    const [a, b] = [r[i - 1], r[i]];
-    const n = Math.max(1, Math.ceil(Math.hypot((b[0] - a[0]) * Math.cos(a[1] * rad), b[1] - a[1]) * 111 / 25));
-    for (let k = 0; k < n; k++) o.push(vec([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]));
+    const [a, b] = [r[i - 1], r[i]], len = Math.hypot((b[0] - a[0]) * Math.cos(a[1] * rad), b[1] - a[1]) * 111;
+    if (len > STEP) for (let k = 1, n = Math.ceil(len / STEP); k < n; k++) o.push(vec([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]));
+    if ((run += len) >= STEP) { o.push(vec(b)); run = 0; }
   }
   return o;
-})));
+}))).map(l => Float64Array.from(l.flat()));
 const arcsOf = id => {
   const s = new Set(), walk = a => (Array.isArray(a) ? a.forEach(walk) : s.add(a < 0 ? ~a : a));
   walk(topo.objects.c.geometries.find(g => g.id === id).arcs);
@@ -82,7 +86,8 @@ for (let i = 0; i < un.length; i++) for (let j = 0; j < i; j++) {
   for (const a of arcs[i]) if (arcs[j].has(a)) { touch = true; break; }
   if (touch) { nb[i].push(un[j].properties.id); nb[j].push(un[i].properties.id); dist.push(0); continue; }
   let m = -1;
-  for (const p of pts[i]) for (const q of pts[j]) { const d = p[0] * q[0] + p[1] * q[1] + p[2] * q[2]; if (d > m) m = d; }
+  const P = pts[i], Q = pts[j];
+  for (let x = 0; x < P.length; x += 3) for (let y = 0; y < Q.length; y += 3) { const d = P[x] * Q[y] + P[x + 1] * Q[y + 1] + P[x + 2] * Q[y + 2]; if (d > m) m = d; }
   dist.push(Math.max(1, Math.round(Math.acos(Math.min(1, m)) * 6371)));
 }
 const countries = un.map((f, i) => {

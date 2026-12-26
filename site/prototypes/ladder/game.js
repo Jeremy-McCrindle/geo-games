@@ -230,7 +230,7 @@ function guess(c) {
 }
 
 /* ---------- typing ---------- */
-let options = [], sel = 0;
+let options = [], sel = 0, picked = false;
 function near(k) { // spellings the shared search misses, such as swapped letters
   const cost = (a, b) => {
     const D = Array.from({length: a.length + 1}, (_, i) => [i]);
@@ -248,7 +248,7 @@ function suggest() {
   const k = norm(input.value), n = tight ? 5 : 6;
   options = k ? world.suggest(input.value, n) : [];
   if (k.length > 3 && options.length < 3) options = [...new Set([...options, ...near(k)])].slice(0, 3);
-  sel = 0; list.hidden = !options.length; if (options.length) sheet(false);
+  sel = 0; picked = false; list.hidden = !options.length; if (options.length) sheet(false);
   list.replaceChildren(...options.map((c, i) => {
     const b = document.createElement('button'), g = S?.guesses.find(g => g.c === c);
     b.type = 'button'; b.tabIndex = -1; b.id = 'o' + i; b.setAttribute('role', 'option');
@@ -267,14 +267,15 @@ input.addEventListener('input', () => { if ($('#say').textContent !== last) say(
 input.addEventListener('keydown', e => {
   if (e.key === 'Escape') { input.value = ''; suggest(); sheet(false); }
   if (!options.length || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
-  e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length; mark();
+  e.preventDefault(); picked = true; sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length; mark();
 });
 $('#form').addEventListener('submit', e => {
   e.preventDefault();
   if (S.over || !norm(input.value)) return;
-  const c = sel ? options[sel] : world.find(input.value) || options[0];
+  // A near spelling is offered, never guessed for the player.
+  const k = norm(input.value), c = picked ? options[sel] : world.find(input.value) || options.find(o => o.keys.some(x => (' ' + x).includes(' ' + k)));
   if (c) return guess(c);
-  say('No country by that name. No try used', {passing: true});
+  say(options.length ? `Did you mean ${options[0].name}? Tap it. No try used` : 'No country by that name. No try used', {passing: true});
   if (!calm) input.animate([{transform: 'translateX(-9px)'}, {transform: 'translateX(9px)'}, {transform: 'none'}], {duration: 220});
 });
 // Pressing anything on the play screen must not take focus from the field, or iOS closes the keyboard.

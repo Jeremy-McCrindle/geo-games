@@ -31,7 +31,8 @@ let w, h, dpr, cx, R0, homeY, flight = null, spin = {x: 0, y: 0}, idle = !calm, 
 
 function start(s) {
   seed = s;
-  const was = answer; answer = pick(pool.filter(c => c !== was), 'globe', seed ?? undefined);
+  const was = answer; answer = pick(pool, 'globe', seed ?? undefined);
+  while (was && answer === was) { seed = Math.random().toString(36).slice(2, 8); answer = pick(pool, 'globe', seed); }
   guesses = []; chosen = null; over = null; sparks = []; wave = null; lift = 0;
   $('end').hidden = true; $('dock').hidden = false; $('giveup').hidden = false; $('intro').hidden = false;
   $('banner').className = ''; $('strip').replaceChildren();

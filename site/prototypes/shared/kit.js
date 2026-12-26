@@ -19,9 +19,8 @@ export async function load() {
     c.tiny = c.area < 12000;                                     // needs a marker or enlarged touch target
     c.keys = [c.name, ...c.alias].map(norm);
   }
-  const cont = Object.groupBy(w.countries, c => c.cont);
   return {
-    countries: w.countries, shapes, byId, cont, topo: w.topo,
+    countries: w.countries, shapes, byId, topo: w.topo,
     borders: topojson.mesh(w.topo, w.topo.objects.c, (a, b) => a !== b),
     coast: topojson.mesh(w.topo, w.topo.objects.c, (a, b) => a === b),
     /** Kilometres between the nearest borders; 0 when they touch or are the same country. */

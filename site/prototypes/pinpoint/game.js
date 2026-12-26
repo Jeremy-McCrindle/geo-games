@@ -47,16 +47,17 @@ function five(world, seed) {
 
 /* ---------- Start ---------- */
 const url = new URL(location.href);
-let world, map, run = 0, starter = 0, seed = url.searchParams.get('seed') || undefined, mode = 2, live = null;
+let world, map, run = 0, starter = 0, seed = url.searchParams.get('seed') || undefined, mode = 2, live = null, used;
 const RULES = {
   1: 'Five capital cities. Drag the map until each one is under your pin. Your score is how far off you are, in kilometres.',
   2: 'Five capital cities, one phone. Drag the map until each one is under your pin. Closest in kilometres takes the point.',
 };
 function chooseMode() { mode = +new FormData($('setup')).get('mode'); body.dataset.mode = mode; $('rules').textContent = RULES[mode]; }
 $('setup').onchange = chooseMode; chooseMode();
-$('setup').onsubmit = e => { e.preventDefault(); if (map) match(); };
+$('setup').onsubmit = e => { e.preventDefault(); if (!map) return; if (seed && used === seed) seed = newSeed(); match(); };
 $('change').onclick = home;
 
+const newSeed = () => Math.random().toString(36).slice(2, 8);
 function show(id) {
   for (const s of ['home', 'play', 'end']) $(s).hidden = s !== id;
   $('pass').hidden = true; body.dataset.screen = id;
@@ -71,6 +72,7 @@ function home() {
 
 /* ---------- A match ---------- */
 async function match() {
+  used = seed;
   const me = ++run, solo = mode === 1, gone = () => me !== run, list = five(world, seed), log = [];
   const first = solo ? 0 : starter, score = [0, 0]; let done = false;
   live = {list, log, score};
@@ -298,7 +300,7 @@ $('share').onclick = async () => {
   } catch (e) { if (e.name !== 'AbortError') $('share').textContent = "Couldn't share"; }
   setTimeout(() => { $('share').textContent = 'Share'; }, 1800);
 };
-$('again').onclick = () => { seed = Math.random().toString(36).slice(2, 8); starter = 1 - starter; match(); };
+$('again').onclick = () => { seed = newSeed(); starter = 1 - starter; match(); };
 function confetti(who) {
   $('chips').innerHTML = ''; if (calm) return;
   for (let i = 0; i < 30; i++) {

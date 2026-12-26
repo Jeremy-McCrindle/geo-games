@@ -370,7 +370,7 @@ function update() {
   if (round.over) return;
   if (asking) {
     say('Give up and show the hidden capital?');
-    return buttons(['Keep looking', '', () => { asking = false; update(); }], ['Give up', 'main', giveUp]);
+    return buttons(['Keep looking', '', resume], ['Give up', 'main', giveUp]);
   }
   if (aim) {
     const twin = aim.cap && near(aim.X, aim.Y, 13).find(c => c !== aim.cap);
@@ -385,6 +385,7 @@ function update() {
   }
   buttons(['Tap the chart to aim', '', null]);
 }
+function resume() { asking = false; update(); if (!aim) say(verdictText()); }
 function verdictText() {
   const n = round.probes.length, p = round.last;
   if (!p) return 'Find the hidden capital. Each balloon you send lands <b>warmer</b> (nearer to it) or <b>colder</b> than your last.';
@@ -565,7 +566,7 @@ addEventListener('keydown', e => {
   } else if (e.key === 'Enter') { if (round.over) return; e.preventDefault(); send(); }
   else if (e.key === '+' || e.key === '=') zoom(1.5);
   else if (e.key === '-') zoom(1 / 1.5);
-  else if (e.key === 'Escape') { aim = null; asking = false; update(); }
+  else if (e.key === 'Escape') { aim = null; resume(); }
 });
 
 // For the test scripts only.

@@ -29,4 +29,7 @@ Consequences worth knowing:
 
 - Natural Earth draws Western Sahara only east of the berm, and gives the rest to Morocco.
 - Essequibo is neutral in this view, which cuts Guyana to a fraction of its size.
-- Distances use simplified borders, so expect errors of a few kilometres.
+- Distances sample the full-detail borders every 6 km or so, so expect errors of up to about 6 km.
+- Spain and Morocco read as 1 km apart, not touching, because Ceuta and Melilla are lost when shapes
+  are simplified. The build script lists by hand the land borders that blank disputed areas hide, such
+  as Korea's.

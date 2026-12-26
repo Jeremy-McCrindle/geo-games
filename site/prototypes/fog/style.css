@@ -63,7 +63,7 @@ body.over #giveup { visibility: hidden; }
 #fall i { color: var(--soft); padding: 0 3px; font-style: normal; }
 
 @media (min-width: 700px) {
-  #panel { grid-template: 52px 76px / 172px minmax(0, 1fr) 280px; gap: 8px 22px; padding: 14px 22px 18px; }
+  #panel { grid-template: 104px 62px / 172px minmax(0, 1fr) 280px; gap: 8px 22px; padding: 14px 22px 18px; }
   #inset { grid-row: 1 / 3; width: 172px; height: 94px; align-self: center; }
   #say { grid-column: 2; grid-row: 1; font-size: 19px; }
   #acts { grid-column: 2; }
@@ -86,7 +86,7 @@ body.over #giveup { visibility: hidden; }
   #inset, #say, #acts, #log, body.over #say, body.over #acts, body.over #log { grid-column: 1; grid-row: auto; margin-top: 0; max-height: none; }
   body.over #inset { display: block; }
   #inset { width: 100%; height: auto; aspect-ratio: 104 / 57; }
-  #say { min-height: 76px; display: grid; align-content: center; }
+  #say { min-height: 76px; }
   #verdict { font-size: 132px; }
 }
 @media (orientation: landscape) and (max-height: 500px) { #log, #inset { display: none !important; } #say { min-height: 0; } header { height: 48px; grid-template-columns: 44px 1fr auto; } h1 { font-size: 16px; } #verdict { font-size: 84px; } #zin, #zout { display: none; } }
