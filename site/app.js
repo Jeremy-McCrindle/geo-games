@@ -87,7 +87,7 @@ GAMES.routes = {
 /** What a guess is worth: 'x' for right, or a heat step from 0 to 5. */
 const worth = c => G.route ? {0: 'x', 1: 2}[land.extra(c, round.answer)] ?? 0 : c === round.answer ? 'x' : step(G.gap(c, round.answer));
 const limit = () => G.limit?.(round.answer) ?? G.max;
-const longer = n => n === 0 ? 'On a shortest route' : n === Infinity ? 'No land route' : `${n} ${n === 1 ? 'country' : 'countries'} longer`;
+const longer = n => n === 0 ? 'On a shortest route' : n === Infinity ? 'No land route' : n > 3 ? 'Well off the route' : `${n} ${n === 1 ? 'country' : 'countries'} longer`;
 const percent = d => d === 0 ? 99 : Math.max(0, Math.min(99, Math.floor(100 - d / 200)));
 
 let G = null, id = null, round = null;   // the game's rules, its name, and the round in play
@@ -320,7 +320,8 @@ function globe(color) {
   ctx.font = '700 14px "Libre Franklin", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4;
   for (const c of ends) {
     if (d3.geoDistance(here, c.center) > 1.5) continue;
-    const [x, y] = p(c.center), half = ctx.measureText(c.name).width / 2 + 4, tx = Math.max(half, Math.min(view.w - half, x));
+    const box = path.bounds(c.main), small = box[1][1] - box[0][1] < 44;   // name a small country from above, not over it
+    const [x, mid] = p(c.center), y = small ? box[0][1] - 10 : mid, half = ctx.measureText(c.name).width / 2 + 4, tx = Math.max(half, Math.min(view.w - half, x));
     ctx.strokeStyle = color('--bg'); ctx.strokeText(c.name, tx, y + 5); ctx.fillStyle = color('--ink'); ctx.fillText(c.name, tx, y + 5);
   }
 }
