@@ -22,7 +22,7 @@ test("a challenge begun before midnight still counts for its day, then gives way
   await p.go(dare); await p.page.locator('#panel .pill').tap(); await p.guess('Fiji');
   await p.at('2027-02-02T00:05'); await p.go(dare); assert.equal((await p.state()).n, 1);
   await p.win(); assert.equal(await p.title(), 'You win'); assert.deepEqual([(await p.stats()).streak, (await p.stats()).last], [1, '2027-02-01']);
-  await p.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.page.waitForFunction(() => !geo.round.over);
+  await p.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.page.waitForFunction(() => window.geo?.round && !geo.round.over);
   assert.deepEqual([(await p.state()).n, (await p.state()).over], [0, null]);
 });
 test('a link cannot speak for you, spoil the answer or open a future day', async () => {

@@ -14,7 +14,7 @@ test('streaks follow local midnight and break on a missed day', async () => {
 });
 test('a finished round left open gives way to the new day, and two tabs count once', async () => {
   const p = await player({date: '2027-01-01T12:00'}); await p.go('#countries'); await p.win(); await p.title();
-  await p.at('2027-01-02T09:00'); await p.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.page.waitForFunction(() => !geo.round.over);
+  await p.at('2027-01-02T09:00'); await p.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.page.waitForFunction(() => window.geo?.round && !geo.round.over);
   const s = await p.state(); assert.equal(s.over, null);
   const tab = await p.page.context().newPage(); await tab.clock.setFixedTime(new Date('2027-01-02T09:00')); await tab.goto(URL0 + '#countries'); await ready(tab);
   await p.win(); await tab.fill('#q', s.answer); await tab.press('#q', 'Enter'); await wait(150);
@@ -22,7 +22,7 @@ test('a finished round left open gives way to the new day, and two tabs count on
 });
 test('no daily answer returns before the list is used up; unlimited survives a reload', async () => {
   const p = await player();
-  const gaps = await p.page.evaluate(async () => { const k = await import('./kit.js'); return ['countries', 'capitals', 'shapes'].map(n => { const last = {}; let min = 999; for (let i = 0; i < 400; i++) { const c = k.daily(geo.poolFor(n), n, new Date(Date.UTC(2026, 11, 26 + i)).toISOString().slice(0, 10)).id; if (c in last) min = Math.min(min, i - last[c]); last[c] = i; } return min; }); });
+  const gaps = await p.page.evaluate(() => { return ['countries', 'capitals', 'shapes', 'flags', 'routes'].map(n => { const last = {}; let min = 999; for (let i = 0; i < 400; i++) { const c = geo.todays(n, new Date(Date.UTC(2026, 11, 31 + i)).toISOString().slice(0, 10)).id; if (c in last) min = Math.min(min, i - last[c]); last[c] = i; } return min; }); });
   assert.ok(gaps.every(g => g >= 125), gaps.join());
   await p.go('#countries/f1'); await p.guess('Peru'); await p.go('#countries/f1'); assert.equal((await p.state()).n, 1);
 });
