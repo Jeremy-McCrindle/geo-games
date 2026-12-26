@@ -9,6 +9,7 @@ What follows from that:
 
 - Scores travel only when someone sends a link back. Two people replying separately make two tables,
   which merge when either opens the other's link.
+- Each phone keeps its own finished rounds, and ignores a link's claim about its own player.
 - A result can be forged, and the puzzle can be tried first in a private window. Among friends that is fine.
 - Links come from strangers too, so `decode()` accepts only known shapes and the page shows names as text.
 - Old links must keep working: change the version number in the format, and keep reading version 1.

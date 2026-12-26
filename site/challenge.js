@@ -1,6 +1,6 @@
 // A challenge link carries the puzzle and everyone's results after the #, so no server ever sees it.
 // Anyone can write such a link, so decode() accepts only what a real one could hold.
-export const MAX_PLAYERS = 8;
+export const MAX_PLAYERS = 12;
 const cleanName = s => String(s ?? '').replace(/[\p{C}\p{Z}]+/gu, ' ').trim().slice(0, 16).trim();
 
 /** players: [{id, name, n: guesses made, won, trail: one of 0-5 per wrong guess, x for the right one}] */
@@ -14,11 +14,18 @@ export function decode(code) {
     const [version, seed, ...rows] = JSON.parse(new TextDecoder().decode(bytes));
     if (version !== 1 || typeof seed !== 'string' || !/^[a-z0-9-]{1,16}$/.test(seed) || !rows.length) return null;
     const players = rows.slice(0, MAX_PLAYERS).map(([id, name, n, won, trail]) => {
+      if (typeof id !== 'string' || typeof trail !== 'string') throw 0;
       if (!/^[a-z0-9]{1,8}$/.test(id) || !Number.isInteger(n) || n < 0 || n > 195 || !/^[0-5x]{0,40}$/.test(trail)) throw 0;
       return {id, name: cleanName(name), n, won: won === 1, trail};
     });
     return {seed, players: merge(players)};
   } catch { return null; }
+}
+/** A real calendar day, such as 2026-12-26. */
+export function isDay(s) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(s)) return false;
+  const d = new Date(s + 'T00:00:00Z');
+  return !isNaN(d) && d.toISOString().slice(0, 10) === s;
 }
 /** Everyone once. The first result known for a player stands, so a second try never improves it. */
 export function merge(...lists) {

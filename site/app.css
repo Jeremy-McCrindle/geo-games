@@ -104,7 +104,7 @@ dialog { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
 dialog:focus { outline: 0; }
 dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog[open] { animation: in .18s ease-out; }
-dialog h2 { font-size: 22px; font-weight: 800; padding-right: 40px; margin-bottom: 10px; }
+dialog h2 { font-size: 22px; font-weight: 800; padding-right: 40px; margin-bottom: 10px; overflow-wrap: anywhere; }
 dialog h3 { font-size: 16px; font-weight: 700; margin: 20px 0 8px; }
 dialog .close { position: absolute; top: 14px; right: 10px; width: 44px; height: 44px; border: 0; background: none; display: grid; place-items: center; }
 .how { display: grid; gap: 6px; padding-left: 20px; list-style: disc; }

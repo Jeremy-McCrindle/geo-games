@@ -8,7 +8,7 @@ as the name for now, on 2026-12-26. `docs/design.md` holds the look and the func
 - **Games:** Countries, Capitals and Shapes. A daily puzzle for each, then unlimited play.
 - **Alone:** statistics, streaks and spoiler-free sharing, saved on the device.
 - **With friends:** a challenge link gives a friend the same puzzle and your score to beat. Their reply
-  adds their score, so a group of up to eight builds one table by passing the link on.
+  adds their score, so a group of up to twelve builds one table by passing the link on.
 - **Settings:** theme, km or miles, high contrast, your name.
 
 ## Rules worth stating
@@ -16,7 +16,9 @@ as the name for now, on 2026-12-26. `docs/design.md` holds the look and the func
 - The day changes at the player's midnight. A round begun before midnight counts for its own day.
 - Only daily rounds count in statistics. A challenge on today's puzzle is today's puzzle; any other
   challenge is not counted.
-- In a challenge the first result stands.
+- In a challenge the first result stands. Your own score comes from your phone, never from a link, and the
+  last 100 finished rounds are remembered.
+- A challenge for a day that has not started where you are waits until it does.
 - Every daily answer appears once before any returns. **Adding or removing a country, or its place
   in the answer list, reshuffles the days**, so do it knowingly.
 - What counts as a country, and which countries are never answers, is in `docs/data.md`.
