@@ -51,7 +51,15 @@ export function outline(c) {
 /** What the globe draws: all land as one shape, and its lines. */
 function layers(topo) {
   const all = topo.objects.c;
-  return {land: topojson.merge(topo, all.geometries), borders: topojson.mesh(topo, all, (a, b) => a !== b), coast: offSeam(topojson.mesh(topo, all, (a, b) => a === b))};
+  // Antarctica stays apart: joining rebuilds its ring from another corner, and d3 then fills the globe from some angles.
+  const joined = topojson.merge(topo, all.geometries.filter(g => g.id !== 'ATA')), south = topojson.feature(topo, all.geometries.find(g => g.id === 'ATA')).geometry;
+  return {land: solid({coordinates: [...joined.coordinates, ...(south.type === 'Polygon' ? [south.coordinates] : south.coordinates)]}), borders: topojson.mesh(topo, all, (a, b) => a !== b), coast: offSeam(topojson.mesh(topo, all, (a, b) => a === b))};
+}
+/** Drops rings that thinning has squashed flat or turned inside out: d3 would paint the whole globe for one of those. */
+function solid({coordinates}) {
+  const area = ring => d3.geoArea({type: 'Polygon', coordinates: [ring]}), real = a => a > 1e-9 && a < 2 * Math.PI, corners = ring => new Set(ring.map(String)).size > 2;
+  return {type: 'MultiPolygon', coordinates: coordinates.filter(([outer]) => corners(outer) && real(area(outer)))
+    .map(([outer, ...holes]) => [outer, ...holes.filter(h => corners(h) && real(4 * Math.PI - area(h)))])};
 }
 /** The same map with points closer than `gap` degrees left out, quick enough to redraw while it moves. */
 function thin(topo, gap) {
@@ -60,7 +68,8 @@ function thin(topo, gap) {
     let x = 0, y = 0;
     const points = arc.map(([dx, dy]) => [(x += dx) * sx + tx, (y += dy) * sy + ty]);
     return points.filter((p, i) => {
-      if (i === 0 || i === points.length - 1) { x = p[0]; y = p[1]; return true; }
+      // Always kept: ends, and the edge the map data runs along 180 degrees and round the pole.
+      if (i === 0 || i === points.length - 1 || p[1] < -84 || Math.abs(p[0]) > 179.9) { x = p[0]; y = p[1]; return true; }
       if (Math.hypot((p[0] - x) * Math.cos(p[1] * Math.PI / 180), p[1] - y) < gap) return false;
       x = p[0]; y = p[1]; return true;
     });

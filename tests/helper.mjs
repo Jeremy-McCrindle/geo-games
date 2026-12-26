@@ -4,9 +4,14 @@ import {after} from 'node:test';
 import {open} from '../tools/shot.mjs';
 
 const TYPES = {html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'application/manifest+json', woff2: 'font/woff2'};
+/** Lets a test play a new version, a broken server or a stalled one. */
+export const serve = {mode: 'ok', extraCss: ''};
 const server = http.createServer(async (q, r) => {
+  if (serve.mode === 'stalled') return;
+  if (serve.mode === 'broken') { r.statusCode = 503; return r.end('down'); }
+  r.setHeader('cache-control', 'max-age=600');   // as GitHub Pages does
   const path = new URL(q.url, 'http://x').pathname.replace(/\/$/, '/index.html');
-  try { const body = await readFile(new URL('../site' + path, import.meta.url)); r.setHeader('content-type', TYPES[path.split('.').pop()] ?? 'text/plain'); r.end(body); } catch { r.statusCode = 404; r.end(); }
+  try { const body = await readFile(new URL('../site' + path, import.meta.url)); r.setHeader('content-type', TYPES[path.split('.').pop()] ?? 'text/plain'); r.end(path.endsWith('app.css') ? body + serve.extraCss : body); } catch { r.statusCode = 404; r.end(); }
 });
 await new Promise(f => server.listen(0, f));
 export const URL0 = `http://localhost:${server.address().port}/`;
@@ -37,4 +42,4 @@ export async function player({date, help = false} = {}) {
   return me;
 }
 const open_ = [];
-after(async () => { await Promise.all(open_.map(f => f())); server.close(); });
+after(async () => { await Promise.all(open_.map(f => f())); server.closeAllConnections(); server.close(); });

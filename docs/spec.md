@@ -24,7 +24,7 @@ as the name for now, on 2026-12-26. `docs/design.md` holds the look and the func
   last 100 finished rounds are remembered.
 - A challenge for a day that has not started where you are waits until it does.
 - Countries, Capitals, Shapes and Flags walk one shuffled list from different starting points, so for years they
-  do not share an answer on the same day. Days before 2026-12-28 keep their first order.
+  do not share an answer on the same day. Days before 2026-12-31 keep their first order.
 - Unfinished unlimited rounds and challenges are each remembered.
 - iOS keeps a Home Screen app's data apart from Safari's, and opens links in Safari, so the home page has a place to
   paste a challenge link.

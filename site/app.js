@@ -48,7 +48,7 @@ const land = network(W.countries);
 let routes;   // worked out the first time it is needed
 // These games walk one shuffle from different starting points, so they do not give each other's answer away.
 // Days before the change keep the order they were played in.
-const START = {countries: 0, capitals: 32, shapes: 64, flags: 96}, ONE_SHUFFLE = '2026-12-28';
+const START = {countries: 0, capitals: 32, shapes: 64, flags: 96}, ONE_SHUFFLE = '2026-12-31';
 const todays = (name, day) => name in START && day >= ONE_SHUFFLE ? daily(poolFor(name), 'one country', day, START[name]) : daily(poolFor(name), name, day);
 const poolFor = name => name === 'routes' ? routes ??= land.puzzles(known) : known.filter(c => !unfair[name]?.includes(c.id));
 const city = c => [c.cap[1], c.cap[2]];
@@ -144,7 +144,7 @@ const slot = () => (round.daily ? 'day.' : 'free.') + id;
 function save() {
   if (round.daily && store.get(slot())?.day > round.seed) return;   // another tab has moved on to a newer day
   if (!round.daily) keep('going', {guesses: kept(), over: round.over});   // so another challenge or round does not erase this one
-  store.set(slot(), {day: round.seed, guesses: kept(), over: round.over, n: tally()});
+  if (round.daily || !rivals().length) store.set(slot(), {day: round.seed, guesses: kept(), over: round.over, n: tally()});
 }
 
 function guess(c) {
@@ -399,7 +399,8 @@ function globe(color) {
   const here = [view.lon, view.lat];
   for (const c of shown) {
     const spot = id === 'capitals' ? city(c) : c.center;
-    if ((id !== 'capitals' && !c.tiny) || d3.geoDistance(here, spot) > 1.5) continue;
+    if (d3.geoDistance(here, spot) > 1.5) continue;
+    if (id !== 'capitals') { const [[x0, y0], [x1, y1]] = path.bounds(c.main); if (Math.max(x1 - x0, y1 - y0) > 9) continue; }   // too small to see without a marker
     const [x, y] = p(spot); if (Math.hypot(x - view.w / 2, y - view.h / 2) > r) continue;
     ctx.beginPath(); ctx.arc(x, y, c === answer ? 8 : 6.5, 0, 7); ctx.fillStyle = tint(c); ctx.fill(); ctx.strokeStyle = color('--ink'); ctx.lineWidth = 1.5; ctx.stroke();
   }
@@ -548,7 +549,7 @@ $('paste').onclick = () => {
   const box = el('input', {className: 'name-box', type: 'text', required: true, placeholder: 'Paste the link here', autocomplete: 'off'});
   open('Open a challenge', el('form', {onsubmit: e => {
     e.preventDefault(); const hash = box.value.match(/#([a-z-]+\/c\/[\w-]+)/)?.[1];
-    if (!hash) return toast('That is not a challenge link'); panel.close(); location.hash = hash;
+    if (!hash) return toast('That is not a challenge link'); panel.close(); if (location.hash === '#' + hash) go(); else location.hash = hash;
   }}, el('label', {className: 'stack'}, 'Copy the link your friend sent, then paste it here.', box), el('div', {className: 'acts'}, el('button', {className: 'pill'}, 'Open'))));
 };
 $('open-help').onclick = help; $('open-stats').onclick = stats; $('open-settings').onclick = settings;
@@ -647,8 +648,10 @@ function go() {
 addEventListener('hashchange', go);
 // Left open past midnight: an unfinished daily round still counts for its own day; a finished one gives way to the new day.
 const stale = () => round?.daily && round.over && round.seed !== dayKey();
-const nextDay = () => { if (location.hash === '#' + id) go(); else location.hash = id; };
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (!$('home').hidden) home(); else if (stale()) nextDay(); });
+// A page can stay open for days, so a new day also fetches the current version: every device must have the same puzzle.
+const nextDay = () => { if (id) history.replaceState(null, '', '#' + id); location.reload(); };
+const opened = dayKey();
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (!$('home').hidden) opened === dayKey() ? home() : nextDay(); else if (stale()) nextDay(); });
 go();
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // plays offline; see sw.js
 if (location.hostname === 'localhost') window.geo = {get round() { return round; }, view, W, GAMES, known, poolFor, mine, todays};
