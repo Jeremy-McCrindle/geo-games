@@ -10,6 +10,7 @@ working title.
 
 - What we learned from other games: [docs/research.md](docs/research.md)
 - Map and country data, licences, and what counts as a country: [docs/data.md](docs/data.md)
+- What the first release holds: [docs/spec.md](docs/spec.md), and why, in [docs/adr/](docs/adr/)
 - How it looks and behaves, and why: [docs/design.md](docs/design.md)
 
 `site/` is published by `.github/workflows/pages.yml` on every push to `main`: plain HTML, CSS and

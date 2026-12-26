@@ -1,0 +1,27 @@
+# First release
+
+The user approved the look, the first three games, friend challenges as the next piece, and "Geo Games"
+as the name for now, on 2026-12-26. `docs/design.md` holds the look and the functions every game shares.
+
+## In it
+
+- **Games:** Countries, Capitals and Shapes. A daily puzzle for each, then unlimited play.
+- **Alone:** statistics, streaks and spoiler-free sharing, saved on the device.
+- **With friends:** a challenge link gives a friend the same puzzle and your score to beat. Their reply
+  adds their score, so a group of up to eight builds one table by passing the link on.
+- **Settings:** theme, km or miles, high contrast, your name.
+
+## Rules worth stating
+
+- The day changes at the player's midnight. A round begun before midnight counts for its own day.
+- Only daily rounds count in statistics. A challenge on today's puzzle is today's puzzle; any other
+  challenge is not counted.
+- In a challenge the first result stands.
+- Every daily answer appears once before any returns. **Adding or removing a country, or its place
+  in the answer list, reshuffles the days**, so do it knowingly.
+- What counts as a country, and which countries are never answers, is in `docs/data.md`.
+
+## Later
+
+In GitHub issues. Live play between phones needs an outside service (`docs/research.md`), so it waits for the
+user to ask.

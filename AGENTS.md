@@ -20,6 +20,8 @@ Daily geography guessing games, as a static web app on GitHub Pages. Read
 
 ## Commands
 
+- Test: `npm install` once, then `npm test`. It plays the games in Chromium, takes about 20 seconds, and
+  runs on every pull request.
 - Serve the site: `python3 -m http.server 8790 -d site`.
 - Look at a page at phone, iPad or laptop size: import `open` from `tools/shot.mjs`, which says what
   it needs. It drives Chromium, which is not iOS Safari.

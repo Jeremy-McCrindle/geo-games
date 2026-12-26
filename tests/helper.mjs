@@ -1,0 +1,37 @@
+import http from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {after} from 'node:test';
+import {open} from '../tools/shot.mjs';
+
+const TYPES = {html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', woff2: 'font/woff2'};
+const server = http.createServer(async (q, r) => {
+  const path = new URL(q.url, 'http://x').pathname.replace(/\/$/, '/index.html');
+  try { const body = await readFile(new URL('../site' + path, import.meta.url)); r.setHeader('content-type', TYPES[path.split('.').pop()] ?? 'text/plain'); r.end(body); } catch { r.statusCode = 404; r.end(); }
+});
+await new Promise(f => server.listen(0, f));
+export const URL0 = `http://localhost:${server.address().port}/`;
+export const wait = ms => new Promise(f => setTimeout(f, ms));
+
+/** One player on one phone, past the first-visit help. */
+export async function player({date, help = false} = {}) {
+  const {page, close} = await open('about:blank');
+  if (date) await page.clock.setFixedTime(new Date(date));
+  await page.addInitScript(() => { window.sent = []; navigator.share = d => { window.sent.push(d.text); return Promise.resolve(); }; });
+  await page.goto(URL0);
+  if (!help) await page.evaluate(() => ['countries', 'capitals', 'shapes'].forEach(n => localStorage.setItem('geo.seen.' + n, 'true')));
+  const me = {
+    page, close,
+    at: d => page.clock.setFixedTime(new Date(d)),
+    go: async hash => { await page.goto('about:blank'); await page.goto(URL0 + hash); await wait(250); },
+    guess: async name => { await page.fill('#q', name); await page.locator('#form .pill').tap(); await wait(70); },
+    state: () => page.evaluate(() => ({n: geo.round.guesses.length, over: geo.round.over, answer: geo.round.answer.name, last: geo.round.guesses.at(-1)?.id, toast: document.querySelector('#toast').textContent})),
+    win: async () => me.guess((await me.state()).answer),
+    stats: () => page.evaluate(() => JSON.parse(localStorage.getItem('geo.stats.countries'))),
+    title: async () => { await page.waitForSelector('#panel[open]'); return page.textContent('#panel-title'); },
+    link: () => page.evaluate(() => sent.at(-1).split('\n').at(-1).split('#')[1]),
+  };
+  open_.push(close);
+  return me;
+}
+const open_ = [];
+after(async () => { await Promise.all(open_.map(f => f())); server.close(); });

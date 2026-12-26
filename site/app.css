@@ -117,7 +117,7 @@ dialog .close { position: absolute; top: 14px; right: 10px; width: 44px; height:
 .bars { display: grid; grid-template-columns: auto 1fr; gap: 5px 8px; align-items: center; font-size: 14px; }
 .bars i { font-style: normal; font-weight: 700; background: var(--soft); color: var(--bg); text-align: right; padding: 1px 8px; border-radius: 3px; min-width: 24px; justify-self: start; }
 .bars i.now { background: var(--right); color: #fff; }
-.next { text-align: center; color: var(--soft); margin: 18px 0 12px; } .next b { color: var(--ink); }
+.next { text-align: center; color: var(--soft); margin: 18px 0 0; } .next b { color: var(--ink); }
 .set { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
 .set:first-child { border-top: 0; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
@@ -125,6 +125,14 @@ dialog .close { position: absolute; top: 14px; right: 10px; width: 44px; height:
 .seg span { display: grid; place-items: center; min-height: 44px; padding: 0 14px; }
 .seg input:checked + span { background: var(--button); color: var(--on-button); font-weight: 600; }
 .seg input:focus-visible + span { outline: 2px solid var(--link); outline-offset: -4px; }
+.scores { margin: 12px 0 18px; display: grid; gap: 6px; }
+.scores li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 52px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.scores li.me { border-color: var(--ink); font-weight: 600; } .scores li > span { overflow-wrap: anywhere; }
+.trail { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; } .trail i { width: 11px; height: 11px; border-radius: 2px; }
+.name-box { height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; background: var(--bg); font-size: 16px; width: 160px; }
+.stack { display: grid; gap: 12px; margin-bottom: 16px; } .stack .name-box { width: 100%; }
+#panel-body > .acts { margin-top: 18px; }
+.acts .link { flex-basis: 100%; }
 #toast { position: fixed; z-index: 9; top: calc(64px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: var(--button); color: var(--on-button); font-weight: 600; padding: 10px 16px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .15s; width: max-content; max-width: calc(100vw - 32px); text-align: center; }
 #toast.on { opacity: 1; }
 
