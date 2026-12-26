@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#060a1c">
+<title>Spin the globe: find the hidden country</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23184a9c'/%3E%3Ccircle cx='19' cy='14' r='6' fill='%23ff9a2e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="../shared/world.json" as="fetch" crossorigin>
+</head>
+<body>
+<div id="stars" aria-hidden="true"></div>
+<canvas id="globe" tabindex="0" role="application" aria-label="Globe. Arrow keys spin it, plus and minus zoom. Press slash to search for a country by name."></canvas>
+
+<header>
+  <a class="quiet" href="../"><span aria-hidden="true">‹</span> All</a>
+  <p id="count">Loading the world</p>
+  <button class="quiet" id="giveup" hidden>Give up</button>
+</header>
+
+<p id="banner" role="status" aria-live="polite"></p>
+
+<button id="guess" hidden></button>
+
+<section id="dock" aria-label="Your guesses">
+  <p id="intro">Tap a country to guess it. The nearer its border is to the hidden country’s, the hotter it glows.</p>
+  <ol id="strip"></ol>
+  <button id="find" aria-label="Search for a country by name">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.6 15.6 5 5"/></svg>
+  </button>
+</section>
+
+<form id="search" hidden role="search">
+  <div class="field">
+    <input id="q" type="text" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Country name" aria-label="Country name" aria-controls="hits">
+    <button type="button" id="close">Close</button>
+  </div>
+  <ul id="hits"></ul>
+</form>
+
+<section id="end" hidden aria-live="polite">
+  <p id="verdict"></p>
+  <h1 id="answer"></h1>
+  <p id="facts"></p>
+  <p id="trail"></p>
+  <div class="acts"><button id="again">Play another</button><button id="share">Share</button></div>
+</section>
+
+<script src="../shared/d3.min.js"></script>
+<script src="../shared/topojson-client.min.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

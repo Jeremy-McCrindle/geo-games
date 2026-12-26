@@ -8,4 +8,8 @@ working title.
 - What it should be: [docs/brief.md](docs/brief.md)
 - How agents work here: [AGENTS.md](AGENTS.md)
 
-`site/` is a placeholder, published by `.github/workflows/pages.yml` on every push to `main`.
+- What we learned from other games: [docs/research.md](docs/research.md)
+- Map and country data, licences, and what counts as a country: [docs/data.md](docs/data.md)
+
+`site/` is published by `.github/workflows/pages.yml` on every push to `main`. For now it holds the
+five throwaway prototypes described in [docs/prototypes.md](docs/prototypes.md).
