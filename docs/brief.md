@@ -14,6 +14,13 @@ choices made along the way go in `docs/adr/`.
 - Single player and multiplayer.
 - Phones first: usually an iPhone, sometimes Android. It must also work on iPad and laptop.
 
+## The look (added 2026-12-26, after the first prototypes)
+
+- The user found the overall style and choices of the five prototypes "horrible".
+- They asked for UI skills for the project first, then common theming and functionality across the
+  games, from understanding the art style of the popular daily games. The games "don't have to be
+  ever so unique".
+
 ## Constraints
 
 - A hosted front end on something like GitHub Pages. The user does not think a back end is needed.

@@ -1,4 +1,4 @@
-// Builds site/prototypes/shared/world.json from Natural Earth (public domain).
+// Builds site/world.json from Natural Earth (public domain).
 // Usage: node tools/build-data.mjs <dir holding the three Natural Earth GeoJSON files named below>
 // Needs network once, for npx mapshaper. See docs/data.md for sources and the country standard.
 import fs from 'fs';
@@ -7,7 +7,7 @@ import {execFileSync} from 'child_process';
 import {fileURLToPath} from 'url';
 
 const src = path.resolve(process.argv[2]);
-const out = path.join(path.dirname(fileURLToPath(import.meta.url)), '../site/prototypes/shared/world.json');
+const out = path.join(path.dirname(fileURLToPath(import.meta.url)), '../site/world.json');
 const tmp = path.join(src, 'build');
 fs.mkdirSync(tmp, {recursive: true});
 const read = f => JSON.parse(fs.readFileSync(path.join(src, f + '.geojson')));
@@ -34,6 +34,9 @@ const CAP_NAME = {KAZ: 'Astana', COL: 'Bogotá', USA: 'Washington, D.C.', DNK: '
 // Land borders that simplification or blank disputed areas hide.
 const TOUCH = new Set(['ITA-VAT', 'VAT-ITA', 'BWA-ZMB', 'ZMB-BWA', 'CHN-PAK', 'PAK-CHN',
   'KOR-PRK', 'PRK-KOR', 'ISR-SYR', 'SYR-ISR', 'GUY-VEN', 'VEN-GUY']);
+// Old spellings, and the other city where a country splits the role of capital.
+const CAP_ALIAS = {UKR: ['Kiev'], BOL: ['La Paz'], ZAF: ['Cape Town', 'Bloemfontein'], MNG: ['Ulan Bator'], KAZ: ['Nur-Sultan'], LKA: ['Colombo', 'Kotte'],
+  CHN: ['Peking'], MDA: ['Kishinev'], BEN: ['Cotonou'], NLD: ['The Hague'], USA: ['Washington']};
 const A3 = {PSX: 'PSE', SDS: 'SSD'};
 
 const iso = read('ne_10m_admin_0_countries_iso');
@@ -61,9 +64,17 @@ const un = geo.features.filter(f => f.properties.un).sort((a, b) => a.properties
 const rad = Math.PI / 180;
 const vec = ([x, y]) => [Math.cos(y * rad) * Math.cos(x * rad), Math.cos(y * rad) * Math.sin(x * rad), Math.sin(y * rad)];
 const rings = f => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates);
-// Points about 6 km apart along the full-detail borders, small islands included.
+// Points about 6 km apart along the full-detail borders. In a country over 100,000 km2, an island under 50 km2 that
+// is more than 200 km from the rest is left out: a lone ocean rock would make Brazil look closer than anyone expects.
+const km2 = ([r]) => Math.abs(r.reduce((t, [x, y], i) => { const [a, b] = r[(i + 1) % r.length]; return t + (x * b - a * y); }, 0) / 2) * 111 * 111 * Math.cos(r[0][1] * rad);
+const apart = ([x, y], [a, b]) => Math.hypot((x - a) * Math.cos(y * rad), y - b) * 111;
+const bigEnough = ps => {
+  if (ps.reduce((t, p) => t + km2(p), 0) < 1e5) return ps;
+  const big = ps.filter(p => km2(p) >= 50);
+  return ps.filter(p => big.includes(p) || big.some(q => q[0].some(v => apart(p[0][0], v) < 200)));
+};
 const STEP = 6;
-const pts = un.map(f => rings({geometry: full.get(f.properties.id)}).flatMap(p => p.flatMap(r => {
+const pts = un.map(f => bigEnough(rings({geometry: full.get(f.properties.id)})).flatMap(p => p.flatMap(r => {
   const o = [vec(r[0])];
   let run = 0;
   for (let i = 1; i < r.length; i++) {
@@ -98,7 +109,7 @@ const countries = un.map((f, i) => {
     if (!c) throw new Error('no capital for ' + id);
     cap = [CAP_NAME[id] || c.name, +c.longitude.toFixed(3), +c.latitude.toFixed(3)];
   }
-  return {id, name, alias: ALIAS[id] || [], cont, pop, cap, nb: nb[i]};
+  return {id, name, alias: ALIAS[id] || [], capAlias: CAP_ALIAS[id] || [], cont, pop, cap, nb: nb[i]};
 });
 fs.writeFileSync(out, JSON.stringify({topo, countries, dist}));
 console.log(countries.length, 'countries,', topo.objects.c.geometries.length, 'shapes,', fs.statSync(out).size, 'bytes');

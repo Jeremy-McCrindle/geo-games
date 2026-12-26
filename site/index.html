@@ -2,10 +2,73 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0; url=prototypes/">
-<title>geo-games</title>
+<meta name="theme-color" content="#ffffff">
+<title>Geo Games</title>
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="fonts/libre-franklin-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
 </head>
-<body><p><a href="prototypes/">See the prototypes</a></p></body>
+<body>
+<svg hidden>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 1 1 3.9 2.5c-.9.5-1.3 1-1.3 2M12 16.9v.2"/></symbol>
+  <symbol id="i-stats" viewBox="0 0 24 24"><path d="M4 20V11h5v9zM9.5 20V4h5v16zM15 20v-6h5v6z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.3"/><circle cx="9" cy="17" r="2.3"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.5 4.500L19 7.5"/></symbol>
+  <symbol id="g-countries" viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="#fff"/><path d="M9.5 20c4-1 6 2 9 1s2-5 6-6 3-4 1-6A15 15 0 0 0 9.5 20zM38 29c-3-2-7-1-9 2s1 5-2 7.600A15 15 0 0 0 38 29z" fill="#1a1a1a"/><circle cx="24" cy="24" r="15"/></symbol>
+  <symbol id="g-capitals" viewBox="0 0 48 48"><path d="M24 8l3.9 10.6 11.3.4-8.9 7 3.1 10.800L24 30.500l-9.4 6.300L17.7 26l-8.9-7 11.3-.4z" fill="#fff"/></symbol>
+  <symbol id="g-shapes" viewBox="0 0 48 48"><path d="M22.8,27.7L21.2,27.7L19.8,28.3L18.5,28.5L17.3,29.2L16.2,30.1L14.7,30.2L13.6,30.9L12.4,31.5L11,31.1L10.9,29.6L10.4,28.2L10,26.8L9.2,25.7L8.5,24.5L8.5,23.1L8.1,21.8L8.1,20.3L9.3,19.7L10.3,18.7L11.6,18.3L12.8,17.8L14,17.2L14.7,16.1L14.9,14.8L16.1,14.3L16.8,13.1L17.8,12.2L19.2,12.2L20.4,12.8L21,11.5L21.9,10.5L23.2,10.3L24.5,9.9L25.8,10.3L27.2,10.4L26.3,11.4L26,12.8L27.1,13.6L28.2,14.3L29.3,15L30.6,15L31.1,13.5L31.3,12.2L31.5,10.9L31.9,9.6L32.7,10.7L33,12L34.1,12.8L34.5,14.1L35,15.4L35.1,16.7L36.1,17.6L37,18.6L37.5,20L38.4,21.1L39.3,22.3L39.9,23.7L39.8,25L39.9,26.4L39.4,27.6L38.8,29L37.8,30L37.1,31.1L36.4,32.2L36,33.5L34.5,33.8L33.4,34.5L32.4,33.6L31.3,34.4L30.2,33.7L29,33.1L28.7,31.7L28,30.6L27.5,29.2L26.4,29.9L25.3,29.2L24.4,28.2L23,27.8ZM33.9,38.5L32.5,38.6L32.2,37.2L33.5,36.5L34,37.7Z" fill="#1a1a1a"/></symbol>
+</svg>
+
+<header>
+  <a id="back" href="#" aria-label="All games"><svg aria-hidden="true"><use href="#i-back"/></svg></a>
+  <h1 id="title">Geo Games</h1>
+  <nav aria-label="Game">
+    <button id="open-help" aria-label="How to play"><svg aria-hidden="true"><use href="#i-help"/></svg></button>
+    <button id="open-stats" aria-label="Statistics"><svg aria-hidden="true"><use href="#i-stats"/></svg></button>
+    <button id="open-settings" aria-label="Settings"><svg aria-hidden="true"><use href="#i-settings"/></svg></button>
+  </nav>
+</header>
+
+<p id="loading" role="status">Loading…</p>
+
+<main id="home" hidden>
+  <h2 id="today"></h2>
+  <ul id="games"></ul>
+</main>
+
+<main id="game" hidden>
+  <div id="play">
+    <form id="form" autocomplete="off">
+      <div id="field">
+        <input id="q" name="guess" type="text" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+        <ul id="hits" role="listbox" aria-label="Suggestions" hidden></ul>
+      </div>
+      <button class="pill" type="submit">Guess</button>
+    </form>
+    <p id="say" role="status"></p>
+    <div id="board"><canvas id="canvas" role="img"></canvas></div>
+  </div>
+  <section id="side" aria-label="Your guesses">
+    <div id="done" hidden></div>
+    <ol id="rows"></ol>
+    <button id="giveup" class="link">Give up</button>
+  </section>
+</main>
+
+<dialog id="panel" tabindex="-1" aria-labelledby="panel-title">
+  <button class="close" aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+  <h2 id="panel-title"></h2>
+  <div id="panel-body"></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
 </html>
