@@ -48,6 +48,7 @@ export function outline(c) {
     || main.coordinates[0].some(v => d3.geoDistance(v, p[0][0]) < reach));
   return {type: 'Feature', geometry: {type: 'MultiPolygon', coordinates: keep}};
 }
+export const dayNumber = day => Math.round((Date.parse(day) - Date.parse('2026-12-26')) / 864e5);
 /** What the globe draws: all land as one shape, and its lines. */
 function layers(topo) {
   const all = topo.objects.c;
@@ -78,7 +79,7 @@ function thin(topo, gap) {
 /** Today's puzzle: one fixed shuffle of the list, a step a day, so an answer returns only after all the others. */
 export function daily(list, salt, day, ahead = 0) {
   const order = list.map(c => [hash(salt + c.id), c]).sort((a, b) => a[0] - b[0] || a[1].id.localeCompare(b[1].id)).map(x => x[1]);
-  const n = Math.round((Date.parse(day) - Date.parse('2026-12-26')) / 864e5) + ahead;
+  const n = dayNumber(day) + ahead;
   return order[(n % order.length + order.length) % order.length];
 }
 /** Coasts without the straight cut the map data makes along 180 degrees. */

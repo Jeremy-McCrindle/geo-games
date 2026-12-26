@@ -1,6 +1,7 @@
 import {load, norm, search, outline as shapeOf, daily, km, bearing, pick, hash} from './kit.js';
 import {encode, decode, merge, rank, isDay, MAX_PLAYERS} from './challenge.js';
 import {network} from './routes.js';
+import {quizSet, chain, people, clues, QUIZ, CHAIN} from './sets.js';
 import {places, toCountry, toCity, points, PLACES, BEST} from './pinpoint.js';
 
 const $ = id => document.getElementById(id);
@@ -42,13 +43,13 @@ const known = W.countries.filter(c => !c.tiny && c.pop > 3e6 && c.id !== 'ISR' &
 // Their outlines depend on whose claim is drawn, so they are never the answer in Shapes.
 const disputed = ['UKR', 'MAR', 'IND', 'PAK'];
 // Chad's flag is all but Romania's, and Afghanistan has two in use. A flag needs a file from tools/build-flags.mjs.
-const unfair = {shapes: disputed, flags: ['TCD', 'AFG']};
+const unfair = {shapes: disputed, flags: ['TCD', 'AFG'], clues: [...disputed, 'TCD', 'AFG'], higher: ['UKR', 'TCD', 'AFG']};
 const twins = {ROU: 'TCD', IDN: 'MCO'};   // answer: a look-alike, which costs no guess
 const land = network(W.countries);
 let routes;   // worked out the first time it is needed
 // These games walk one shuffle from different starting points, so they do not give each other's answer away.
 // Days before the change keep the order they were played in.
-const START = {countries: 0, capitals: 32, shapes: 64, flags: 96}, ONE_SHUFFLE = '2026-12-31';
+const START = {countries: 0, capitals: 32, shapes: 64, flags: 96, clues: 48}, ONE_SHUFFLE = '2026-12-31';
 const todays = (name, day) => name in START && day >= ONE_SHUFFLE ? daily(poolFor(name), 'one country', day, START[name]) : daily(poolFor(name), name, day);
 const poolFor = name => name === 'routes' ? routes ??= land.puzzles(known) : known.filter(c => !unfair[name]?.includes(c.id));
 const city = c => [c.cap[1], c.cap[2]];
@@ -90,7 +91,9 @@ GAMES.routes = {
   how: ['Name the countries you would cross to get from one end to the other, in any order.', 'Every guess says whether it lies on a shortest route. There can be several, so make sure your countries join up.', 'You can go a longer way round, but you have only 4 guesses to spare.', 'Every land border counts, even one with a detached part, such as Poland and Russia’s. Overseas territories do not, nor does Spain’s with Morocco.'],
 };
 const pinpoint = (salt, more) => ({
-  title: 'Pinpoint', tile: '#f29b94', board: 'globe', pin: true, max: 0, limit: () => PLACES, note: () => '',
+  title: 'Pinpoint', tile: '#f29b94', board: 'globe', pin: true, scored: true, raw: Array.isArray, max: 0, limit: () => PLACES, note: () => '',
+  tally: () => round.guesses.reduce((t, _, i) => t + landed(i).points, 0), outcome: n => `${num(n)} of ${BEST} points`, short: n => `${num(n)} points`, mark: (g, i) => grade(landed(i).points), row: pinRow,
+  bands: [0, 100, 200, 300, 400].map(a => [a, a === 400 ? BEST : a + 99, a === 400 ? '400+' : `${a}–${a + 99}`]),
   puzzle: (seed, day) => ({id: salt, name: 'All five places', places: places(known.filter(c => !disputed.includes(c.id)), 'pinpoint', seed, day, salt !== 'pinpoint')}),
   first: () => { const i = round.guesses.length - (round.shown ? 1 : 0), c = round.answer.places[i]; if (!round.shown) return `${i + 1} of ${PLACES}: ${G.label(c)}`; const r = landed(i); return `${r.km ? far(r.km) + ' away' : 'Right on it'}, ${r.points} points`; },
   ...more,
@@ -99,16 +102,44 @@ GAMES.pinpoint = pinpoint('pinpoint', {line: 'Place five countries', label: c =>
   how: ['Drag the map until the country is under the pin, then drop it. Tap a spot to jump there, and pinch to zoom.', 'Anywhere inside the country scores 100. Outside, distance to its nearest border costs points.', `Five countries, ${BEST} points in all.`]});
 GAMES['pinpoint-capitals'] = pinpoint('pinpoint-capitals', {line: 'Place five capitals', label: c => c.places ? c.name : `${c.cap[0]}, ${c.name}`, to: toCity,
   how: ['Drag the map until the city is under the pin, then drop it. Tap a spot to jump there, and pinch to zoom.', 'Within 30 km scores 100. Farther out, distance costs points.', `Five capitals, ${BEST} points in all.`]});
+GAMES.clues = {
+  title: 'Clues', line: 'Name it clue by clue', tile: '#c9b79c', board: 'clues', max: 6, byCity: true,
+  label: c => c.cap[0], note: () => '', endNote: c => c.name, keys: c => c.capKeys,
+  gap: (a, b) => a === b ? 0 : Math.max(1, km(city(a), city(b))), text: far, ask: 'Capital city',
+  first: 'Which capital is this?',
+  how: ['The first clue is the country’s outline, so you can get it in one.', 'Each miss adds an easier clue: neighbours, flag, country, then letters of the name. You have 6 guesses.', 'Each guess also shows how far away the capital is, and which way to go on a map.'],
+  sample: ['PER', ['COL']],
+};
+/** Quiz: one capital at a time, right or wrong with the answer, then the next. */
+const right = i => G.quiz ? round.guesses[i] === round.answer.places[i].id : (round.answer.chain[i + 1].pop > round.answer.chain[i].pop) === (round.guesses[i] === 1);
+const questions = {scored: true, max: 0, note: () => '', tally: () => round.guesses.filter((_, i) => right(i)).length, mark: (g, i) => right(i) ? 'x' : 0};
+GAMES.quiz = {
+  ...questions, title: 'Quiz', line: `Name ${QUIZ} capitals`, tile: '#8fcfc0', board: 'globe', quiz: true, raw: x => x === null || W.byId.has(x), limit: () => QUIZ,
+  label: c => c.places ? c.name : c.cap[0], keys: c => c.capKeys, ask: 'Capital city',
+  puzzle: (seed, day) => ({id: 'quiz', name: 'All seven capitals', places: quizSet(known, seed, day, day ? [todays('capitals', seed), todays('clues', seed)] : [])}),
+  first: () => { const i = round.guesses.length - (round.shown ? 1 : 0), c = round.answer.places[i]; return !round.shown ? `${i + 1} of ${QUIZ}: ${c.name}` : right(i) ? `Right, ${c.cap[0]}` : `Wrong, it is ${c.cap[0]}`; },
+  outcome: n => `${n} of ${QUIZ} right`, short: n => `${n} of ${QUIZ}`, bands: [[0, 1, '0–1'], [2, 3, '2–3'], [4, 5, '4–5'], [6, 6, '6'], [7, 7, '7']],
+  row: (i, latest) => { const c = round.answer.places[i], said = round.guesses[i]; return questionRow(i, latest, `${c.cap[0]}, ${c.name}`, right(i) ? '' : said ? `You said ${W.byId.get(said).cap[0]}` : 'Skipped'); },
+  how: ['Name the capital of the country on the globe.', 'You see at once whether you were right, and the answer if not. Then comes the next one.', `${QUIZ} countries, and one answer for each.`],
+};
+GAMES.higher = {
+  ...questions, title: 'Higher or lower', line: 'Compare populations', tile: '#b4c0ee', board: 'cards', high: true, raw: x => x === 0 || x === 1, limit: () => 0, label: c => c.name,
+  puzzle: seed => ({id: 'higher', name: 'Higher or lower', chain: chain(poolFor('higher'), seed)}),
+  first: () => { const n = round.guesses.length, c = round.answer.chain; return round.shown ? `${right(n - 1) ? 'Right' : 'Wrong'}, ${tally()} in a row` : `Does ${c[n + 1].name} have more people than ${c[n].name}, or fewer?`; },
+  outcome: n => `${n} in a row`, short: n => `${n} in a row`, bands: [[0, 2, '0–2'], [3, 5, '3–5'], [6, 9, '6–9'], [10, 14, '10–14'], [15, CHAIN, '15+']],
+  row: (i, latest) => { const c = round.answer.chain[i + 1]; return questionRow(i, latest, c.name, people(c.pop)); },
+  how: ['Say whether the second country has more or fewer people than the first.', `Keep going until you miss, up to ${CHAIN} in a row.`, 'Populations are estimates from 2019. The two are never close, so the answer still holds.'],
+};
 /** The home page shows one group at a time. */
-const GROUPS = {Countries: ['countries', 'shapes', 'flags', 'routes', 'pinpoint'], Capitals: ['capitals', 'pinpoint-capitals']};
+const GROUPS = {Countries: ['countries', 'shapes', 'flags', 'routes', 'higher', 'pinpoint'], Capitals: ['capitals', 'clues', 'quiz', 'pinpoint-capitals']};
 const groupOf = name => Object.keys(GROUPS).find(g => GROUPS[g].includes(name));
 /** How the pin for place i did. */
 const landed = i => { const r = G.to(round.guesses[i], round.answer.places[i]); return {...r, points: points(r.km)}; };
-/** The number a round is judged by: points in Pinpoint, guesses elsewhere. */
-const tally = () => G.pin ? round.guesses.reduce((t, _, i) => t + landed(i).points, 0) : round.guesses.length;
-const outcome = (n, won, g = G) => g.pin ? `${num(n)} of ${BEST} points` : won ? `Solved in ${tries(n)}` : 'Not solved';
+/** The number a round is judged by: guesses, where fewer is better, or a score in the games marked `scored`. */
+const tally = () => G.tally ? G.tally() : round.guesses.length;
+const outcome = (n, won, g = G) => g.scored ? g.outcome(n) : won ? `Solved in ${tries(n)}` : 'Not solved';
 const grade = p => p >= 95 ? 'x' : p >= 80 ? 5 : p >= 60 ? 4 : p >= 40 ? 3 : p >= 20 ? 2 : p >= 5 ? 1 : 0;
-const trail = () => round.guesses.map((g, i) => G.pin ? grade(landed(i).points) : worth(g));
+const trail = () => round.guesses.map((g, i) => G.mark ? G.mark(g, i) : worth(g));
 /** What a guess is worth: 'x' for right, or a heat step from 0 to 5. */
 const worth = c => G.route ? {0: 'x', 1: 2}[land.extra(c, round.answer)] ?? 0 : c === round.answer ? 'x' : step(G.gap(c, round.answer));
 const limit = () => G.limit?.(round.answer) ?? G.max;
@@ -126,14 +157,16 @@ function begin(name, seed) {
   round.board = store.get('boards', {})[roundKey()] ?? [];
   round.answer = G.puzzle ? G.puzzle(round.seed, isDay(round.seed)) : isDay(round.seed) ? todays(name, round.seed) : pick(poolFor(name), name, seed);
   const done = store.get('played', {})[roundKey()], s = done || !round.daily && store.get('going', {})[roundKey()] ? {...(done || store.get('going')[roundKey()]), day: round.seed} : store.get(slot());
-  if (s?.day === round.seed) { round.guesses = G.pin ? s.guesses.filter(Array.isArray) : s.guesses.map(x => W.byId.get(x)).filter(Boolean); round.over = s.over; if (s.over && !done) keep('played', {guesses: s.guesses, over: s.over}); }
+  if (s?.day === round.seed) { round.guesses = G.raw ? s.guesses.filter(G.raw) : s.guesses.map(x => W.byId.get(x)).filter(Boolean); round.over = s.over; if (s.over && !done) keep('played', {guesses: s.guesses, over: s.over}); }
   $('q').value = ''; hits = []; showHits();
-  if (!G.pin) { $('q').placeholder = G.ask + '…'; $('q').setAttribute('aria-label', G.ask); }
+  if (G.ask) { $('q').placeholder = G.ask + '…'; $('q').setAttribute('aria-label', G.ask); }
   const last = round.guesses.at(-1);
-  if (G.route) cam.both(round.answer.from.center, round.answer.to.center, true); else if (G.pin) cam.set(null, true); else cam.set(round.over ? round.answer : last || null, true, round.over ? close(round.answer) : 1);
-  say(round.over ? '' : G.route || G.pin ? G.first : last ? '' : rivals().length ? goal() : G.first);
+  if (G.route) cam.both(round.answer.from.center, round.answer.to.center, true); else if (G.quiz) aim(true); else if (G.scored) cam.set(null, true); else cam.set(round.over ? round.answer : last || null, true, round.over ? close(round.answer) : 1);
+  say(round.over ? '' : G.route || G.scored ? G.first : last ? '' : rivals().length ? goal() : G.first);
   paint(false);
 }
+/** Quiz: bring the country being asked about into view. */
+const aim = now => { const c = round.over ? null : round.answer.places[round.guesses.length]; cam.set(c, now, c ? Math.min(2.2, close(c)) : 1); };
 const close = c => c.area > 2e6 ? 1 : c.area > 3e5 ? 1.8 : 3;   // how far to zoom in on the answer
 const roundKey = () => `${id}/${round.seed}`;
 /** Files something under this round: 'played' holds your finished rounds, 'boards' your friends' results. */
@@ -141,7 +174,7 @@ function keep(shelf, value) {
   const others = Object.entries(store.get(shelf, {})).filter(([k]) => k !== roundKey()).slice(-99);
   store.set(shelf, Object.fromEntries([...others, [roundKey(), value]]));
 }
-const kept = () => round.guesses.map(g => G.pin ? g : g.id);
+const kept = () => round.guesses.map(g => G.raw ? g : g.id);
 const slot = () => (round.daily ? 'day.' : 'free.') + id;
 function save() {
   if (round.daily && store.get(slot())?.day > round.seed) return;   // another tab has moved on to a newer day
@@ -149,7 +182,18 @@ function save() {
   if (round.daily || !rivals().length) store.set(slot(), {day: round.seed, guesses: kept(), over: round.over, n: tally()});
 }
 
+/** One answer in Quiz or Higher or lower: marked at once, and settled when it is the last. */
+function reply(x) {
+  if (round.over || round.shown) return;
+  round.guesses.push(x); round.shown = true; $('q').value = ''; hits = []; showHits();
+  const i = round.guesses.length - 1;
+  if (G.quiz ? i + 1 === QUIZ : !right(i) || i + 1 === CHAIN) record('won'); else save();
+  say(G.first); paint(true);
+  if (G.quiz) { $('q').blur(); return $('drop').focus({preventScroll: true}); }
+  const r = round; setTimeout(() => { if (round !== r) return; round.shown = false; if (round.over) return present(); say(G.first); paint(false); }, calm.matches ? 500 : 1400);
+}
 function guess(c) {
+  if (G.quiz) return reply(c.id);
   if (round.over) return;
   if (round.guesses.includes(c)) return toast('Already guessed');
   if (id === 'flags' && twins[round.answer.id] === c.id) return toast(`${c.name} has almost the same flag. Try another country`);
@@ -176,7 +220,9 @@ function drop() {
   if (round.shown) {
     round.shown = false;
     if (round.over) return present();
-    cam.set(null); say(G.first); return paint(false);
+    if (G.quiz) aim(); else cam.set(null);
+    say(G.first); paint(false); if (G.quiz) $('q').focus({preventScroll: true});
+    return;
   }
   if (cam.move) { [view.lon, view.lat] = cam.move.fly(1); view.k = cam.move.k1; cam.move = null; }   // still gliding to a tapped spot
   round.guesses.push([((view.lon + 540) % 360 + 360) % 360 - 180, view.lat].map(x => +x.toFixed(3)));
@@ -204,7 +250,7 @@ function record(how) {
 }
 /** Shows how a settled round ended. */
 function present() {
-  say(''); if (G.pin) cam.set(null); else if (!G.route) cam.set(round.answer, false, close(round.answer));
+  say(''); if (G.scored) cam.set(null); else if (!G.route) cam.set(round.answer, false, close(round.answer));
   paint(true);
   const r = round; setTimeout(() => { if (round === r && !$('panel').open && (r.daily || rivals().length)) results(); }, calm.matches ? 300 : 1300);
 }
@@ -233,11 +279,17 @@ function row(c, latest) {
 function cells(c, answer) {
   const right = c === answer, d = G.gap(c, answer), way = el('span', {});
   if (right) way.append(icon('i-check'));
-  else { const a = icon('i-arrow'), deg = bearing(c.center, answer.center); a.style.rotate = Math.round(deg / 45) * 45 + 'deg'; way.append(a); way.setAttribute('role', 'img'); way.setAttribute('aria-label', 'Go ' + ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(deg / 45) % 8]); }
+  else { const a = icon('i-arrow'), deg = G.byCity ? bearing(city(c), city(answer)) : bearing(c.center, answer.center); a.style.rotate = Math.round(deg / 45) * 45 + 'deg'; way.append(a); way.setAttribute('role', 'img'); way.setAttribute('aria-label', 'Go ' + ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(deg / 45) % 8]); }
   return [el('span', {className: 'name'}, G.label(c)), el('span', {className: 'km'}, right ? far(0) : G.text(d)), way, el('span', {className: 'pc'}, (right ? 100 : percent(d)) + '%')];
 }
 /** Points are not heat: the more, the greener. */
 const green = p => `color-mix(in srgb, var(--right) ${Math.round(p >= 60 ? 40 + p * .6 : p * .5)}%, var(--fill))`;
+/** A row for each question answered. */
+function questionRow(i, latest, name, note) {
+  const ok = right(i), li = el('li', {className: (ok ? 'right ' : 'wrong ') + (latest ? 'latest' : '')}), chip = el('i', {}, icon(ok ? 'i-check' : 'i-close'));
+  chip.setAttribute('role', 'img'); chip.setAttribute('aria-label', ok ? 'Right' : 'Wrong');
+  li.append(chip, el('span', {className: 'name'}, name), el('span', {className: 'km'}, note)); return li;
+}
 /** A row for each place already pinned. */
 function pinRow(i, latest) {
   const r = landed(i), g = grade(r.points), li = el('li', {className: (g === 'x' ? 'right ' : '') + (latest ? 'latest' : '')}), chip = el('i', {}, String(r.points));
@@ -249,25 +301,29 @@ function paint(moved) {
   document.body.dataset.board = G.board; document.body.dataset.rows = G.max ? 'table' : 'list';
   const {guesses, answer} = round, over = !round.shown && round.over, last = guesses.at(-1);   // Pinpoint shows the last pin before the score
   $('title').replaceChildren(G.title); $('title').append(el('small', {}, groupOf(id) + (rivals().length ? ', challenge' : round.daily ? '' : isDay(round.seed) ? ', ' + dayName(round.seed) : ', unlimited')));
-  cv.hidden = G.board === 'flag'; $('flag').hidden = !cv.hidden; $('flag-error').hidden = true; if (cv.hidden) flag();
-  cv.setAttribute('aria-label', G.board === 'shape' ? 'Outline of the hidden country' : 'Globe showing your guesses, which are also listed below. Arrow keys turn it, plus and minus zoom.');
-  cv.tabIndex = G.board === 'shape' ? -1 : 0;
-  document.body.toggleAttribute('data-pin', !!G.pin);
-  $('drop').hidden = !G.pin || !!over;
+  cv.hidden = G.board === 'flag' || G.board === 'cards'; $('flag').hidden = G.board !== 'flag'; $('flag-error').hidden = true; if (G.board === 'flag') flag();
+  $('cards').hidden = !G.high || !!over; if (G.high && !over) cards();
+  $('clues').hidden = G.board !== 'clues' || !!over; if (!$('clues').hidden) moreClues();
+  cv.setAttribute('aria-label', G.board === 'shape' ? 'Outline of the hidden country' : G.board === 'clues' ? 'First clue: the outline of the country' : G.quiz ? 'Globe with the country marked' : 'Globe showing your guesses, which are also listed below. Arrow keys turn it, plus and minus zoom.');
+  cv.tabIndex = G.board === 'globe' ? 0 : -1;
+  document.body.toggleAttribute('data-pin', !!G.pin); document.body.toggleAttribute('data-big', !!G.quiz || !!G.high);
+  $('drop').hidden = !(G.pin || G.quiz && round.shown) || !!over;
   if (G.pin) {
     $('drop').textContent = !round.shown ? 'Drop the pin' : guesses.length === PLACES ? 'See your score' : 'Next place';
   }
-  const list = limit() ? guesses : [...guesses].sort((a, b) => (b === answer) - (a === answer) || G.gap(a, answer) - G.gap(b, answer));
-  $('rows').replaceChildren(...list.map((c, i) => G.pin ? pinRow(i, moved && c === last) : row(c, moved && c === last)));
+  if (G.quiz) $('drop').textContent = guesses.length === QUIZ ? 'See your score' : 'Next';
+  const list = G.scored || limit() ? guesses : [...guesses].sort((a, b) => (b === answer) - (a === answer) || G.gap(a, answer) - G.gap(b, answer));
+  $('rows').replaceChildren(...list.map((c, i) => G.row ? G.row(i, moved && i === guesses.length - 1) : row(c, moved && c === last)));
+  if (G.high) $('rows').append(...[...$('rows').children].reverse());   // the newest stays in sight
   if (!over) for (let i = guesses.length; i < limit(); i++) $('rows').append(el('li', {className: 'slot', ariaHidden: 'true'}));
-  $('form').hidden = !!over || !!G.pin; $('say').hidden = !!over; $('giveup').hidden = !!over || !guesses.length || !!G.pin; $('done').hidden = !over;
+  $('form').hidden = !!over || !G.ask || !!round.shown; $('say').hidden = !!over; $('giveup').hidden = !!over || (G.quiz ? !!round.shown : !guesses.length || !!G.scored); $('done').hidden = !over;
   if (over) {
-    const note = G.note(answer);
+    const note = (G.endNote ?? G.note)(answer);
     $('done').replaceChildren(el('h2', {tabIndex: -1}, G.label(answer) + (note ? ', ' + note : '')),
       el('p', {}, outcome(tally(), over === 'won') + (G.route ? `. The shortest way needs ${answer.between}.` : '')), G.route ? el('p', {}, reveal()) : '',
       acts());
   }
-  armed = false; $('giveup').textContent = 'Give up';
+  armed = false; $('giveup').textContent = G.quiz ? 'I don’t know' : 'Give up';
   view.dirty = true;
 }
 function acts(inPanel) {
@@ -278,7 +334,7 @@ function acts(inPanel) {
     el('button', {className: 'link', onclick: another}, round.daily ? 'Play unlimited' : 'Play another'));
 }
 /** The answer in words. */
-const reveal = () => G.route ? `A shortest route: ${land.shortest(round.answer).map(c => c.name).join(', ')}.` : G.pin ? '' : `The answer was ${G.label(round.answer)}.`;
+const reveal = () => G.route ? `A shortest route: ${land.shortest(round.answer).map(c => c.name).join(', ')}.` : G.scored ? '' : `The answer was ${G.label(round.answer)}.`;
 const tries = n => n === 1 ? '1 guess' : `${num(n)} guesses`;
 /** Where Unlimited leads: back to an unfinished round, or to a new one. */
 function unlimited(name) {
@@ -297,6 +353,7 @@ function another() { $('panel').close(); location.hash = `${id}/${freshSeed(id)}
 
 let armed = false;
 $('giveup').onclick = () => {
+  if (G.quiz) return reply(null);
   if (armed) return finish('lost');
   armed = true; $('giveup').textContent = 'Show the answer?';
   setTimeout(() => { if (armed) { armed = false; $('giveup').textContent = 'Give up'; } }, 3000);
@@ -332,7 +389,7 @@ $('form').onsubmit = e => {
   const exact = hits.filter(h => h.score === 0), sure = exact.length === 1 ? exact[0] : hits.length === 1 && hits[0].score < 3 ? hits[0] : null;
   if (sure) return guess(sure.c);
   showHits();
-  toast(!hits.length ? `Not one of the 195 ${id === 'capitals' ? 'capitals' : 'countries'}` : hits[0].score === 3 ? `Did you mean ${G.label(hits[0].c)}?` : 'Choose one from the list');
+  toast(!hits.length ? `Not one of the 195 ${G.ask === 'Capital city' ? 'capitals' : 'countries'}` : hits[0].score === 3 ? `Did you mean ${G.label(hits[0].c)}?` : 'Choose one from the list');
 };
 $('hits').onmousedown = e => e.preventDefault();
 document.addEventListener('pointerdown', e => { if (!$('form').contains(e.target) && hits.length) { hits = []; showHits(); } });
@@ -389,6 +446,7 @@ function globe(color) {
   ctx.save(); ctx.beginPath(); ctx.arc(view.w / 2, view.h / 2, r, 0, 7); ctx.fillStyle = color('--sea'); ctx.fill(); ctx.clip();
   ctx.beginPath(); path(view.map.land); ctx.fillStyle = color('--land'); ctx.fill();
   if (G.pin) return pins(color, p, path, r);
+  if (G.quiz) return quizMap(color, p, path, r);
   const ends = G.route ? [answer.from, answer.to] : [];
   const missed = !over || G.route && over === 'won' ? [] : (G.route ? land.shortest(answer) : [answer]).filter(c => !guesses.includes(c));
   const shown = [...guesses, ...missed, ...ends];
@@ -412,6 +470,20 @@ function globe(color) {
     const [x, mid] = p(c.center), y = small ? box[0][1] - 10 : mid, half = ctx.measureText(c.name).width / 2 + 4, tx = Math.max(half, Math.min(view.w - half, x));
     ctx.strokeStyle = color('--bg'); ctx.strokeText(c.name, tx, y + 5); ctx.fillStyle = color('--ink'); ctx.fillText(c.name, tx, y + 5);
   }
+}
+/** Quiz: the country being asked about, then its capital. At the end, every country, green where you were right. */
+function quizMap(color, p, path, r) {
+  const {guesses, answer, shown} = round, over = !shown && round.over, i = guesses.length - (shown ? 1 : 0), cx = view.w / 2, cy = view.h / 2;
+  for (const [n, c] of (over ? [...answer.places.entries()] : [[i, answer.places[i]]])) {
+    ctx.beginPath(); path(c.shape); ctx.fillStyle = color(shown || over ? (right(n) ? '--right' : '--h3') : '--ink'); ctx.fill();
+  }
+  ctx.lineJoin = 'round'; ctx.strokeStyle = color('--coast'); ctx.lineWidth = .8; ctx.beginPath(); path(view.map.borders); path(view.map.coast); ctx.stroke(); ctx.restore();
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.strokeStyle = color('--coast'); ctx.lineWidth = 1; ctx.stroke();
+  if (!shown) return;
+  const spot = city(answer.places[i]); if (d3.geoDistance([view.lon, view.lat], spot) > 1.5) return;
+  const [x, y] = p(spot), name = answer.places[i].cap[0]; if (Math.hypot(x - cx, y - cy) > r) return;
+  ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fillStyle = color('--bg'); ctx.fill(); ctx.strokeStyle = color('--ink'); ctx.lineWidth = 2; ctx.stroke();
+  ctx.font = '700 14px "Libre Franklin", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = color('--bg'); ctx.strokeText(name, x, y - 13); ctx.fillStyle = color('--ink'); ctx.fillText(name, x, y - 13);
 }
 /** Pinpoint: only coasts until a pin has landed, then the place, its pin and the gap between them. */
 function pins(color, p, path, r) {
@@ -445,6 +517,20 @@ function outline(color) {
 }
 requestAnimationFrame(frame);
 
+/** Higher or lower: the country you know, and the one to judge. */
+function cards() {
+  const {guesses, answer, shown} = round, i = guesses.length - (shown ? 1 : 0), [a, b, next] = answer.chain.slice(i, i + 3);
+  const flagOf = c => el('img', {src: `flags/${c.id}.svg`, alt: '', width: 84, height: 56});
+  const card = (c, ...rest) => el('div', {className: 'card'}, flagOf(c), el('b', {}, c.name), ...rest);
+  const answers = [['Higher', 1], ['Lower', 0]].map(([t, v]) => el('button', {className: 'pill', onclick: () => reply(v)}, t));
+  $('cards').replaceChildren(card(a, el('span', {}, people(a.pop))), shown ? card(b, el('span', {className: right(i) ? 'yes' : 'no'}, people(b.pop))) : card(b, el('div', {className: 'choose'}, ...answers)));
+  if (next) new Image().src = `flags/${next.id}.svg`;   // ready before it is needed
+}
+/** Clues: the outline is always there, and each miss adds a line. */
+function moreClues() {
+  const c = round.answer, n = round.guesses.length;
+  $('clues').replaceChildren(...clues(c, W.byId).slice(0, n).map(([title, text]) => el('li', {}, el('span', {}, title), text === null ? el('img', {src: `flags/${c.id}.svg`, alt: 'The country’s flag', width: 72, height: 48}) : el('b', {}, text))));
+}
 /** The flag under six covers. They come off in an order set by the puzzle, so everyone sees the same pieces. */
 function flag() {
   const box = $('flag'), img = box.querySelector('img'), src = `flags/${round.answer.id}.svg`, seed = round.seed;
@@ -510,7 +596,7 @@ function help() {
     body.push(el('h3', {}, 'Example: Bulgaria to Switzerland'), ...['HUN', 'ITA', 'ESP'].map(t => { const c = W.byId.get(t), n = land.extra(c, ends), s = el('div', {className: 'sample'}, el('i'), el('b', {}, c.name), el('span', {}, longer(n))); s.style.setProperty('--heat', n ? `var(--h${n === 1 ? 2 : 0})` : 'var(--right)'); return s; }), el('p', {className: 'next'}, 'A new puzzle every day at midnight.'));
     return open('How to play', ...body);
   }
-  if (G.pin) { body[0].textContent = G.line + '.'; body.push(el('p', {className: 'next'}, 'A new puzzle every day at midnight.')); return open('How to play', ...body); }
+  if (G.scored) { body[0].textContent = G.line + '.'; body.push(el('p', {className: 'next'}, 'A new puzzle every day at midnight.')); return open('How to play', ...body); }
   const [a, tried] = G.sample, answer = W.byId.get(a); body.push(el('h3', {}, `Example: the answer is ${G.label(answer)}`));
   if (G.max) {
     body.push(el('ol', {className: 'rows'}, ...[...tried, a].map(t => { const c = W.byId.get(t), d = G.gap(c, answer), li = el('li', {className: c === answer ? 'right' : ''}, ...cells(c, answer)); li.style.setProperty('--heat', heat(d)); if (c !== answer) li.lastChild.style.color = step(d) > 3 ? '#fff' : '#1a1a1a'; return li; })));
@@ -525,11 +611,11 @@ let clock;
 function stats() {
   const s = store.get('stats.' + id, {played: 0, won: 0, streak: 0, best: 0, dist: {}});
   const y = new Date(); y.setDate(y.getDate() - 1); const live = s.last === dayKey() || s.last === dayKey(y) ? s.streak : 0;
-  const top = G.max || Math.max(8, ...Object.keys(s.dist).map(Number)), groups = G.pin ? [0, 100, 200, 300, 400].map(a => [a, a === 400 ? BEST : a + 99, a === 400 ? '400+' : `${a}–${a + 99}`]) : G.max ? [1, 2, 3, 4, 5, 6].map(n => [n, n, String(n)]) : [[1, 3, '1–3'], [4, 6, '4–6'], [7, 9, '7–9'], [10, 14, '10–14'], [15, Math.max(15, top), '15+']];
+  const top = G.max || Math.max(8, ...Object.keys(s.dist).map(Number)), groups = G.bands ? G.bands : G.max ? [1, 2, 3, 4, 5, 6].map(n => [n, n, String(n)]) : [[1, 3, '1–3'], [4, 6, '4–6'], [7, 9, '7–9'], [10, 14, '10–14'], [15, Math.max(15, top), '15+']];
   const counts = groups.map(([a, b]) => Object.entries(s.dist).reduce((t, [n, v]) => t + (n >= a && n <= b ? v : 0), 0)), most = Math.max(1, ...counts);
   const own = round.over === 'won' && round.daily ? tally() : -1;
   const bars = el('div', {className: 'bars'}, ...groups.flatMap(([a, b, label], i) => { const bar = el('i', {className: own >= a && own <= b ? 'now' : ''}, String(counts[i])); bar.style.width = 100 * counts[i] / most + '%'; return [el('span', {}, label), bar]; }));
-  const body = [el('p', {}, 'Daily puzzles only.'), el('div', {className: 'nums'}, ...[[s.played, 'Played'], G.pin ? [Math.max(0, ...Object.keys(s.dist).map(Number)), 'Best score'] : [s.played ? Math.round(100 * s.won / s.played) : 0, 'Solved %'], [live, 'Current streak'], [s.best, 'Best streak']].map(([n, t]) => el('div', {}, el('b', {}, num(n)), el('span', {}, t)))), el('h3', {}, G.pin ? 'Points' : 'Guesses'), bars];
+  const body = [el('p', {}, 'Daily puzzles only.'), el('div', {className: 'nums'}, ...[[s.played, 'Played'], G.scored ? [Math.max(0, ...Object.keys(s.dist).map(Number)), 'Best score'] : [s.played ? Math.round(100 * s.won / s.played) : 0, 'Solved %'], [live, 'Current streak'], [s.best, 'Best streak']].map(([n, t]) => el('div', {}, el('b', {}, num(n)), el('span', {}, t)))), el('h3', {}, G.scored ? 'Scores' : 'Guesses'), bars];
   const left = el('b'), tick = () => { const n = new Date(), t = Math.max(0, new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 1000 | 0; left.textContent = [t / 3600, t / 60 % 60, t % 60].map(x => String(x | 0).padStart(2, '0')).join(':'); if (stale()) nextDay(); };
   tick(); clearInterval(clock); clock = setInterval(() => panel.open ? tick() : clearInterval(clock), 1000);
   body.push(el('p', {className: 'next'}, 'Next puzzle in ', left));
@@ -560,7 +646,7 @@ dark.addEventListener('change', () => { applyPrefs(); view.dirty = true; });
 const titled = () => `${G.title}, ${groupOf(id).toLowerCase()}`;
 async function share() {
   const light = ['⬜', '🟨', '🟧', '🟥', '🟫', '⬛'], blue = ['1', '2', '3', '4', '5', '6'].map(n => n + '\ufe0f\u20e3');
-  const marks = trail().map(m => G.pin ? (m === 'x' || m > 4 ? '🟩' : m > 2 ? '🟨' : '⬜') : m === 'x' ? '✅' : (prefs.contrast === 'high' ? blue : light)[m]);
+  const marks = trail().map(m => G.scored ? (m === 'x' || m > 4 ? '🟩' : m > 2 ? '🟨' : G.pin ? '⬜' : '🟥') : m === 'x' ? '✅' : (prefs.contrast === 'high' ? blue : light)[m]);
   const url = new URL(location.pathname, location.origin); url.hash = round.daily ? id : `${id}/${round.seed}`;
   const text = `Geo Games: ${titled()}${round.daily ? ', ' + dayName(round.seed) : ''}\n${outcome(tally(), round.over === 'won')}\n${marks.slice(0, 24).join('')}${marks.length > 24 ? '…' : ''}\n${url}`;
   await send(text);
@@ -578,7 +664,7 @@ const full = () => rivals().length >= MAX_PLAYERS;
 const called = p => p.id === mine ? 'You' : p.name || 'A friend';
 /** Your row comes from the round on this device, never from a link. */
 const me = () => ({id: mine, name: prefs.name ?? '', n: tally(), won: round.over === 'won', trail: trail().join('')});
-const goal = () => { const best = rank(rivals(), G.pin)[0]; return best.won ? `${called(best)} solved it in ${best.n}. Can you beat that?` : `${called(best)} did not solve it. Can you?`; };
+const goal = () => { const best = rank(rivals(), G.scored)[0]; return best.won ? `${called(best)} solved it in ${best.n}. Can you beat that?` : `${called(best)} did not solve it. Can you?`; };
 const nameBox = props => el('input', {className: 'name-box', type: 'text', name: 'player-name', maxLength: 16, autocomplete: 'given-name', value: prefs.name ?? '', ...props});
 function setName(v) { prefs.name = v.trim(); store.set('prefs', prefs); }
 function challenge() {
@@ -590,19 +676,19 @@ function challenge() {
 function sendChallenge() {
   const reply = rivals().length, own = me(); if (panel.open) panel.close();
   const url = new URL(location.pathname, location.origin); url.hash = `${id}/c/${encode({seed: round.seed, players: [...rivals(), own]})}`;
-  const did = G.pin ? `I scored ${own.n} of ${BEST}.` : own.won ? `I solved it in ${tries(own.n)}.` : 'I did not solve it.';
+  const did = G.scored ? `I got ${outcome(own.n)}.` : own.won ? `I solved it in ${tries(own.n)}.` : 'I did not solve it.';
   return send(`Geo Games: ${titled()}\n${did} ${reply ? 'Here are the scores.' : 'Can you beat me?'}\n${url}`);
 }
 function results() {
   if (!rivals().length) return stats();
-  const order = rank([...rivals(), me()], G.pin), own = order.find(p => p.id === mine), best = order.find(p => p.id !== mine);
+  const order = rank([...rivals(), me()], G.scored), own = order.find(p => p.id === mine), best = order.find(p => p.id !== mine);
   const title = own.place < best.place ? 'You win' : own.place === best.place ? own.won ? 'It is a tie' : 'Nobody solved it' : `${called(best)} wins`;
   open(title, el('p', {}, reveal()), el('ol', {className: 'scores'}, ...order.map(p => el('li', {className: p.id === mine ? 'me' : ''},
-    el('b', {}, String(p.place)), el('span', {}, called(p), el('span', {className: 'trail', ariaHidden: 'true'}, ...[...p.trail].map(t => { const i = el('i'); i.style.background = t === 'x' ? 'var(--right)' : G.pin ? green(t * 17) : `var(--h${t})`; return i; }))),
-    el('span', {}, G.pin ? num(p.n) : p.won ? tries(p.n) : 'Not solved')))), full() ? el('p', {}, `This table is full, at ${MAX_PLAYERS} friends.`) : '', acts(true));
+    el('b', {}, String(p.place)), el('span', {}, called(p), el('span', {className: 'trail', ariaHidden: 'true'}, ...[...p.trail].map(t => { const i = el('i'); i.style.background = t === 'x' ? 'var(--right)' : G.pin ? green(t * 17) : G.scored ? 'var(--cover)' : `var(--h${t})`; return i; }))),
+    el('span', {}, G.scored ? G.short(p.n) : p.won ? tries(p.n) : 'Not solved')))), full() ? el('p', {}, `This table is full, at ${MAX_PLAYERS} friends.`) : '', acts(true));
 }
 function invite() {
-  const parts = rank(rivals(), G.pin).map(p => el('li', {}, `${called(p)}: ${G.pin ? outcome(p.n) : p.won ? tries(p.n) : 'not solved'}`));
+  const parts = rank(rivals(), G.scored).map(p => el('li', {}, `${called(p)}: ${G.scored ? outcome(p.n) : p.won ? tries(p.n) : 'not solved'}`));
   store.set('seen.' + id.split('-')[0], true);
   open(rivals().length === 1 ? `${called(rivals()[0])} challenged you` : 'You are challenged', el('p', {}, `Same puzzle, one round each. ${G.line}.`), el('h3', {}, 'To beat'), el('ul', {className: 'how'}, ...parts),
     el('h3', {}, 'How it works'), el('ul', {className: 'how'}, ...G.how.map(t => el('li', {}, t))), el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: () => panel.close()}, 'Play')));
@@ -619,7 +705,7 @@ function home() {
   for (const b of $('groups').children) b.setAttribute('aria-pressed', b.textContent === group);
   $('games').replaceChildren(...GROUPS[group].map(name => {
     const g = GAMES[name], now = today(name), tile = el('i', {className: 'tile'}, icon('g-' + name.split('-')[0])); tile.style.setProperty('--tile', g.tile);
-    const [label, done] = now?.over ? [g.pin ? `${now.n} points` : now.over === 'won' ? `Solved in ${now.guesses.length}` : 'Finished', true] : [now?.guesses.length ? 'Continue' : 'Play', false];
+    const [label, done] = now?.over ? [g.scored ? g.short(now.n) : now.over === 'won' ? `Solved in ${now.guesses.length}` : 'Finished', true] : [now?.guesses.length ? 'Continue' : 'Play', false];
     const {going, href} = unlimited(name);
     return el('li', {}, el('a', {className: 'day', href: '#' + name}, tile, el('div', {}, el('b', {}, g.title), el('span', {}, g.line)), el('span', {className: 'pill' + (done ? ' done' : '')}, label)),
       el('a', {className: 'more', href, ariaLabel: `${going ? 'Continue unlimited' : 'Unlimited'} ${g.title}`}, going ? 'Continue unlimited' : 'Unlimited'));
@@ -644,7 +730,7 @@ function go() {
     if (round.board.length) keep('boards', round.board);
     paint(false);
     if (round.over) return results();
-    if (round.board.length) { if (!G.route && !G.pin) say(goal()); if (!round.guesses.length) return invite(); }
+    if (round.board.length) { if (!G.route && !G.scored) say(goal()); if (!round.guesses.length) return invite(); }
   }
   const seen = 'seen.' + name.split('-')[0];   // one How to play for both kinds of Pinpoint
   if (!store.get(seen)) { store.set(seen, true); help(); }

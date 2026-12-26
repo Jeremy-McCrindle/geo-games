@@ -1,0 +1,36 @@
+// The two games made of quick questions: Quiz, a set of capitals, and Higher or lower, a chain of countries.
+import {hash, dayNumber} from './kit.js';
+
+export const QUIZ = 7, CHAIN = 20;
+const shuffled = (list, salt) => list.map(c => [hash(salt + c.id), c]).sort((a, b) => a[0] - b[0] || (a[1].id < b[1].id ? -1 : 1)).map(x => x[1]);
+
+/** Seven countries to name the capital of, the largest first. A daily set works through one shuffle, leaving out `skip`. */
+export function quizSet(list, seed, day, skip = []) {
+  const order = day ? shuffled(list, 'quiz') : shuffled(list, 'quiz' + seed), from = day ? dayNumber(seed) * QUIZ : 0, out = [];
+  for (let i = 0; out.length < QUIZ; i++) { const c = order[(((from + i) % order.length) + order.length) % order.length]; if (!skip.includes(c)) out.push(c); }
+  return out.sort((a, b) => b.pop - a.pop || (a.id < b.id ? -1 : 1));
+}
+/** Countries to compare, each with its neighbour in the chain. The figures are estimates some years old, so neighbours
+ *  differ by at least 30%: newer figures should not turn an answer round. */
+export function chain(list, seed) {
+  const left = shuffled(list, 'chain' + seed), out = [left.shift()];
+  while (out.length <= CHAIN) {
+    const last = out.at(-1).pop, i = left.findIndex(c => Math.max(c.pop, last) / Math.min(c.pop, last) >= 1.3);
+    out.push(...left.splice(i, 1));
+  }
+  return out;
+}
+/** Population in words, rounded as an estimate should be. */
+export const people = n => n >= 995e6 ? `${(n / 1e9).toFixed(1)} billion` : n >= 9.95e6 ? `${Math.round(n / 1e6)} million` : `${(n / 1e6).toFixed(1)} million`;
+
+/** What the later clues of a capital say. The first clue is the outline, which is enough on its own. */
+export function clues(c, byId) {
+  const letters = [...c.cap[0]].filter(x => /\p{L}/u.test(x)).length; let k = 0;
+  return [
+    ['Neighbours', c.nb.length ? c.nb.map(id => byId.get(id).name).sort().join(', ') : 'None by land'],
+    ['Flag', null],
+    ['Country', c.name],
+    ['First letter', `${c.cap[0][0]}, of ${letters} letters`],
+    ['Every other letter', [...c.cap[0]].map(x => (/\p{L}/u.test(x) ? (k++ % 2 ? '_' : x) : x)).join('\u2009')],
+  ];
+}

@@ -1,7 +1,7 @@
 // Lets the games open without a connection. The network always comes first, so an update is never held back;
 // the saved copy is used only when the network cannot answer. See docs/adr/0003.
 const CACHE = 'geo-games-1', PATIENCE = 4000;
-const SHELL = ['./', 'app.css', 'app.js', 'kit.js', 'challenge.js', 'routes.js', 'pinpoint.js', 'world.json', 'vendor/d3.min.js', 'vendor/topojson-client.min.js',
+const SHELL = ['./', 'app.css', 'app.js', 'kit.js', 'challenge.js', 'routes.js', 'pinpoint.js', 'sets.js', 'world.json', 'vendor/d3.min.js', 'vendor/topojson-client.min.js',
   'fonts/libre-franklin-latin-wght-normal.woff2', 'fonts/libre-franklin-latin-ext-wght-normal.woff2', 'icon.svg', 'icon-180.png', 'manifest.webmanifest'];
 let savedOnlyUntil = 0;   // a page opened from the saved copy gets its other files from there too, so versions do not mix
 

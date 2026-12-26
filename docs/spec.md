@@ -5,8 +5,8 @@ as the name for now, on 2026-12-26. `docs/design.md` holds the look and the func
 
 ## In it
 
-- **Countries:** Hot and cold, Shapes, Flags, Routes and Pinpoint.
-- **Capitals:** Hot and cold and Pinpoint, with more to come.
+- **Countries:** Hot and cold, Shapes, Flags, Routes, Higher or lower and Pinpoint.
+- **Capitals:** Hot and cold, Clues, Quiz and Pinpoint.
 - Each game has a daily puzzle, its own streak, and unlimited play at any time. The two kinds of Pinpoint never use
   the same country on the same day.
 - **Alone:** statistics, streaks and spoiler-free sharing, saved on the device.
@@ -22,10 +22,13 @@ as the name for now, on 2026-12-26. `docs/design.md` holds the look and the func
   challenge is not counted.
 - A Routes puzzle needs three to six countries and has more than one shortest route. It follows the borders
   in `docs/data.md`, so a border the map leaves neutral, such as Morocco and Mauritania's, cannot be crossed.
+- Clues starts with one clue, the outline, which is enough to win in one. Typing a country never gives its capital
+  away in Clues or Quiz. The daily Quiz leaves out that day's other hidden capitals.
+- Higher or lower only compares countries that differ by at least 30%, because its figures are from 2019.
 - In a challenge the first result stands. Your own score comes from your phone, never from a link, and the
   last 100 finished rounds are remembered.
 - A challenge for a day that has not started where you are waits until it does.
-- Both kinds of Hot and cold, Shapes and Flags walk one shuffled list from different starting points, so for years they
+- Both kinds of Hot and cold, Shapes, Flags and Clues walk one shuffled list from different starting points, so for years they
   do not share an answer on the same day. Days before 2026-12-31 keep their first order.
 - Unfinished unlimited rounds and challenges are each remembered.
 - iOS keeps a Home Screen app's data apart from Safari's, and opens links in Safari, so the home page has a place to

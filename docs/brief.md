@@ -14,7 +14,9 @@ choices made along the way go in `docs/adr/`.
 - Every game has a daily puzzle and always allows more than one round a day. The daily puzzle is the same
   on every device, from a seed, without an external server (added 2026-12-26).
 - Two groups to switch between, Countries and Capitals, that filter the list of games. Capitals will need new
-  games (added 2026-12-26).
+  games (added 2026-12-26). The user chose Clues, starting from one clue and winnable in one go, and a set of five or
+  seven questions that marks each answer before the next. They turned down a letter game, and asked for a popular
+  kind of game in Countries.
 - Single player and multiplayer.
 - Phones first: usually an iPhone, sometimes Android. It must also work on iPad and laptop.
 
