@@ -94,7 +94,23 @@ body[data-board="shape"] #canvas { height: min(56vw, 32dvh, 300px); min-height: 
 #flag-error { text-align: center; }
 
 #drop { display: block; width: 100%; margin-top: 12px; }
-body[data-pin] #say { font-size: 18px; font-weight: 700; }
+body[data-pin] #say, body[data-big] #say { font-size: 18px; font-weight: 700; }
+
+/* Questions and clues */
+#cards { display: grid; gap: 8px; margin-top: 8px; }
+body[data-big] #side { display: flex; flex-direction: column; } body[data-big] #giveup { order: -1; align-self: center; }   /* “I don’t know” stays in sight */
+body[data-big] #play { display: flex; flex-direction: column; }
+body[data-big] #drop { order: -1; margin: 0; }   /* Next stands where the text box was, so nothing moves */
+.card { display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 14px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 14px; min-height: 124px; }
+.card img, #clues img { width: auto; height: auto; max-width: 84px; max-height: 56px; border: 1px solid var(--line); }
+.card img { grid-row: 1 / 3; justify-self: center; }
+.card b { font-size: 20px; line-height: 1.2; align-self: end; overflow-wrap: anywhere; } .card span { font-size: 18px; align-self: start; }
+.card .yes, .card .no { font-weight: 700; } .card .yes { color: var(--right); }
+.choose { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; } .choose .pill { padding: 0 8px; }
+#clues { display: grid; margin-top: 8px; }
+#clues li { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 40px; padding: 6px 0; border-top: 1px solid var(--line); line-height: 1.3; }
+#clues span { color: var(--soft); font-size: 15px; } #clues b { font-weight: 600; overflow-wrap: anywhere; }
+body[data-board="clues"] #canvas { height: min(46vw, 26dvh, 240px); min-height: 140px; }
 
 /* Guess rows */
 .rows { display: grid; gap: 6px; margin-top: 12px; }
@@ -104,6 +120,7 @@ body[data-pin] #say { font-size: 18px; font-weight: 700; }
 .rows .km { padding-right: 12px; white-space: nowrap; }
 .rows li.latest { border-color: var(--ink); }
 .rows li.right { border-color: var(--right); } .rows li.right > i { background: var(--right); color: #fff; }
+.rows li.wrong > i { background: var(--cover); color: var(--ink); }
 .rows li.slot { background: var(--fill); border-color: transparent; }
 body[data-rows="table"] .rows li:not(.slot) { grid-template-columns: minmax(0, 1fr) 94px 40px 54px; }
 body[data-rows="table"] .rows li > * + * { border-left: 1px solid var(--line); align-self: stretch; display: grid; place-items: center; padding: 0; }
@@ -160,7 +177,8 @@ dialog .rows { margin-top: 0; }
   #game { max-width: 1040px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 40px; align-items: start; }
   #canvas { height: calc(100dvh - 210px); max-height: 640px; }
   #flag { --tall: min(46dvh, 360px); }
-  body[data-pin] #canvas { height: calc(100dvh - 260px); min-height: 200px; }
+  body[data-pin] #canvas, body[data-big] #canvas { height: calc(100dvh - 260px); min-height: 200px; }
+  body[data-board="clues"] #canvas { height: min(36dvh, 320px); }
   body[data-board="shape"] #canvas { height: min(50dvh, 420px); max-width: none; }
   #side { margin-top: -12px; }
 }
