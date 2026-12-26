@@ -16,3 +16,4 @@ jobs:
       - run: npm test
         env:
           CHROME: /usr/bin/google-chrome
+          JOBS: 2

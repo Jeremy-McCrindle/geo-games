@@ -1,4 +1,4 @@
-import {load, norm, search, outline as shapeOf, daily, km, bearing, pick} from './kit.js';
+import {load, norm, search, outline as shapeOf, daily, km, bearing, pick, hash} from './kit.js';
 import {encode, decode, merge, rank, isDay, MAX_PLAYERS} from './challenge.js';
 
 const $ = id => document.getElementById(id);
@@ -39,7 +39,10 @@ $('loading').remove();
 const known = W.countries.filter(c => !c.tiny && c.pop > 3e6 && c.id !== 'ISR' && c.id !== 'PSE');
 // Their outlines depend on whose claim is drawn, so they are never the answer in Shapes.
 const disputed = ['UKR', 'MAR', 'IND', 'PAK'];
-const poolFor = name => name === 'shapes' ? known.filter(c => !disputed.includes(c.id)) : known;
+// Chad's flag is all but Romania's, and Afghanistan has two in use. A flag needs a file from tools/build-flags.mjs.
+const unfair = {shapes: disputed, flags: ['TCD', 'AFG']};
+const twins = {ROU: 'TCD', IDN: 'MCO'};   // answer: a look-alike, which costs no guess
+const poolFor = name => known.filter(c => !unfair[name]?.includes(c.id));
 const city = c => [c.cap[1], c.cap[2]];
 const country = {
   label: c => c.name, note: () => '', keys: c => c.keys,
@@ -64,6 +67,12 @@ const GAMES = {
     ...country, title: 'Shapes', line: 'Guess it from the outline', tile: '#93c98f', board: 'shape', max: 6,
     first: 'Which country is this?',
     how: ['You have 6 guesses.', 'Each guess shows how far away the country is, and which way to go on a map.', 'The last number is how close you are: 100% is correct.'],
+    sample: ['ITA', ['ESP']],
+  },
+  flags: {
+    ...country, title: 'Flags', line: 'Guess it from the flag', tile: '#f3d36b', board: 'flag', max: 6,
+    first: 'Whose flag is this?',
+    how: ['You have 6 guesses. Each miss uncovers another piece of the flag.', 'Each guess shows how far away the country is, and which way to go on a map.', 'The last number is how close you are: 100% is correct.'],
     sample: ['ITA', ['ESP']],
   },
 };
@@ -104,6 +113,7 @@ function save() {
 function guess(c) {
   if (round.over) return;
   if (round.guesses.includes(c)) return toast('Already guessed');
+  if (id === 'flags' && twins[round.answer.id] === c.id) return toast(`${c.name} has almost the same flag. Try another country`);
   const best = Math.min(...round.guesses.map(g => G.gap(g, round.answer)));
   round.guesses.push(c); $('q').value = ''; hits = []; showHits();
   const d = G.gap(c, round.answer);
@@ -144,7 +154,7 @@ function row(c, latest) {
   const d = G.gap(c, round.answer), right = c === round.answer, li = el('li', {className: (right ? 'right ' : '') + (latest ? 'latest' : '')});
   li.style.setProperty('--heat', heat(d));
   const name = el('span', {className: 'name'}, G.label(c));
-  if (G.board === 'shape') {
+  if (G.max) {
     const way = el('span', {});
     if (right) way.append(icon('i-check'));
     else { const a = icon('i-arrow'), deg = bearing(c.center, round.answer.center); a.style.rotate = Math.round(deg / 45) * 45 + 'deg'; way.append(a); way.setAttribute('role', 'img'); way.setAttribute('aria-label', 'Go ' + ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(deg / 45) % 8]); }
@@ -158,9 +168,10 @@ function row(c, latest) {
   return li;
 }
 function paint(moved) {
-  document.body.dataset.game = id;
+  document.body.dataset.board = G.board; document.body.dataset.rows = G.max ? 'table' : 'list';
   const {guesses, over, answer} = round, last = guesses.at(-1);
   $('title').replaceChildren(G.title); if (!round.daily) $('title').append(el('small', {}, rivals().length ? 'Challenge' : isDay(round.seed) ? dayName(round.seed) : 'Unlimited'));
+  cv.hidden = G.board === 'flag'; $('flag').hidden = !cv.hidden; $('flag-error').hidden = true; if (cv.hidden) flag();
   cv.setAttribute('aria-label', G.board === 'shape' ? 'Outline of the hidden country' : 'Globe showing your guesses, which are also listed below. Arrow keys turn it, plus and minus zoom.');
   cv.tabIndex = G.board === 'shape' ? -1 : 0;
   const list = G.max ? guesses : [...guesses].sort((a, b) => (b === answer) - (a === answer) || G.gap(a, answer) - G.gap(b, answer));
@@ -259,7 +270,7 @@ function frame(now) {
     [view.lon, view.lat] = m.fly(e); view.k = m.k0 + (m.k1 - m.k0) * e; view.dirty = true;
     if (t === 1) cam.move = null;
   }
-  if (!view.dirty || !view.w) return;
+  if (!view.dirty || !view.w || cv.hidden) return;
   view.dirty = false;
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); ctx.clearRect(0, 0, view.w, view.h);
   const css = getComputedStyle(document.documentElement), color = n => css.getPropertyValue(n).trim();
@@ -288,6 +299,22 @@ function outline(color) {
   ctx.beginPath(); d3.geoPath(p, ctx)(f); ctx.fillStyle = color(round.over ? '--right' : '--ink'); ctx.fill();
 }
 requestAnimationFrame(frame);
+
+/** The flag under six covers. They come off in an order set by the puzzle, so everyone sees the same pieces. */
+function flag() {
+  const box = $('flag'), img = box.querySelector('img'), src = `flags/${round.answer.id}.svg`, seed = round.seed;
+  const order = [0, 1, 2, 3, 4, 5].sort((a, b) => hash(seed + a) - hash(seed + b)), open = round.over ? 6 : Math.min(6, round.guesses.length + 1);
+  if (img.getAttribute('src') !== src) {
+    box.classList.remove('ready');
+    img.onload = () => { box.style.setProperty('--ratio', img.naturalWidth / img.naturalHeight); box.classList.add('ready'); };
+    img.onerror = () => { img.removeAttribute('src'); if (G?.board === 'flag') { box.hidden = true; $('flag-error').hidden = false; } };
+    img.src = src;
+  }
+  box.querySelectorAll('i').forEach((t, i) => t.classList.toggle('off', order.indexOf(i) < open));
+  box.setAttribute('aria-label', round.over ? 'The whole flag' : `Part of the hidden flag, ${open} of 6 pieces shown`);
+}
+
+$('flag-error').querySelector('button').onclick = () => paint(false);
 
 // Spin with a finger or mouse; pinch or wheel to zoom. The page scrolls from anywhere outside the circle.
 const fingers = new Map(); let pinch = 0;
@@ -414,7 +441,7 @@ function invite() {
 
 /* ---------- pages ---------- */
 function home() {
-  round = null; id = null; document.body.classList.add('at-home'); delete document.body.dataset.game; document.title = 'Geo Games'; $('title').textContent = 'Geo Games';
+  round = null; id = null; document.body.classList.add('at-home'); delete document.body.dataset.board; document.title = 'Geo Games'; $('title').textContent = 'Geo Games';
   $('today').textContent = new Date().toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric'});
   $('games').replaceChildren(...Object.entries(GAMES).map(([name, g]) => {
     const s = store.get('day.' + name), now = s?.day === dayKey() ? s : null, tile = el('i', {className: 'tile'}, icon('g-' + name)); tile.style.setProperty('--tile', g.tile);
@@ -435,7 +462,6 @@ function go() {
     return open('Not open yet', el('p', {}, `This is the puzzle for ${dayName(seed)}. Open the link again on that day.`));
   }
   document.body.classList.remove('at-home'); document.title = `${game.title} | Geo Games`;
-  document.body.dataset.game = name;
   begin(name, seed && seed !== dayKey() ? seed : undefined);   // a challenge on today's puzzle is today's puzzle
   if (part === 'c' && !dare) return open('That link is incomplete', el('p', {}, 'Ask your friend to send the challenge again. Until then, here is today’s puzzle.'), el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: () => panel.close()}, 'Play today’s puzzle')));
   if (dare) {
