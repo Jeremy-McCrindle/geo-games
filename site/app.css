@@ -156,6 +156,7 @@ dialog .close { position: absolute; top: 14px; right: 10px; width: 44px; height:
   #game { max-width: 1040px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 40px; align-items: start; }
   #canvas { height: calc(100dvh - 210px); max-height: 640px; }
   #flag { --tall: min(46dvh, 360px); }
+  body[data-pin] #canvas { height: calc(100dvh - 260px); min-height: 200px; }
   body[data-board="shape"] #canvas { height: min(50dvh, 420px); max-width: none; }
   #side { margin-top: -12px; }
 }

@@ -28,8 +28,8 @@ Consequences worth knowing:
 - Land the ISO view assigns to nobody (Crimea, Kashmir, Golan, Abyei, Essequibo and others) is one
   neutral shape with the id `XXX`.
 
-- Ukraine, Morocco, India and Pakistan are never the answer in Shapes, because their outlines depend on
-  whose claim is drawn. They are ordinary answers in Countries and Capitals.
+- Ukraine, Morocco, India and Pakistan are never the answer in Shapes or Pinpoint, because their outlines
+  depend on whose claim is drawn. They are ordinary answers in the other games.
 - Chad and Afghanistan are never the answer in Flags: Chad's flag is all but identical to Romania's, and
   Afghanistan has two in use. Guessing Chad for Romania, or Monaco for Indonesia, costs nothing.
 - Israel and Palestine can be guessed, and are never answers for now. No Routes puzzle needs them, which

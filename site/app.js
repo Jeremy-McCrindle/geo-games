@@ -86,14 +86,14 @@ GAMES.routes = {
   how: ['Name the countries you would cross to get from one end to the other, in any order.', 'Every guess says whether it lies on a shortest route.', 'You can go a longer way round, but you have only 4 guesses to spare.', 'Every land border counts, even one with a detached part, such as Poland and Russia’s. Overseas territories do not.'],
 };
 const pinpoint = (salt, more) => ({
-  title: 'Pinpoint', line: 'Drop the pin on a blank map', tile: '#f29b94', board: 'globe', pin: true, max: 0, limit: () => PLACES, note: () => '',
-  puzzle: (seed, day) => ({id: salt, name: 'All five places', places: places(known, salt, seed, day)}),
+  title: 'Pinpoint', tile: '#f29b94', board: 'globe', pin: true, max: 0, limit: () => PLACES, note: () => '',
+  puzzle: (seed, day) => ({id: salt, name: 'All five places', places: places(known.filter(c => !disputed.includes(c.id)), 'pinpoint', seed, day, salt !== 'pinpoint')}),
   first: () => { const i = round.guesses.length - (round.shown ? 1 : 0), c = round.answer.places[i]; if (!round.shown) return `${i + 1} of ${PLACES}: ${G.label(c)}`; const r = landed(i); return `${r.km ? far(r.km) + ' away' : 'Right on it'}, ${r.points} points`; },
   ...more,
 });
-GAMES.pinpoint = pinpoint('pinpoint', {label: c => c.name, to: toCountry,
+GAMES.pinpoint = pinpoint('pinpoint', {line: 'Place five countries', label: c => c.name, to: toCountry,
   how: ['Drag the map until the country is under the pin, then drop it. Tap a spot to jump there, and pinch to zoom.', 'Anywhere inside the country scores 100. Outside, distance to its nearest border costs points.', `Five countries, ${BEST} points in all.`]});
-GAMES['pinpoint-capitals'] = pinpoint('pinpoint-capitals', {label: c => c.places ? c.name : `${c.cap[0]}, ${c.name}`, to: toCity,
+GAMES['pinpoint-capitals'] = pinpoint('pinpoint-capitals', {line: 'Place five capitals', label: c => c.places ? c.name : `${c.cap[0]}, ${c.name}`, to: toCity,
   how: ['Drag the map until the city is under the pin, then drop it. Tap a spot to jump there, and pinch to zoom.', 'Within 30 km scores 100. Farther out, distance costs points.', `Five capitals, ${BEST} points in all.`]});
 const MODES = {pinpoint: 'Countries', 'pinpoint-capitals': 'Capitals'};
 /** How the pin for place i did. */
@@ -122,7 +122,6 @@ function begin(name, seed) {
   const done = store.get('played', {})[roundKey()], s = done ? {...done, day: round.seed} : store.get(slot());
   if (s?.day === round.seed) { round.guesses = G.pin ? s.guesses.filter(Array.isArray) : s.guesses.map(x => W.byId.get(x)).filter(Boolean); round.over = s.over; if (s.over && !done) keep('played', {guesses: s.guesses, over: s.over}); }
   $('q').value = ''; hits = []; showHits();
-  if (G.pin && round.guesses.length === PLACES) round.shown = !round.over;   // closed the page before seeing the score
   if (!G.pin) { $('q').placeholder = G.ask + '…'; $('q').setAttribute('aria-label', G.ask); }
   const last = round.guesses.at(-1);
   if (G.route) cam.both(round.answer.from.center, round.answer.to.center, true); else if (G.pin) cam.set(null, true); else cam.set(round.over ? round.answer : last || null, true, round.over ? close(round.answer) : 1);
@@ -163,20 +162,25 @@ function guess(c) {
 }
 /** Pinpoint: the pin goes where the middle of the map is. */
 function drop() {
-  if (round.over) return;
+  const button = $('drop');
+  if (round.over && !round.shown || button.getAttribute('aria-disabled') === 'true') return;
+  button.setAttribute('aria-disabled', 'true'); setTimeout(() => button.setAttribute('aria-disabled', 'false'), 600);   // a double tap must not spend the next pin
   if (round.shown) {
     round.shown = false;
-    if (round.guesses.length === PLACES) return finish('won');
+    if (round.over) return present();
     cam.set(null); say(G.first); return paint(false);
   }
   cam.move = null; round.guesses.push([((view.lon + 540) % 360 + 360) % 360 - 180, view.lat].map(x => +x.toFixed(3)));
-  round.shown = true; save(); say(G.first); paint(true);
+  round.shown = true; if (round.guesses.length === PLACES) record('won'); else save();   // the last pin settles the round, even if the page is closed now
+  say(G.first); paint(true);
   const {at} = landed(round.guesses.length - 1); cam.both(round.guesses.at(-1), at);
 }
 $('drop').onclick = drop;
-function finish(how) {
+function finish(how) { record(how); present(); }
+/** Settles the round: saved, and counted if it is a daily one. */
+function record(how) {
   const had = store.get(slot()), counted = had && (had.day > round.seed || had.day === round.seed && had.over);   // finished in another tab
-  round.over = how; say(''); save();
+  round.over = how; save();
   if (round.daily && !counted) {
     const s = store.get('stats.' + id, {played: 0, won: 0, streak: 0, best: 0, last: null, dist: {}});
     const y = new Date(round.seed + 'T12:00'); y.setDate(y.getDate() - 1);
@@ -187,9 +191,12 @@ function finish(how) {
     } else s.streak = 0;
     store.set('stats.' + id, s);
   }
-  if (G.pin) cam.set(null); else if (!G.route) cam.set(round.answer, false, close(round.answer));
-  paint(true);
   if (!store.get('played', {})[roundKey()]) keep('played', {guesses: kept(), over: how});
+}
+/** Shows how a settled round ended. */
+function present() {
+  say(''); if (G.pin) cam.set(null); else if (!G.route) cam.set(round.answer, false, close(round.answer));
+  paint(true);
   const r = round; setTimeout(() => { if (round === r && !$('panel').open && (r.daily || rivals().length)) results(); }, calm.matches ? 300 : 1300);
 }
 
@@ -225,7 +232,7 @@ function pinRow(i, latest) {
 }
 function paint(moved) {
   document.body.dataset.board = G.board; document.body.dataset.rows = G.max ? 'table' : 'list';
-  const {guesses, over, answer} = round, last = guesses.at(-1);
+  const {guesses, answer} = round, over = !round.shown && round.over, last = guesses.at(-1);   // Pinpoint shows the last pin before the score
   $('title').replaceChildren(G.title); if (!round.daily) $('title').append(el('small', {}, rivals().length ? 'Challenge' : isDay(round.seed) ? dayName(round.seed) : 'Unlimited'));
   cv.hidden = G.board === 'flag'; $('flag').hidden = !cv.hidden; $('flag-error').hidden = true; if (cv.hidden) flag();
   cv.setAttribute('aria-label', G.board === 'shape' ? 'Outline of the hidden country' : 'Globe showing your guesses, which are also listed below. Arrow keys turn it, plus and minus zoom.');
@@ -233,7 +240,7 @@ function paint(moved) {
   document.body.toggleAttribute('data-pin', !!G.pin);
   $('modes').hidden = !G.pin; $('drop').hidden = !G.pin || !!over;
   if (G.pin) {
-    $('modes').replaceChildren(...Object.entries(MODES).map(([name, t]) => { const a = el('a', {href: '#' + name + (round.daily ? '' : '/' + newSeed())}, t); if (name === id) a.setAttribute('aria-current', 'true'); return a; }));
+    $('modes').replaceChildren(...Object.entries(MODES).map(([name, t]) => { const a = el('a', {href: name === id ? location.hash : round.daily ? '#' + name : unlimited(name).href}, t); if (name === id) a.setAttribute('aria-current', 'true'); return a; }));
     $('drop').textContent = !round.shown ? 'Drop the pin' : guesses.length === PLACES ? 'See your score' : 'Next place';
   }
   const list = limit() ? guesses : [...guesses].sort((a, b) => (b === answer) - (a === answer) || G.gap(a, answer) - G.gap(b, answer));
@@ -259,6 +266,11 @@ function acts(inPanel) {
 /** The answer in words. */
 const reveal = () => G.route ? `A shortest route: ${land.shortest(round.answer).map(c => c.name).join(', ')}.` : G.pin ? '' : `The answer was ${G.label(round.answer)}.`;
 const tries = n => n === 1 ? '1 guess' : `${num(n)} guesses`;
+/** Where Unlimited leads: back to an unfinished round, or to a new one. */
+function unlimited(name) {
+  const last = store.get('free.' + name), going = !!last && !last.over && last.guesses.length > 0;
+  return {going, href: `#${name}/${going ? last.day : newSeed()}`};
+}
 const newSeed = () => Math.random().toString(36).slice(2, 8);
 function another() { $('panel').close(); location.hash = `${id}/${newSeed()}`; scrollTo(0, 0); }
 
@@ -377,7 +389,7 @@ function globe(color) {
 }
 /** Pinpoint: only coasts until a pin has landed, then the place, its pin and the gap between them. */
 function pins(color, p, path, r) {
-  const {guesses, over, answer, shown} = round, which = over ? guesses.map((_, i) => i) : shown ? [guesses.length - 1] : [], here = [view.lon, view.lat], cx = view.w / 2, cy = view.h / 2;
+  const {guesses, answer, shown} = round, over = !shown && round.over, which = over ? guesses.map((_, i) => i) : shown ? [guesses.length - 1] : [], here = [view.lon, view.lat], cx = view.w / 2, cy = view.h / 2;
   if (id === 'pinpoint') for (const i of which) { ctx.beginPath(); path(answer.places[i].shape); ctx.fillStyle = color('--right'); ctx.fill(); }
   ctx.lineJoin = 'round'; ctx.strokeStyle = color('--coast'); ctx.lineWidth = .8; ctx.beginPath(); path(W.coast); if (which.length) path(W.borders); ctx.stroke();
   for (const i of which) {
@@ -442,7 +454,7 @@ cv.addEventListener('pointermove', e => {
   view.lon -= (e.clientX - was[0]) * turn; view.lat = Math.max(-85, Math.min(85, view.lat + (e.clientY - was[1]) * turn)); view.dirty = true;
 });
 for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => {
-  const at = tap && t === 'pointerup' && G?.pin && !round.over && !round.shown ? projection().invert([tap[0] - tap[2].left, tap[1] - tap[2].top]) : null;
+  const at = tap && t === 'pointerup' && G?.pin && !round.over && !round.shown ? projection().invert([e.clientX - tap[2].left, e.clientY - tap[2].top]) : null;
   fingers.delete(e.pointerId); pinch = 0; tap = null;
   if (at) { cam.move = {t0: performance.now(), ms: calm.matches ? 1 : 250, fly: d3.geoInterpolate([view.lon, view.lat], at), k0: view.k, k1: view.k}; view.dirty = true; }   // Pinpoint: jump to a tapped spot
 });
@@ -450,7 +462,7 @@ cv.addEventListener('touchstart', e => { const t = e.touches[0], r = cv.getBound
 cv.addEventListener('wheel', e => { if (G?.board !== 'globe') return; e.preventDefault(); zoom(Math.exp(-e.deltaY / 400)); }, {passive: false});
 cv.addEventListener('keydown', e => {
   const d = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]}[e.key];
-  if (G?.pin && e.key === 'Enter') { e.preventDefault(); return drop(); }
+  if (G?.pin && e.key === 'Enter') { e.preventDefault(); if (!e.repeat) drop(); return; }
   if (G?.board !== 'globe' || !d && !'+=-'.includes(e.key)) return;
   e.preventDefault(); cam.move = null;
   if (!d) return zoom(e.key === '-' ? 1 / 1.3 : 1.3);
@@ -569,9 +581,9 @@ function home() {
   $('games').replaceChildren(...[...shown, modes.find(n => !today(n)?.over) ?? modes[0]].map(name => {   // Pinpoint offers the kind you last chose, then the other
     const g = GAMES[name], now = today(name), tile = el('i', {className: 'tile'}, icon('g-' + name.split('-')[0])); tile.style.setProperty('--tile', g.tile);
     const [label, done] = now?.over ? [g.pin ? `${now.n} points` : now.over === 'won' ? `Solved in ${now.guesses.length}` : 'Finished', true] : [now?.guesses.length ? 'Continue' : 'Play', false];
-    const last = store.get('free.' + name), free = last && !last.over && last.guesses.length ? last : null;
+    const {going, href} = unlimited(g.pin ? modes.find(n => unlimited(n).going) ?? name : name);
     return el('li', {}, el('a', {className: 'day', href: '#' + name}, tile, el('div', {}, el('b', {}, g.title), el('span', {}, g.line)), el('span', {className: 'pill' + (done ? ' done' : '')}, label)),
-      el('a', {className: 'more', href: '#' + name + '/' + (free ? free.day : newSeed()), ariaLabel: `${free ? 'Continue unlimited' : 'Unlimited'} ${g.title}`}, free ? 'Continue unlimited' : 'Unlimited'));
+      el('a', {className: 'more', href, ariaLabel: `${going ? 'Continue unlimited' : 'Unlimited'} ${g.title}`}, going ? 'Continue unlimited' : 'Unlimited'));
   }));
 }
 function go() {

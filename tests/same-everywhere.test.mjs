@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {player, ready, URL0} from './helper.mjs';
 import {open} from '../tools/shot.mjs';
 
-const GOLDEN = ['ARE TKM JPN', 'HUN COG SRB', 'NZL NIC BFA', 'MEX NIC LBY', 'IRQ-KGZ ARE-DEU AUT-KOR', 'ETH SAU CUB NOR URY', 'FRA MMR CHL GIN DOM'];
+const GOLDEN = ['ARE TKM JPN', 'HUN COG SRB', 'NZL NIC BFA', 'MEX NIC LBY', 'IRQ-KGZ ARE-DEU AUT-KOR', 'ETH SAU CUB NOR URY', 'BGD CAN PER CMR HRV'];
 const DAYS = ['2027-01-01', '2027-01-02', '2028-02-29'];
 const answers = page => page.evaluate(async days => { const k = await import('./kit.js'); return [...['countries', 'capitals', 'shapes', 'flags', 'routes'].map(n => days.map(d => k.daily(geo.poolFor(n), n, d).id).join(' ')),
     ...['pinpoint', 'pinpoint-capitals'].map(n => geo.GAMES[n].puzzle(days[0], true).places.map(c => c.id).join(' '))]; }, DAYS);

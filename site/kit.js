@@ -23,7 +23,7 @@ export async function load() {
   return {
     countries: w.countries, shapes, byId, topo: w.topo,
     borders: topojson.mesh(w.topo, w.topo.objects.c, (a, b) => a !== b),
-    coast: topojson.mesh(w.topo, w.topo.objects.c, (a, b) => a === b),
+    coast: offSeam(topojson.mesh(w.topo, w.topo.objects.c, (a, b) => a === b)),
     /** Kilometres between the nearest borders; 0 when they touch or are the same country. */
     borderKm(a, b) {
       if (a === b) return 0;
@@ -50,10 +50,20 @@ export function outline(c) {
   return {type: 'Feature', geometry: {type: 'MultiPolygon', coordinates: keep}};
 }
 /** Today's puzzle: one fixed shuffle of the list, a step a day, so an answer returns only after all the others. */
-export function daily(list, salt, day) {
+export function daily(list, salt, day, ahead = 0) {
   const order = list.map(c => [hash(salt + c.id), c]).sort((a, b) => a[0] - b[0] || a[1].id.localeCompare(b[1].id)).map(x => x[1]);
-  const n = Math.round((Date.parse(day) - Date.parse('2026-12-26')) / 864e5);
+  const n = Math.round((Date.parse(day) - Date.parse('2026-12-26')) / 864e5) + ahead;
   return order[(n % order.length + order.length) % order.length];
+}
+/** Coasts without the straight cut the map data makes along 180 degrees. */
+function offSeam({coordinates}) {
+  const cut = p => Math.abs(p[0]) > 179.99, lines = [];
+  for (const line of coordinates) {
+    let run = [line[0]];
+    for (let i = 1; i < line.length; i++) { if (cut(line[i]) && cut(line[i - 1])) { lines.push(run); run = []; } run.push(line[i]); }
+    lines.push(run);
+  }
+  return {type: 'MultiLineString', coordinates: lines.filter(l => l.length > 1)};
 }
 function largest(f) {
   if (f.geometry.type === 'Polygon') return f;

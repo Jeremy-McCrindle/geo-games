@@ -51,7 +51,7 @@ fs.writeFileSync(path.join(tmp, 'all.json'), JSON.stringify(read('ne_10m_admin_0
 // Land the ISO view leaves unassigned becomes neutral "XXX" shapes, so the map has no holes.
 ms('all.json', '-dissolve', '-erase', 'iso.json', 'remove-slivers', '-explode', '-filter-islands', 'min-area=400km2', '-dissolve', '-each', 'id="XXX",un=false,name="Disputed area",cont="",pop=0', '-o', 'gap.json');
 ms('-i', 'iso.json', 'gap.json', 'combine-files', '-merge-layers', 'force', 'name=c', '-snap',
-  '-simplify', 'variable', 'interval=Math.max(80,Math.min(4000,Math.sqrt(this.area)/45))', 'keep-shapes', '-clean',
+  '-simplify', 'variable', 'interval=Math.max(80,Math.min(4000,Math.sqrt(this.area)/45))', 'keep-shapes', '-clean', 'gap-fill-area=20000km2',
   '-o', 'geo.json', 'format=geojson', 'precision=0.001');
 ms('geo.json', 'name=c', '-o', 'topo.json', 'format=topojson', 'quantization=400000', 'id-field=id');
 
