@@ -50,13 +50,13 @@ addEventListener('error', e => { const p = document.getElementById('loading'); i
 
 <main id="home" hidden>
   <h2 id="today"></h2>
+  <div id="groups" role="group" aria-label="Kind of game"></div>
   <ul id="games"></ul>
   <button id="paste" class="link">Open a challenge link</button>
 </main>
 
 <main id="game" hidden>
   <div id="play">
-    <nav id="modes" aria-label="What to find" hidden></nav>
     <form id="form" autocomplete="off">
       <div id="field">
         <input id="q" name="guess" type="text" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">

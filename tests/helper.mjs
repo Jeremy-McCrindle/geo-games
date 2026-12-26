@@ -18,7 +18,7 @@ export const URL0 = `http://localhost:${server.address().port}/`;
 export const wait = ms => new Promise(f => setTimeout(f, ms));
 
 /** The game has loaded and drawn the page; a fixed wait is too short on a slow machine. */
-export const ready = page => page.waitForFunction(() => window.geo);
+export const ready = page => page.waitForFunction(() => window.geo && (!geo.round || document.querySelector('#canvas').hidden || geo.view.w));
 
 /** One player on one phone, past the first-visit help. */
 export async function player({date, help = false} = {}) {

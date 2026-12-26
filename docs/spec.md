@@ -5,8 +5,10 @@ as the name for now, on 2026-12-26. `docs/design.md` holds the look and the func
 
 ## In it
 
-- **Games:** Countries, Capitals, Shapes, Flags, Routes and Pinpoint, which has a kind for countries and one for
-  capitals, each with its own daily puzzle and streak, and never the same country on the same day. A daily puzzle for each, and unlimited play at any time.
+- **Countries:** Hot and cold, Shapes, Flags, Routes and Pinpoint.
+- **Capitals:** Hot and cold and Pinpoint, with more to come.
+- Each game has a daily puzzle, its own streak, and unlimited play at any time. The two kinds of Pinpoint never use
+  the same country on the same day.
 - **Alone:** statistics, streaks and spoiler-free sharing, saved on the device.
 - **With friends:** a challenge link gives a friend the same puzzle and your score to beat. Their reply
   adds their score, so a group of up to twelve builds one table by passing the link on.
@@ -23,7 +25,7 @@ as the name for now, on 2026-12-26. `docs/design.md` holds the look and the func
 - In a challenge the first result stands. Your own score comes from your phone, never from a link, and the
   last 100 finished rounds are remembered.
 - A challenge for a day that has not started where you are waits until it does.
-- Countries, Capitals, Shapes and Flags walk one shuffled list from different starting points, so for years they
+- Both kinds of Hot and cold, Shapes and Flags walk one shuffled list from different starting points, so for years they
   do not share an answer on the same day. Days before 2026-12-31 keep their first order.
 - Unfinished unlimited rounds and challenges are each remembered.
 - iOS keeps a Home Screen app's data apart from Safari's, and opens links in Safari, so the home page has a place to

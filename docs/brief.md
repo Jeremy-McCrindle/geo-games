@@ -13,6 +13,8 @@ choices made along the way go in `docs/adr/`.
   configure or customize.
 - Every game has a daily puzzle and always allows more than one round a day. The daily puzzle is the same
   on every device, from a seed, without an external server (added 2026-12-26).
+- Two groups to switch between, Countries and Capitals, that filter the list of games. Capitals will need new
+  games (added 2026-12-26).
 - Single player and multiplayer.
 - Phones first: usually an iPhone, sometimes Android. It must also work on iPad and laptop.
 
