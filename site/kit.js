@@ -85,7 +85,7 @@ export function bearing([x1, y1], [x2, y2]) {
 export function pick(list, salt, seed) {
   return list[hash(salt + seed) % list.length];
 }
-function hash(text) {
+export function hash(text) {
   let h = 2166136261;
   for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13;

@@ -4,6 +4,7 @@
 |---|---|---|
 | Borders, territories, continents, population | [Natural Earth](https://www.naturalearthdata.com/) 5.x, `ne_10m_admin_0_countries_iso` (ISO point of view) and `ne_10m_admin_0_countries`, from [nvkelso/natural-earth-vector](https://github.com/nvkelso/natural-earth-vector) | Public domain |
 | Capitals | Natural Earth `ne_10m_populated_places_simple`, corrected by hand in the build script | Public domain |
+| Flags | [hampusborgos/country-flags](https://github.com/hampusborgos/country-flags) at `c09927e`, from Wikimedia Commons; shrunk by `tools/build-flags.mjs` | Public domain |
 | Names people type (aliases) | Written by hand in the build script | Ours |
 | Libre Franklin 6.0.0 (`site/fonts/`) | npm `@fontsource-variable/libre-franklin` | OFL 1.1, in `site/fonts/OFL.txt` |
 | `web-design-guidelines` skill, commit `434b7f9` | [vercel-labs/web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines) | MIT |
@@ -29,6 +30,8 @@ Consequences worth knowing:
 
 - Ukraine, Morocco, India and Pakistan are never the answer in Shapes, because their outlines depend on
   whose claim is drawn. They are ordinary answers in Countries and Capitals.
+- Chad and Afghanistan are never the answer in Flags: Chad's flag is all but identical to Romania's, and
+  Afghanistan has two in use.
 - Israel and Palestine can be guessed, and are never answers for now.
 
 ## Known faults to fix before release

@@ -21,7 +21,7 @@ export async function player({date, help = false} = {}) {
   if (date) await page.clock.setFixedTime(new Date(date));
   await page.addInitScript(() => { window.sent = []; navigator.share = d => { window.sent.push(d.text); return Promise.resolve(); }; });
   await page.goto(URL0); await ready(page);
-  if (!help) await page.evaluate(() => ['countries', 'capitals', 'shapes'].forEach(n => localStorage.setItem('geo.seen.' + n, 'true')));
+  if (!help) await page.evaluate(() => ['countries', 'capitals', 'shapes', 'flags', 'routes', 'pinpoint'].forEach(n => localStorage.setItem('geo.seen.' + n, 'true')));
   const me = {
     page, close,
     at: d => page.clock.setFixedTime(new Date(d)),

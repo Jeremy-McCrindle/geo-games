@@ -50,5 +50,6 @@ Distance is always the gap between the nearest borders, or between cities when t
 | Countries | the hidden country | none | heat on the globe, distance; closest first |
 | Capitals | the hidden capital | none | the same, between cities |
 | Shapes | the country from its outline | 6 | distance, direction, closeness |
+| Flags | the country from its flag, a sixth at a time | 6 | the same, and another piece of the flag |
 
 A new game must fit the shell. Add it here first.

@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {player, ready, URL0} from './helper.mjs';
 import {open} from '../tools/shot.mjs';
 
-const GOLDEN = ['ARE TKM JPN', 'HUN COG SRB', 'NZL NIC BFA'];
+const GOLDEN = ['ARE TKM JPN', 'HUN COG SRB', 'NZL NIC BFA', 'MEX NIC LBY'];
 const DAYS = ['2027-01-01', '2027-01-02', '2028-02-29'];
-const answers = page => page.evaluate(async days => { const k = await import('./kit.js'); return ['countries', 'capitals', 'shapes'].map(n => days.map(d => k.daily(geo.poolFor(n), n, d).id).join(' ')); }, DAYS);
+const answers = page => page.evaluate(async days => { const k = await import('./kit.js'); return ['countries', 'capitals', 'shapes', 'flags'].map(n => days.map(d => k.daily(geo.poolFor(n), n, d).id).join(' ')); }, DAYS);
 
 test('every device gets the same daily puzzle, and an update does not change it', async () => {
   const phone = await player(), laptop = await open(URL0, 'laptop'); await ready(laptop.page);
