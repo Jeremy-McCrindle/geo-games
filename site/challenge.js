@@ -3,7 +3,7 @@
 export const MAX_PLAYERS = 12;
 const cleanName = s => String(s ?? '').replace(/[\p{C}\p{Z}]+/gu, ' ').trim().slice(0, 16).trim();
 
-/** players: [{id, name, n: guesses made, won, trail: one of 0-5 per wrong guess, x for the right one}] */
+/** players: [{id, name, n: guesses made, or points in Pinpoint, won, trail: one of 0-5 per wrong guess, x for the right one}] */
 export function encode({seed, players}) {
   const text = JSON.stringify([1, seed, ...players.slice(0, MAX_PLAYERS).map(p => [p.id, cleanName(p.name), p.n, p.won ? 1 : 0, p.trail.slice(0, 40)])]);
   return btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -15,7 +15,7 @@ export function decode(code) {
     if (version !== 1 || typeof seed !== 'string' || !/^[a-z0-9-]{1,16}$/.test(seed) || !rows.length) return null;
     const players = rows.slice(0, MAX_PLAYERS).map(([id, name, n, won, trail]) => {
       if (typeof id !== 'string' || typeof trail !== 'string') throw 0;
-      if (!/^[a-z0-9]{1,8}$/.test(id) || !Number.isInteger(n) || n < 0 || n > 195 || !/^[0-5x]{0,40}$/.test(trail)) throw 0;
+      if (!/^[a-z0-9]{1,8}$/.test(id) || !Number.isInteger(n) || n < 0 || n > 500 || !/^[0-5x]{0,40}$/.test(trail)) throw 0;
       return {id, name: cleanName(name), n, won: won === 1, trail};
     });
     return {seed, players: merge(players)};
@@ -33,8 +33,8 @@ export function merge(...lists) {
   for (const p of lists.flat()) if (!seen.has(p.id)) seen.set(p.id, p);
   return [...seen.values()].slice(0, MAX_PLAYERS);
 }
-/** Best first, with equal results sharing a place. Unsolved comes last, however many guesses it took. */
-export function rank(players) {
-  const score = p => p.won ? p.n : Infinity, order = [...players].sort((a, b) => (score(a) > score(b)) - (score(a) < score(b)));
+/** Best first: the fewest guesses, or with `high` the most points. Equal results share a place. Unsolved comes last, however many guesses it took. */
+export function rank(players, high = false) {
+  const score = p => !p.won ? Infinity : high ? -p.n : p.n, order = [...players].sort((a, b) => (score(a) > score(b)) - (score(a) < score(b)));
   return order.map(p => ({...p, place: 1 + order.filter(q => score(q) < score(p)).length}));
 }

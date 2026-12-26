@@ -5,7 +5,8 @@ as the name for now, on 2026-12-26. `docs/design.md` holds the look and the func
 
 ## In it
 
-- **Games:** Countries, Capitals, Shapes, Flags and Routes, with Pinpoint to follow. A daily puzzle for each, and unlimited play at any time.
+- **Games:** Countries, Capitals, Shapes, Flags, Routes and Pinpoint, which has a kind for countries and one for
+  capitals, each with its own daily puzzle and streak. A daily puzzle for each, and unlimited play at any time.
 - **Alone:** statistics, streaks and spoiler-free sharing, saved on the device.
 - **With friends:** a challenge link gives a friend the same puzzle and your score to beat. Their reply
   adds their score, so a group of up to twelve builds one table by passing the link on.

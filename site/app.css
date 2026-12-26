@@ -86,6 +86,13 @@ body[data-board="shape"] #canvas { height: min(56vw, 32dvh, 300px); min-height: 
 #flag.ready i.off { opacity: 0; transition: opacity .25s; }   /* only the uncovering fades: a cover must close at once */
 #flag-error { text-align: center; }
 
+#drop { display: block; width: 100%; margin-top: 12px; }
+#modes { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+#modes a { display: grid; place-items: center; min-height: 44px; color: inherit; text-decoration: none; }
+#modes a[aria-current] { background: var(--button); color: var(--on-button); font-weight: 600; }
+#modes a:focus-visible { outline-offset: -4px; }
+body[data-pin] #say { font-size: 18px; font-weight: 700; }
+
 /* Guess rows */
 #rows { display: grid; gap: 6px; margin-top: 12px; }
 #rows li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
