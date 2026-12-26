@@ -31,7 +31,7 @@ Consequences worth knowing:
 - Ukraine, Morocco, India and Pakistan are never the answer in Shapes, because their outlines depend on
   whose claim is drawn. They are ordinary answers in Countries and Capitals.
 - Chad and Afghanistan are never the answer in Flags: Chad's flag is all but identical to Romania's, and
-  Afghanistan has two in use.
+  Afghanistan has two in use. Guessing Chad for Romania, or Monaco for Indonesia, costs nothing.
 - Israel and Palestine can be guessed, and are never answers for now.
 
 ## Known faults to fix before release

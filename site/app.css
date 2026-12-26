@@ -82,8 +82,9 @@ body[data-board="shape"] #canvas { height: min(56vw, 32dvh, 300px); min-height: 
 #flag { position: relative; margin: 4px auto; width: min(100%, var(--tall) * var(--ratio, 1.5)); aspect-ratio: var(--ratio, 1.5); --tall: min(30dvh, 230px); border: 1px solid var(--line); overflow: hidden; display: grid; grid-template: repeat(2, 1fr) / repeat(3, 1fr); }
 #flag img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; -webkit-touch-callout: none; visibility: hidden; }
 #flag.ready img { visibility: visible; }
-#flag i { position: relative; margin: -.5px; background: var(--fill); border: 1px solid var(--line); transition: opacity .25s; }
-#flag.ready i.off { opacity: 0; }
+#flag i { position: relative; margin: -.5px; background: var(--fill); border: 1px solid var(--line); }
+#flag.ready i.off { opacity: 0; transition: opacity .25s; }   /* only the uncovering fades: a cover must close at once */
+#flag-error { text-align: center; }
 
 /* Guess rows */
 #rows { display: grid; gap: 6px; margin-top: 12px; }

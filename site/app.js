@@ -41,6 +41,7 @@ const known = W.countries.filter(c => !c.tiny && c.pop > 3e6 && c.id !== 'ISR' &
 const disputed = ['UKR', 'MAR', 'IND', 'PAK'];
 // Chad's flag is all but Romania's, and Afghanistan has two in use. A flag needs a file from tools/build-flags.mjs.
 const unfair = {shapes: disputed, flags: ['TCD', 'AFG']};
+const twins = {ROU: 'TCD', IDN: 'MCO'};   // answer: a look-alike, which costs no guess
 const poolFor = name => known.filter(c => !unfair[name]?.includes(c.id));
 const city = c => [c.cap[1], c.cap[2]];
 const country = {
@@ -112,6 +113,7 @@ function save() {
 function guess(c) {
   if (round.over) return;
   if (round.guesses.includes(c)) return toast('Already guessed');
+  if (id === 'flags' && twins[round.answer.id] === c.id) return toast(`${c.name} has almost the same flag. Try another country`);
   const best = Math.min(...round.guesses.map(g => G.gap(g, round.answer)));
   round.guesses.push(c); $('q').value = ''; hits = []; showHits();
   const d = G.gap(c, round.answer);
@@ -169,7 +171,7 @@ function paint(moved) {
   document.body.dataset.board = G.board; document.body.dataset.rows = G.max ? 'table' : 'list';
   const {guesses, over, answer} = round, last = guesses.at(-1);
   $('title').replaceChildren(G.title); if (!round.daily) $('title').append(el('small', {}, rivals().length ? 'Challenge' : isDay(round.seed) ? dayName(round.seed) : 'Unlimited'));
-  cv.hidden = G.board === 'flag'; $('flag').hidden = !cv.hidden; if (!$('flag').hidden) flag();
+  cv.hidden = G.board === 'flag'; $('flag').hidden = !cv.hidden; $('flag-error').hidden = true; if (cv.hidden) flag();
   cv.setAttribute('aria-label', G.board === 'shape' ? 'Outline of the hidden country' : 'Globe showing your guesses, which are also listed below. Arrow keys turn it, plus and minus zoom.');
   cv.tabIndex = G.board === 'shape' ? -1 : 0;
   const list = G.max ? guesses : [...guesses].sort((a, b) => (b === answer) - (a === answer) || G.gap(a, answer) - G.gap(b, answer));
@@ -305,12 +307,14 @@ function flag() {
   if (img.getAttribute('src') !== src) {
     box.classList.remove('ready');
     img.onload = () => { box.style.setProperty('--ratio', img.naturalWidth / img.naturalHeight); box.classList.add('ready'); };
-    img.onerror = () => { img.removeAttribute('src'); toast('The flag did not load. Check your connection and reload.'); };
+    img.onerror = () => { img.removeAttribute('src'); if (G?.board === 'flag') { box.hidden = true; $('flag-error').hidden = false; } };
     img.src = src;
   }
   box.querySelectorAll('i').forEach((t, i) => t.classList.toggle('off', order.indexOf(i) < open));
   box.setAttribute('aria-label', round.over ? 'The whole flag' : `Part of the hidden flag, ${open} of 6 pieces shown`);
 }
+
+$('flag-error').querySelector('button').onclick = () => paint(false);
 
 // Spin with a finger or mouse; pinch or wheel to zoom. The page scrolls from anywhere outside the circle.
 const fingers = new Map(); let pinch = 0;

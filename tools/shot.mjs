@@ -13,6 +13,7 @@ const SIZE = {
 export async function open(url, size = 'phone') {
   const browser = await chromium.launch({executablePath: process.env.CHROME || '/usr/bin/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
   const page = await (await browser.newContext(SIZE[size])).newPage();
+  page.setDefaultTimeout(10000);
   page.on('console', m => m.type() === 'error' && console.log('CONSOLE', m.text()));
   page.on('pageerror', e => console.log('PAGEERROR', e.message));
   await page.goto(url, {waitUntil: 'networkidle'});
