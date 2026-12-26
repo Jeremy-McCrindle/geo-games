@@ -4,7 +4,7 @@ import {player} from './helper.mjs';
 
 const aim = (p, where) => p.page.evaluate(w => { const i = geo.round.guesses.length, c = geo.round.answer.places[i]; [geo.view.lon, geo.view.lat] = w === 'city' ? [c.cap[1], c.cap[2]] : w === 'inside' ? c.center : w; }, where);
 const drop = p => p.page.locator('#drop').tap();
-const stats = (p, n) => p.page.evaluate(n => JSON.parse(localStorage.getItem('geo.stats.' + n)), n);
+const stats = (p, n) => p.page.evaluate(n => geo.stats(n), n);
 
 test('distances and points', async () => {
   const p = await player();

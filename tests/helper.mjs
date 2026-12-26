@@ -34,7 +34,7 @@ export async function player({date, help = false} = {}) {
     guess: async name => { await page.fill('#q', name); await page.locator('#form .pill').tap(); await wait(70); },
     state: () => page.evaluate(() => ({n: geo.round.guesses.length, over: geo.round.over, answer: geo.round.answer.name, last: geo.round.guesses.at(-1)?.id, say: document.querySelector('#say').textContent, toast: document.querySelector('#toast').textContent})),
     win: async () => me.guess((await me.state()).answer),
-    stats: () => page.evaluate(() => JSON.parse(localStorage.getItem('geo.stats.countries'))),
+    stats: () => page.evaluate(() => geo.stats('countries')),
     title: async () => { await page.waitForSelector('#panel[open]'); return page.textContent('#panel-title'); },
     link: () => page.evaluate(() => sent.at(-1).split('\n').at(-1).split('#')[1]),
   };
