@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1c1a17">
+<title>Find the hidden country: thermometer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <header id="cap">
+    <form id="form" autocomplete="off">
+      <input id="guess" name="guess" type="text" placeholder="TYPE A COUNTRY" aria-label="Your guess" role="combobox"
+        aria-expanded="false" aria-controls="list" aria-autocomplete="list" autocomplete="off" autocorrect="off"
+        autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+      <button type="button" id="hint" aria-expanded="false" aria-controls="sheet"><b>HINT</b><small></small></button>
+      <div id="tries" role="status" aria-label="0 tries"><b>0</b><small>TRIES</small><i aria-hidden="true"></i></div>
+    </form>
+    <p id="say" role="status" aria-live="polite"></p>
+  </header>
+
+  <section id="ladder" aria-label="Thermometer: the hidden country is at the top, the far side of the world at the bottom">
+    <div class="ground"><svg class="ghost"><path></path></svg></div>
+    <svg id="gap" aria-hidden="true"></svg>
+    <p id="unit"></p>
+    <div class="ground merc" id="merc"><svg class="ghost"><path></path></svg></div>
+    <svg id="marks" aria-hidden="true"></svg>
+    <p id="intro">Type any country. The closer its border is to the hidden one’s, the higher it lands.</p>
+    <ol id="labels"></ol>
+    <span id="heat" aria-hidden="true"></span>
+    <span id="more"></span>
+    <footer id="foot"><a href="../">← All prototypes</a><b>Far side of the world</b><button type="button" class="giveup">Give up</button></footer>
+  </section>
+
+  <div id="list" role="listbox" aria-label="Matching countries" hidden></div>
+
+  <section id="sheet" aria-label="Hints" hidden>
+    <button type="button" class="row" data-h="0"></button>
+    <button type="button" class="row" data-h="1"></button>
+    <div id="shape" hidden><svg role="img" aria-label="Outline of the hidden country"><path></path></svg></div>
+    <button type="button" class="row" data-h="2"></button>
+    <button type="button" class="giveup">Give up</button>
+  </section>
+</main>
+
+<section id="end" aria-label="Result" tabindex="-1" hidden>
+  <p id="verdict"></p>
+  <h1 id="answer"><svg aria-hidden="true"></svg></h1>
+  <div id="portrait"><svg aria-hidden="true"><path></path></svg></div>
+  <div id="after">
+    <p id="facts"></p>
+    <div id="climb" role="img"></div>
+    <div class="acts"><button type="button" id="share">Share</button><button type="button" id="again">Play another</button></div>
+    <a href="../">← All prototypes</a>
+  </div>
+</section>
+<canvas id="burst" aria-hidden="true" hidden></canvas>
+<script src="../shared/d3.min.js"></script>
+<script src="../shared/topojson-client.min.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
