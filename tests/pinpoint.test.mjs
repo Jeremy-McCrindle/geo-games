@@ -25,7 +25,7 @@ test('five perfect pins score 500, survive a reload, and leave the other kind al
   assert.equal((await stats(p, 'pinpoint')).played, 1, 'the last pin settles the day before the score is shown');
   assert.equal(await p.page.textContent('#drop'), 'See your score'); await drop(p);
   assert.equal(await p.title(), '500 of 500 points'); assert.deepEqual([(await stats(p, 'pinpoint')).streak, (await stats(p, 'pinpoint')).dist], [1, {500: 1}]);
-  await p.page.locator('#panel .close').tap(); await p.page.locator('#modes a', {hasText: 'Capitals'}).tap(); await p.page.waitForFunction(() => geo.round && !geo.round.over);
+  await p.page.locator('#panel .close').tap(); await p.go('#pinpoint-capitals');
   assert.match((await p.state()).say, /^1 of 5: .+, /); assert.equal(await stats(p, 'pinpoint-capitals'), null);
   await aim(p, 'city'); await drop(p); assert.match((await p.state()).say, /100 points/);
 });
@@ -36,9 +36,6 @@ test('tapping jumps to a spot and dragging does not drop', async () => {
   assert.equal((await p.state()).n, 0);
   await p.page.evaluate(() => { document.querySelector('#drop').click(); document.querySelector('#drop').click(); });
   assert.match((await p.state()).say, /points/, 'a double tap does not skip the result'); assert.equal((await p.state()).n, 1);
-  const seed = await p.page.evaluate(() => geo.round.seed); await p.page.locator('#modes a').first().tap(); assert.equal(await p.page.evaluate(() => geo.round.seed), seed);
-  await p.page.locator('#modes a').last().tap(); await p.page.waitForFunction(() => location.hash.startsWith('#pinpoint-capitals/')); await p.page.locator('#modes a').first().tap();
-  await p.page.waitForFunction(s => geo.round.seed === s, seed); assert.equal((await p.state()).n, 1, 'the unlimited round is still there');
 });
 test('the two kinds never share a country on a day', async () => {
   const p = await player();

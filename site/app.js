@@ -58,13 +58,13 @@ const country = {
 };
 const GAMES = {
   countries: {
-    ...country, title: 'Countries', line: 'Find the hidden country', tile: '#f6b26b', board: 'globe', max: 0,
+    ...country, title: 'Hot and cold', line: 'Find the hidden country', tile: '#f6b26b', board: 'globe', max: 0,
     first: 'Guess any country to begin.',
     how: ['Guess a country. It lights up on the globe.', 'The darker the colour, the closer it is.', 'Distance is measured between the nearest borders.'],
     sample: ['JPN', ['BRA', 'IND', 'KOR']],
   },
   capitals: {
-    title: 'Capitals', line: 'Find the hidden capital', tile: '#8ab8e6', board: 'globe', max: 0,
+    title: 'Hot and cold', line: 'Find the hidden capital', tile: '#8ab8e6', board: 'globe', max: 0,
     label: c => c.cap[0], note: c => c.name, keys: c => [...c.capKeys, ...c.keys],
     gap: (a, b) => a === b ? 0 : Math.max(1, km(city(a), city(b))), text: far, ask: 'Capital city',
     first: 'Guess any capital to begin.',
@@ -99,7 +99,9 @@ GAMES.pinpoint = pinpoint('pinpoint', {line: 'Place five countries', label: c =>
   how: ['Drag the map until the country is under the pin, then drop it. Tap a spot to jump there, and pinch to zoom.', 'Anywhere inside the country scores 100. Outside, distance to its nearest border costs points.', `Five countries, ${BEST} points in all.`]});
 GAMES['pinpoint-capitals'] = pinpoint('pinpoint-capitals', {line: 'Place five capitals', label: c => c.places ? c.name : `${c.cap[0]}, ${c.name}`, to: toCity,
   how: ['Drag the map until the city is under the pin, then drop it. Tap a spot to jump there, and pinch to zoom.', 'Within 30 km scores 100. Farther out, distance costs points.', `Five capitals, ${BEST} points in all.`]});
-const MODES = {pinpoint: 'Countries', 'pinpoint-capitals': 'Capitals'};
+/** The home page shows one group at a time. */
+const GROUPS = {Countries: ['countries', 'shapes', 'flags', 'routes', 'pinpoint'], Capitals: ['capitals', 'pinpoint-capitals']};
+const groupOf = name => Object.keys(GROUPS).find(g => GROUPS[g].includes(name));
 /** How the pin for place i did. */
 const landed = i => { const r = G.to(round.guesses[i], round.answer.places[i]); return {...r, points: points(r.km)}; };
 /** The number a round is judged by: points in Pinpoint, guesses elsewhere. */
@@ -246,14 +248,13 @@ function pinRow(i, latest) {
 function paint(moved) {
   document.body.dataset.board = G.board; document.body.dataset.rows = G.max ? 'table' : 'list';
   const {guesses, answer} = round, over = !round.shown && round.over, last = guesses.at(-1);   // Pinpoint shows the last pin before the score
-  $('title').replaceChildren(G.title); if (!round.daily) $('title').append(el('small', {}, rivals().length ? 'Challenge' : isDay(round.seed) ? dayName(round.seed) : 'Unlimited'));
+  $('title').replaceChildren(G.title); $('title').append(el('small', {}, groupOf(id) + (rivals().length ? ', challenge' : round.daily ? '' : isDay(round.seed) ? ', ' + dayName(round.seed) : ', unlimited')));
   cv.hidden = G.board === 'flag'; $('flag').hidden = !cv.hidden; $('flag-error').hidden = true; if (cv.hidden) flag();
   cv.setAttribute('aria-label', G.board === 'shape' ? 'Outline of the hidden country' : 'Globe showing your guesses, which are also listed below. Arrow keys turn it, plus and minus zoom.');
   cv.tabIndex = G.board === 'shape' ? -1 : 0;
   document.body.toggleAttribute('data-pin', !!G.pin);
-  $('modes').hidden = !G.pin; $('drop').hidden = !G.pin || !!over;
+  $('drop').hidden = !G.pin || !!over;
   if (G.pin) {
-    $('modes').replaceChildren(...Object.entries(MODES).map(([name, t]) => { const a = el('a', {href: name === id ? location.hash : round.daily ? '#' + name : unlimited(name).href}, t); if (name === id) a.setAttribute('aria-current', 'true'); return a; }));
     $('drop').textContent = !round.shown ? 'Drop the pin' : guesses.length === PLACES ? 'See your score' : 'Next place';
   }
   const list = limit() ? guesses : [...guesses].sort((a, b) => (b === answer) - (a === answer) || G.gap(a, answer) - G.gap(b, answer));
@@ -556,7 +557,7 @@ $('open-help').onclick = help; $('open-stats').onclick = stats; $('open-settings
 dark.addEventListener('change', () => { applyPrefs(); view.dirty = true; });
 
 /* ---------- sharing ---------- */
-const titled = () => G.title + (G.pin ? ' ' + MODES[id].toLowerCase() : '');
+const titled = () => `${G.title}, ${groupOf(id).toLowerCase()}`;
 async function share() {
   const light = ['⬜', '🟨', '🟧', '🟥', '🟫', '⬛'], blue = ['1', '2', '3', '4', '5', '6'].map(n => n + '\ufe0f\u20e3');
   const marks = trail().map(m => G.pin ? (m === 'x' || m > 4 ? '🟩' : m > 2 ? '🟨' : '⬜') : m === 'x' ? '✅' : (prefs.contrast === 'high' ? blue : light)[m]);
@@ -608,15 +609,18 @@ function invite() {
 }
 
 /* ---------- pages ---------- */
+function inGroup(g) { prefs.group = g; store.set('prefs', prefs); }
+$('groups').replaceChildren(...Object.keys(GROUPS).map(g => el('button', {onclick: () => { inGroup(g); home(); }}, g)));
 function home() {
   round = null; id = null; document.body.classList.add('at-home'); delete document.body.dataset.board; document.title = 'Geo Games'; $('title').textContent = 'Geo Games';
   $('today').textContent = new Date().toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric'});
   const today = name => { const s = store.get('day.' + name); return s?.day === dayKey() ? s : null; };
-  const shown = Object.keys(GAMES).filter(n => !(n in MODES)), modes = [prefs.pin ?? 'pinpoint', ...Object.keys(MODES)];
-  $('games').replaceChildren(...[...shown, modes.find(n => !today(n)?.over) ?? modes[0]].map(name => {   // Pinpoint offers the kind you last chose, then the other
+  const group = prefs.group in GROUPS ? prefs.group : 'Countries';
+  for (const b of $('groups').children) b.setAttribute('aria-pressed', b.textContent === group);
+  $('games').replaceChildren(...GROUPS[group].map(name => {
     const g = GAMES[name], now = today(name), tile = el('i', {className: 'tile'}, icon('g-' + name.split('-')[0])); tile.style.setProperty('--tile', g.tile);
     const [label, done] = now?.over ? [g.pin ? `${now.n} points` : now.over === 'won' ? `Solved in ${now.guesses.length}` : 'Finished', true] : [now?.guesses.length ? 'Continue' : 'Play', false];
-    const {going, href} = unlimited(g.pin ? modes.find(n => unlimited(n).going) ?? name : name);
+    const {going, href} = unlimited(name);
     return el('li', {}, el('a', {className: 'day', href: '#' + name}, tile, el('div', {}, el('b', {}, g.title), el('span', {}, g.line)), el('span', {className: 'pill' + (done ? ' done' : '')}, label)),
       el('a', {className: 'more', href, ariaLabel: `${going ? 'Continue unlimited' : 'Unlimited'} ${g.title}`}, going ? 'Continue unlimited' : 'Unlimited'));
   }));
@@ -631,8 +635,8 @@ function go() {
     $('home').hidden = false; $('game').hidden = true; home();
     return open('Not open yet', el('p', {}, `This is the puzzle for ${dayName(seed)}. Open the link again on that day.`));
   }
-  if (name in MODES) { prefs.pin = name; store.set('prefs', prefs); }
-  document.body.classList.remove('at-home'); scrollTo(0, 0); document.title = `${game.title} | Geo Games`;
+  inGroup(groupOf(name));   // so Back leads to the games you were among
+  document.body.classList.remove('at-home'); scrollTo(0, 0); document.title = `${game.title}, ${groupOf(name).toLowerCase()} | Geo Games`;
   begin(name, seed && seed !== dayKey() ? seed : undefined);   // a challenge on today's puzzle is today's puzzle
   if (part === 'c' && !dare) return open('That link is incomplete', el('p', {}, 'Ask your friend to send the challenge again. Until then, here is today’s puzzle.'), el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: () => panel.close()}, 'Play today’s puzzle')));
   if (dare) {

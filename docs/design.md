@@ -46,13 +46,17 @@ Distance is always the gap between the nearest borders, or between cities when t
 
 ## Games
 
+The home page has two groups, Countries and Capitals, and shows one at a time; it reopens on the last one used.
+The user asked for this on 2026-12-26 because the list was getting long. A game that exists in both groups keeps
+its name, and the header says which group it is.
+
 | Game | Find | Limit | Feedback |
 |---|---|---|---|
-| Countries | the hidden country | none | heat on the globe, distance; closest first |
-| Capitals | the hidden capital | none | the same, between cities |
+| Hot and cold (Countries) | the hidden country | none | heat on the globe, distance; closest first |
+| Hot and cold (Capitals) | the hidden capital | none | the same, between cities |
 | Shapes | the country from its outline | 6 | distance, direction, closeness |
 | Routes | the countries that join two others by land | the shortest, and 4 more | on a shortest route, one country longer, or off the route |
-| Pinpoint | five countries, or five capitals, on a map with only coasts | 5 pins | distance and up to 100 points each |
+| Pinpoint (both) | five countries, or five capitals, on a map with only coasts | 5 pins | distance and up to 100 points each |
 | Flags | the country from its flag, a sixth at a time | 6 | the same, and another piece of the flag |
 
 Pinpoint is the one game without typing: the pin stays in the middle and the map moves under it, so a finger
