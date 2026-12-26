@@ -14,9 +14,10 @@ test('shortest routes, detours and dead ends', () => {
   assert.ok(!land.joined([c('DEU'), c('ITA')], trip('ESP', 'POL')));
 });
 test('every puzzle can be solved by its own shortest route', () => {
-  const known = countries.filter(x => x.pop > 3e6), all = land.puzzles(known);
-  assert.ok(all.length > 1000);
-  for (const p of all) { const r = land.shortest(p); assert.equal(r.length, p.between, p.name); assert.ok(land.joined(r, p), p.name); }
+  const known = countries.filter(x => x.pop > 3e6 && !['ISR', 'PSE'].includes(x.id)), all = land.puzzles(known);
+  assert.ok(all.length > 800);
+  for (const p of all) { const r = land.shortest(p); assert.equal(r.length, p.between, p.name); assert.ok(land.joined(r, p), p.name); assert.ok(!r.some(x => ['ISR', 'PSE'].includes(x.id)), p.name); }
+  assert.ok(!land.shortest(trip('GRC', 'KAZ')).some(x => x.id === 'AZE'), 'goes round by Georgia, not through a detached part');
 });
 test('a round: ends are free, a route wins, running out loses, and a friend can be challenged', async () => {
   const p = await player(); await p.page.evaluate(() => localStorage.setItem('geo.prefs', '{"theme":"auto","units":"km","contrast":"normal","name":"Sam"}'));

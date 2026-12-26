@@ -82,12 +82,12 @@ const GAMES = {
 GAMES.routes = {
   ...country, title: 'Routes', line: 'Join two countries by land', tile: '#c6a8e2', board: 'globe', route: true, max: 0,
   limit: a => a.between + 4, first: () => `Join ${round.answer.name} by land.`,
-  how: ['Name the countries you would cross to get from one end to the other, in any order.', 'Every guess says whether it lies on a shortest route.', 'You can go a longer way round, but you have only 4 guesses to spare.', 'Only land borders count, and overseas territories do not.'],
+  how: ['Name the countries you would cross to get from one end to the other, in any order.', 'Every guess says whether it lies on a shortest route.', 'You can go a longer way round, but you have only 4 guesses to spare.', 'Every land border counts, even one with a detached part, such as Poland and Russia’s. Overseas territories do not.'],
 };
 /** What a guess is worth: 'x' for right, or a heat step from 0 to 5. */
 const worth = c => G.route ? {0: 'x', 1: 2}[land.extra(c, round.answer)] ?? 0 : c === round.answer ? 'x' : step(G.gap(c, round.answer));
 const limit = () => G.limit?.(round.answer) ?? G.max;
-const longer = n => n === 0 ? 'On a shortest route' : n === Infinity ? 'No land route' : n > 3 ? 'Well off the route' : `${n} ${n === 1 ? 'country' : 'countries'} longer`;
+const longer = n => n === 0 ? 'On a shortest route' : n === 1 ? '1 country longer' : n === Infinity ? 'No land route' : 'Off the route';
 const percent = d => d === 0 ? 99 : Math.max(0, Math.min(99, Math.floor(100 - d / 200)));
 
 let G = null, id = null, round = null;   // the game's rules, its name, and the round in play
@@ -306,7 +306,7 @@ function globe(color) {
   const missed = !over || G.route && over === 'won' ? [] : (G.route ? land.shortest(answer) : [answer]).filter(c => !guesses.includes(c));
   const shown = [...guesses, ...missed, ...ends];
   const tint = c => { if (ends.includes(c)) return color('--ink'); const m = worth(c); return color(m === 'x' ? '--right' : '--h' + m); };
-  if (id !== 'capitals') for (const c of shown) { ctx.beginPath(); path(c.shape); ctx.fillStyle = tint(c); ctx.fill(); }
+  if (id !== 'capitals') for (const c of shown) { ctx.beginPath(); path(c.shape); ctx.fillStyle = tint(c); ctx.globalAlpha = G.route && missed.includes(c) ? .4 : 1; ctx.fill(); ctx.globalAlpha = 1; }   // a route's missed countries are paler
   ctx.lineJoin = 'round'; ctx.strokeStyle = color('--coast'); ctx.lineWidth = .8; ctx.beginPath(); path(W.borders); path(W.coast); ctx.stroke();
   ctx.restore();
   ctx.beginPath(); ctx.arc(view.w / 2, view.h / 2, r, 0, 7); ctx.strokeStyle = color('--coast'); ctx.lineWidth = 1; ctx.stroke();
@@ -386,8 +386,8 @@ panel.onclick = e => { if (e.target === panel) { const r = panel.getBoundingClie
 function help() {
   const body = [el('p', {}, G.line + (G.max ? '.' : ' in as few guesses as you can.')), el('h3', {}, 'How it works'), el('ul', {className: 'how'}, ...G.how.map(t => el('li', {}, t)))];
   if (G.route) {
-    const ends = {from: W.byId.get('ESP'), to: W.byId.get('POL')};
-    body.push(el('h3', {}, 'Example: Spain to Poland'), ...['FRA', 'ITA', 'GRC'].map(t => { const c = W.byId.get(t), n = land.extra(c, ends), s = el('div', {className: 'sample'}, el('i'), el('b', {}, c.name), el('span', {}, longer(n))); s.style.setProperty('--heat', n ? `var(--h${n === 1 ? 2 : 0})` : 'var(--right)'); return s; }), el('p', {className: 'next'}, 'A new puzzle every day at midnight.'));
+    const ends = {from: W.byId.get('BGR'), to: W.byId.get('CHE')};
+    body.push(el('h3', {}, 'Example: Bulgaria to Switzerland'), ...['HUN', 'ITA', 'ESP'].map(t => { const c = W.byId.get(t), n = land.extra(c, ends), s = el('div', {className: 'sample'}, el('i'), el('b', {}, c.name), el('span', {}, longer(n))); s.style.setProperty('--heat', n ? `var(--h${n === 1 ? 2 : 0})` : 'var(--right)'); return s; }), el('p', {className: 'next'}, 'A new puzzle every day at midnight.'));
     return open('How to play', ...body);
   }
   const [a, tried] = G.sample, answer = W.byId.get(a); body.push(el('h3', {}, `Example: the answer is ${G.label(answer)}`));
