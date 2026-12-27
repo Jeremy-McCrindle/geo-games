@@ -11,8 +11,14 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+    permissions:
+      contents: read
   deploy:
+    needs: test
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

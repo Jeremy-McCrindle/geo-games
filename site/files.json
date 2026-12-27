@@ -1,0 +1,20 @@
+{
+ "./": "8cafe3cb4fec37f346551b7c5ed24ff66150337964b5377c09e9682af8041554",
+ "app.css": "45cf267cd73d65c3efc2e74223afd1e2da4ac1cc251a789ea03c0b0fb270aac4",
+ "app.js": "34d4eb7a4116fc9a30c940d8defaf8701eb492cddb336df7979944a73823ccf0",
+ "challenge.js": "e674489b1eb32bf22332439892b4e8ff3e7a4963f1370db644cb8bf2417475c8",
+ "fonts/libre-franklin-latin-ext-wght-normal.woff2": "57720042cc2e34117ab34487640c3144312317a08d601dad78ca52f473cddfc6",
+ "fonts/libre-franklin-latin-wght-normal.woff2": "73e6e36e718583f9d7f6bff4cb3ff0dfd9a93685908e3fdaffc770e6cd9c57fc",
+ "icon-180.png": "c88de2e81fb26f3ba7528da2fddcb385e7075e35503ba20f3d4353975762fee3",
+ "icon.svg": "fa23e31538360e7df37b79afa33a9ec551393a2936f85aff5e3d7559a999ccab",
+ "kit.js": "7eaa0f17b122a9443d8e7062b7fad91b89af31ce23e71ba0729846b7cd218591",
+ "manifest.webmanifest": "cd661102c616d187f3720e7b01d7fa8f71ce8f585111a03cf941b8efe4e57653",
+ "pinpoint.js": "e9908d1b9b43431270fe6a3a1dde53b4f200794cc24bfa6f510116b8bcdbdc30",
+ "progress.js": "be34e7ae2c23ff08c3776beb88d4de3e6772ca43b26fceaafd0d63a7d715ce6b",
+ "routes.js": "368903852f1523b245593637b2a3254474b1a8cf1a151d4ff62d98cab588b0c4",
+ "sets.js": "4028c10f2afb4cb0b07d90bcf7baad795cc06b42c6a1f6dcf82ebd0161f5323d",
+ "vendor/d3-array.min.js": "80aa70d0cd17dabddf6d056494ea17926a45a69da8b7850220aace331bad671d",
+ "vendor/d3-geo.min.js": "23e574f1e8d4716d622bce45356a379b66a277162b145f5f147e4c8daefb73d2",
+ "vendor/topojson-client.min.js": "25cd02ae486cc5063e0215a4e4cfb15de83700c87ac48bac4d57dc6aaf3ebb89",
+ "world.json": "a24b060c0b74fb7eaa85803969646d39ef892b2da9c25043da46ed708db855f0"
+}

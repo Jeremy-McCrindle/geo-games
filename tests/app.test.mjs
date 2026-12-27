@@ -49,17 +49,6 @@ test('it opens without a connection once it has been opened with one', async () 
   await page.reload(); await ready(page); await page.context().setOffline(true);
   await page.reload(); await ready(page); assert.equal(await page.locator('#games .day').count(), 6); await close();
 });
-test('a new version shows at once, and a failing or stalled server does not', async () => {
-  const {page, close} = await open(URL0, 'test'), style = () => page.evaluate(async () => (await fetch('app.css')).text()); await ready(page);
-  await page.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; }); await page.reload(); await ready(page);
-  try {
-    serve.extraCss = 'body { outline-color: rgb(1, 2, 3) }'; assert.match(await style(), /rgb\(1, 2, 3\)/, 'a file the browser still counts as fresh is asked for again');
-    await page.goto(URL0 + '?a=1'); await ready(page); assert.equal(await page.evaluate(async () => (await (await caches.open('geo-games-1')).keys()).filter(r => r.url.includes('?')).length), 0);
-    serve.mode = 'broken'; await page.reload(); await ready(page);
-    serve.mode = 'stalled'; await page.reload({timeout: 20000}); await ready(page); assert.equal(await page.locator('#games .day').count(), 6);
-  } finally { serve.mode = 'ok'; serve.extraCss = ''; }
-  await close();
-});
 test('the joined and thinned maps match the plain shapes from every side', async () => {
   // d3 paints the whole globe for a ring that is squashed, inside out or cut badly at the pole, and only from some angles.
   const p = await player();

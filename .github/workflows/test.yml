@@ -1,6 +1,7 @@
 name: Test
 on:
   pull_request:
+  workflow_call:   # pages.yml runs these before it deploys
 permissions:
   contents: read
 jobs:
@@ -20,4 +21,24 @@ jobs:
       - run: npm test -- --test-shard=${{ matrix.part }}/3
         env:
           CHROME: /usr/bin/google-chrome
+          JOBS: 2
+  # The engine of Safari, which most play in. Only on pull requests, to spare the free minutes.
+  webkit:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx playwright-core install --with-deps webkit
+      - run: npm test -- --test-shard=${{ matrix.part }}/3
+        env:
+          BROWSER: webkit
           JOBS: 2

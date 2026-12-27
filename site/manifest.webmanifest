@@ -1,7 +1,7 @@
 {
   "name": "Geo Games",
   "short_name": "Geo Games",
-  "id": "./",
+  "id": "/geo-games/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,6 +1,6 @@
 // Daily results, one per game and day, and the link that carries them to another device.
 // `log` is {game: {'2026-12-26': n}}: n is the guesses or the score, or -1 for a puzzle not solved.
-import {isDay} from './challenge.js';
+import {isDay, cleanName} from './challenge.js';
 
 export const FIRST_DAY = '2026-12-26';   // the day the games opened
 const before = day => new Date(Date.parse(day) - 864e5).toISOString().slice(0, 10);
@@ -60,6 +60,6 @@ export async function unpack(code, rules, today) {
       const t = d.today?.[game];
       if (t?.day === today && today in (log[game] ?? {}) && Array.isArray(t.guesses) && t.over === (log[game][today] < 0 ? 'lost' : 'won') && fits(t.guesses, log[game][today])) rounds[game] = {day: today, guesses: t.guesses, over: t.over};
     }
-    return {id: typeof d.id === 'string' && /^[a-z0-9]{1,8}$/.test(d.id) ? d.id : null, name: typeof d.name === 'string' ? d.name.replace(/\s+/g, ' ').trim().slice(0, 16) : '', log, today: rounds};
+    return {id: typeof d.id === 'string' && /^[a-z0-9]{1,8}$/.test(d.id) ? d.id : null, name: typeof d.name === 'string' ? cleanName(d.name) : '', log, today: rounds};
   } catch { return null; }
 }
