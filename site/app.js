@@ -18,6 +18,8 @@ const store = {
 let unsaved = false;
 /** A saved round, unless it is damaged. */
 const saved = k => { const s = store.get(k); return typeof s?.day === 'string' && Array.isArray(s.guesses) ? s : null; };
+/** Every daily result, by game and day, without anything damaged. */
+const dailyLog = () => Object.fromEntries(Object.entries(store.get('log', {})).filter(([, days]) => days && typeof days === 'object' && !Array.isArray(days)));
 /** Saves one setting. The rest are read again, as another tab may have changed them. */
 function prefer(key, value) { Object.assign(prefs, store.get('prefs', {}), {[key]: value}); store.set('prefs', prefs); }
 const prefs = {theme: 'auto', units: 'km', contrast: 'normal', ...store.get('prefs', {})};
@@ -267,7 +269,7 @@ function finish(how) { record(how); present(); }
 function record(how) {
   round.over = how; save();
   if (round.daily) {
-    const log = store.get('log', {}), days = log[id] ??= {};
+    const log = dailyLog(), days = log[id] ??= {};
     if (!(round.seed in days)) { days[round.seed] = how === 'won' ? tally() : -1; store.set('log', log); }   // the first result of a day stands, whichever tab it came from
   }
   if (!store.get('played', {})[roundKey()]) keep('played', {guesses: kept(), over: how});
@@ -665,7 +667,7 @@ function help() {
 }
 let clock;
 /** A game's statistics. Tomorrow counts, after flying west; later days are from a clock set wrong. */
-const statsOf = name => summary(Object.fromEntries(Object.entries(store.get('log', {})[name] ?? {}).filter(([day]) => day <= dayFrom(1))));
+const statsOf = name => summary(Object.fromEntries(Object.entries(dailyLog()[name] ?? {}).filter(([day]) => day <= dayFrom(1))));
 function stats() {
   const s = statsOf(id), live = s.last >= dayFrom(-1) ? s.streak : 0;
   const top = G.max || Math.max(8, ...Object.keys(s.dist).map(Number)), groups = G.bands ? G.bands : G.max ? [1, 2, 3, 4, 5, 6].map(n => [n, n, String(n)]) : [[1, 3, '1–3'], [4, 6, '4–6'], [7, 9, '7–9'], [10, 14, '10–14'], [15, Math.max(15, top), '15+']];
@@ -673,7 +675,7 @@ function stats() {
   const own = round.over === 'won' && round.daily ? tally() : -1;
   const bars = el('div', {className: 'bars'}, ...groups.flatMap(([a, b, label], i) => { const bar = el('i', {className: own >= a && own <= b ? 'now' : ''}, String(counts[i])); bar.style.width = 100 * counts[i] / most + '%'; return [el('span', {}, label), bar]; }));
   const body = [el('p', {}, 'Daily puzzles only.'), el('div', {className: 'nums'}, ...[[s.played, 'Played'], G.scored ? [Math.max(0, ...Object.keys(s.dist).map(Number)), 'Best score'] : [s.played ? Math.round(100 * s.won / s.played) : 0, 'Solved %'], [live, 'Current streak'], [s.best, 'Best streak']].map(([n, t]) => el('div', {}, el('b', {}, num(n)), el('span', {}, t)))), el('h3', {}, G.scored ? 'Scores' : 'Guesses'), bars];
-  const left = el('b'), tick = () => { const n = new Date(), t = Math.max(0, new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 1000 | 0; left.textContent = [t / 3600, t / 60 % 60, t % 60].map(x => String(x | 0).padStart(2, '0')).join(':'); if (stale()) nextDay(); };
+  const late = stale(), left = el('b'), tick = () => { const n = new Date(), t = Math.max(0, new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 1000 | 0; left.textContent = [t / 3600, t / 60 % 60, t % 60].map(x => String(x | 0).padStart(2, '0')).join(':'); if (!late && stale()) nextDay(); };   // yesterday's round, finished today, may show its result
   tick(); clearInterval(clock); clock = setInterval(() => panel.open ? tick() : clearInterval(clock), 1000);
   body.push(el('p', {className: 'next'}, 'Next puzzle in ', left));
   if (navigator.standalone === false) body.push(el('p', {className: 'next'}, 'Safari can clear these after a week without a visit. The Home Screen app keeps them.'));
@@ -702,7 +704,7 @@ function scoreOf(name, day, guesses) {
 /** Fills the log on every opening: once from the totals an older version kept, and always with a finished daily round it
  *  lacks, which an old version still open in another tab can leave behind. */
 function startLog() {
-  const first = !store.get('log'), log = store.get('log', {});
+  const first = !store.get('log'), log = dailyLog();
   for (const name of Object.keys(GAMES)) {
     const old = first && store.get('stats.' + name), slot = saved('day.' + name);
     if (old?.played) {
@@ -726,7 +728,7 @@ async function moveOut() {
   const today = {};
   for (const name of Object.keys(GAMES)) { const s = saved('day.' + name); if (s?.over) today[name] = {n: s.guesses.length, ...s}; }
   // Ready before the tap: Safari allows copying only as a direct answer to one.
-  const url = new URL(location.pathname, location.origin); url.hash = 'move/' + await pack({id: mine, name: prefs.name ?? '', log: store.get('log', {}), today});
+  const url = new URL(location.pathname, location.origin); url.hash = 'move/' + await pack({id: mine, name: prefs.name ?? '', log: dailyLog(), today});
   const copy = async () => { try { await navigator.clipboard.writeText(url.href); toast('Copied'); } catch { toast('Could not copy'); } };
   open('Move your streaks', el('ol', {className: 'how numbered'}, el('li', {}, 'Copy your progress here, or send it to yourself.'), el('li', {}, 'On the other device, open the link. In the Home Screen app, tap Paste a link at the bottom of the first page.')),
     el('p', {}, 'The two histories are joined. Nothing is lost on either side.'),
@@ -737,14 +739,14 @@ const ours = () => Object.entries(localStorage).filter(([k]) => k.startsWith('ge
 async function moveIn(code) {
   const theirs = await unpack(code, rules(), dayKey());
   if (!theirs) return open('That link is incomplete', el('p', {}, 'Copy your progress again on the other device, and make sure the whole link comes across.'));
-  const {added} = combine(store.get('log', {}), theirs.log);
+  const {added} = combine(dailyLog(), theirs.log);
   if (!added) return open('Already up to date', el('p', {}, 'Every daily result in that link is on this device.'));
   const replaced = Object.keys(theirs.today).filter(name => { const s = saved('day.' + name); return s?.day === dayKey() && !s.over && s.guesses.length; }).map(name => `${GAMES[name].title} (${groupOf(name)})`);
   open('Is this your progress?', el('p', {}, `It is from ${theirs.name ? `${theirs.name} on ` : ''}another device, and has ${num(added)} daily ${added === 1 ? 'result' : 'results'} that ${added === 1 ? 'is' : 'are'} not here. Add it only if it is yours. Results already here stay as they are.`),
     replaced.length ? el('p', {}, `Finished there today, so your unfinished round here is replaced: ${replaced.join(', ')}.`) : '',
     el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: () => {
       const before = ours();
-      const here = store.get('log', {}), empty = !Object.keys(here).length;   // read again: another tab may have finished a round since
+      const here = dailyLog(), empty = !Object.keys(here).length;   // read again: another tab may have finished a round since
       store.set('log', combine(here, theirs.log).log);
       for (const [name, t] of Object.entries(theirs.today)) {
         const s = saved('day.' + name); if (s && (s.day > t.day || s.day === t.day && s.over)) continue;
@@ -753,8 +755,9 @@ async function moveIn(code) {
       // A new device becomes the same player. One already in use keeps its own name in challenges, and knows the other as you.
       if (theirs.id && theirs.id !== mine) { if (empty) store.set('player', mine = theirs.id); else store.set('alsoMe', [...new Set([...store.get('alsoMe', []), theirs.id])].slice(-10)); }
       if (!prefs.name && theirs.name) setName(theirs.name);
-      home();
+      home(); const after = JSON.stringify(ours());
       open('Added', el('p', {}, 'Your statistics now include those results.'), el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: () => panel.close()}, 'Done'), el('button', {className: 'pill plain', onclick: () => {
+        if (JSON.stringify(ours()) !== after) return toast('Too late: you have played since');
         for (const [k] of ours()) localStorage.removeItem(k);
         for (const [k, v] of before) localStorage.setItem(k, v);
         location.reload();
@@ -899,4 +902,4 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) retur
 try { startLog(); } catch (e) { reportError(e); }   // damaged data must not stop the games
 go();
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // plays offline; see sw.js
-if (location.hostname === 'localhost') window.geo = {get round() { return round; }, view, W, GAMES, known, poolFor, get mine() { return mine; }, todays, stats: name => store.get('log', {})[name] ? statsOf(name) : null};
+if (location.hostname === 'localhost') window.geo = {get round() { return round; }, view, W, GAMES, known, poolFor, get mine() { return mine; }, todays, stats: name => dailyLog()[name] ? statsOf(name) : null};

@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync, readdirSync} from 'node:fs';
 import {ready, serve, URL0} from './helper.mjs';
 import {open} from '../tools/shot.mjs';
+import {files} from '../tools/list-files.mjs';
 
 const site = new URL('../site/', import.meta.url), read = f => readFileSync(new URL(f, site), 'utf8');
 /** A phone that has the games saved. */
@@ -13,13 +14,13 @@ async function saved() {
   await page.reload(); await ready(page);
   return {page, close, css: () => page.evaluate(async () => (await fetch('app.css')).text()), sets: () => page.evaluate(async () => (await caches.keys()).filter(k => k.startsWith('geo-games-set-')).length)};
 }
-const reset = () => Object.assign(serve, {mode: 'ok', extraCss: '', edit: (p, t) => t, bad: () => null});
+const reset = () => Object.assign(serve, {mode: 'ok', extraCss: '', edit: (p, t) => t, bad: () => null, send: (p, b) => b});
 
 test('a new version shows at once, and a failing or stalled server does not stop the games', async () => {
   const p = await saved();
   try {
     assert.ok(await p.page.evaluate(() => caches.has('other-app-v1')), 'other sites at this address keep their caches');
-    serve.extraCss = 'body { outline-color: rgb(1, 2, 3) }'; await p.page.goto(URL0 + '?a=1'); await ready(p.page); assert.match(await p.css(), /rgb\(1, 2, 3\)/); assert.equal(await p.sets(), 1, 'the old set is gone');
+    serve.extraCss = 'body { outline-color: rgb(1, 2, 3) }'; await p.page.goto(URL0 + '?a=1'); await ready(p.page); assert.match(await p.css(), /rgb\(1, 2, 3\)/); for (const n of [4, 5]) { serve.extraCss = `body { outline-color: rgb(1, 2, ${n}) }`; await p.page.reload(); await ready(p.page); } assert.match(await p.css(), /rgb\(1, 2, 5\)/); assert.equal(await p.sets(), 2, 'older sets are gone');
     serve.mode = 'broken'; await p.page.reload(); await ready(p.page);
     serve.mode = 'stalled'; await p.page.reload({timeout: 20000}); await ready(p.page); assert.equal(await p.page.locator('#games .day').count(), 6);
   } finally { reset(); await p.close(); }
@@ -57,8 +58,20 @@ test('the policy matches the inline script, and nothing breaks it', async () => 
   await page.evaluate(() => { const s = document.createElement('script'); s.textContent = 'window.ran = 1'; document.body.append(s); }); assert.equal(await page.evaluate(() => window.ran), undefined);
   await close(); assert.deepEqual(broken, []);
 });
-test('every file the games start with is saved for offline', () => {
-  const sw = read('sw.js'), html = read('index.html');
-  for (const f of [...readdirSync(site).filter(f => /\.(js|css|json)$/.test(f) && f !== 'sw.js'), ...readdirSync(new URL('vendor/', site)).map(f => 'vendor/' + f), ...readdirSync(new URL('fonts/', site)).filter(f => f.endsWith('woff2')).map(f => 'fonts/' + f)]) assert.ok(sw.includes(`'${f}'`), f);
+test('files from two versions are never saved together, and a slow update is ready the next time', async () => {
+  const p = await saved(), edit = (path, text) => path === '/app.js' ? 'globalThis.isNew = 1;\n' + text : text, isNew = () => p.page.evaluate(() => globalThis.isNew);
+  const waiting = () => p.page.evaluate(async () => { for (const k of await caches.keys()) { const c = await caches.open(k); if (await c.match('saved-ready') && !await c.match('saved-used')) return true; } return false; });
+  try {
+    let old; serve.send = (path, body) => { if (path === '/app.js') old = body; return body; }; await p.page.evaluate(() => fetch('app.js?' + Math.random(), {cache: 'reload'})); old ??= read('app.js');
+    serve.edit = edit; serve.send = (path, body) => path === '/app.js' ? old : body; await p.page.reload(); await ready(p.page); assert.equal(await isNew(), undefined, 'a server part way through a release');
+    let slow = true; serve.send = async (path, body) => { if (path === '/app.js' && slow) await new Promise(f => setTimeout(f, 5000)); return body; };
+    await p.page.reload({timeout: 20000}); await ready(p.page); assert.equal(await isNew(), undefined); for (let i = 0; i < 60 && !await waiting(); i++) await p.page.waitForTimeout(200);
+    serve.mode = 'broken'; await p.page.reload(); await ready(p.page); assert.equal(await isNew(), 1, 'it had arrived, so it is used even with the server down');
+  } finally { reset(); await p.close(); }
+});
+test('files.json is up to date, and lists every file the games start with', () => {
+  assert.equal(read('files.json'), files(), 'run: node tools/list-files.mjs');
+  const html = read('index.html'), listed = Object.keys(JSON.parse(files()));
   for (const f of readdirSync(new URL('vendor/', site))) assert.ok(html.includes(`"vendor/${f}"`), f);
+  for (const [, f] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) assert.ok(listed.includes(f), f);
 });

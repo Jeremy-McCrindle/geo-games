@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Only this site's own files may run or load. The hash is of the inline script below; a test checks it. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-AMOWCu9XwNYneRhOHE4s0/blcTVSlU2hbqsJ2RG4xmA='; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-c+n2iEmjja8H0wGWekL1KtH1sExevypA2XvCg4NC77Y='; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffffff">
@@ -16,14 +16,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preload" href="fonts/libre-franklin-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
-<!-- Asked for at once, or each would wait for the file that names it. -->
+<!-- Asked for at once, or it would wait for the scripts. Not modulepreload: WebKit then mixes modules of two versions. -->
 <link rel="preload" href="world.json" as="fetch" crossorigin>
-<link rel="modulepreload" href="kit.js">
-<link rel="modulepreload" href="challenge.js">
-<link rel="modulepreload" href="routes.js">
-<link rel="modulepreload" href="progress.js">
-<link rel="modulepreload" href="sets.js">
-<link rel="modulepreload" href="pinpoint.js">
 </head>
 <body>
 <svg hidden>
@@ -64,8 +58,8 @@
     b.className = 'link'; b.textContent = 'Try again'; 
     b.onclick = async () => {   // past the browser's own copies, which may be the bad ones
       b.disabled = true;
-      const files = [...document.querySelectorAll('script[src], link[href]')].map(x => fetch(x.src || x.href, {cache: 'reload'}));
-      await Promise.race([Promise.allSettled(files), new Promise(done => setTimeout(done, 8000))]); location.reload();
+      const fresh = f => fetch(f, {cache: 'reload'}), all = fresh('files.json').then(r => r.json()).then(list => Promise.allSettled(Object.keys(list).map(fresh)));
+      await Promise.race([all.catch(() => {}), new Promise(done => setTimeout(done, 8000))]); location.reload();
     };
     p.replaceChildren(text + ' ', b);
   };
