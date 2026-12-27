@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync, readdirSync} from 'node:fs';
-import {ready, serve, URL0} from './helper.mjs';
+import {drop, ready, serve, URL0} from './helper.mjs';
 import {open} from '../tools/shot.mjs';
 import {files} from '../tools/list-files.mjs';
 
@@ -35,7 +35,7 @@ test('an update that arrives in part leaves the old version whole, online and of
       await p.page.reload({timeout: 20000}); await ready(p.page); assert.equal(await p.page.evaluate(() => globalThis.isNew), undefined, String(bad));
     }
     await p.page.context().setOffline(true); await p.page.reload(); await ready(p.page); await p.page.context().setOffline(false);
-    serve.bad = () => null; await p.page.waitForTimeout(300); await p.page.reload(); await ready(p.page); assert.equal(await p.page.evaluate(() => globalThis.isNew), 1);
+    serve.bad = () => null; drop(); await p.page.waitForTimeout(300); await p.page.reload(); await ready(p.page); assert.equal(await p.page.evaluate(() => globalThis.isNew), 1);
   } finally { reset(); await p.close(); }
 });
 test('the update from the first offline version keeps working, and clears what it saved', async () => {
@@ -67,6 +67,17 @@ test('files from two versions are never saved together, and a slow update is rea
     let slow = true; serve.send = async (path, body) => { if (path === '/app.js' && slow) await new Promise(f => setTimeout(f, 5000)); return body; };
     await p.page.reload({timeout: 20000}); await ready(p.page); assert.equal(await isNew(), undefined); for (let i = 0; i < 60 && !await waiting(); i++) await p.page.waitForTimeout(200);
     serve.mode = 'broken'; await p.page.reload(); await ready(p.page); assert.equal(await isNew(), 1, 'it had arrived, so it is used even with the server down');
+  } finally { reset(); await p.close(); }
+});
+test('a full device or a damaged saved copy does not stop the games', async () => {
+  const p = await saved();
+  try {
+    // An update is waiting to be used, and nothing can be written: the mark for it fails.
+    await p.page.evaluate(async () => { const old = (await caches.keys()).find(k => k.includes('-set-')), from = await caches.open(old), to = await caches.open('geo-games-set-' + (+old.split('-').at(-1) + 5)); for (const r of await from.keys()) if (!r.url.includes('saved-used')) await to.put(r, await from.match(r)); });
+    const c = await p.page.context().newCDPSession(p.page).catch(() => null), origin = new URL(URL0).origin;
+    if (c) { await c.send('Storage.overrideQuotaForOrigin', {origin, quotaSize: 1}); await p.page.reload(); await ready(p.page); await p.page.context().setOffline(true); await p.page.reload(); await ready(p.page); await p.page.context().setOffline(false); await c.send('Storage.overrideQuotaForOrigin', {origin}); }
+    await p.page.evaluate(async () => { for (const k of await caches.keys()) if (k.includes('-set-')) await (await caches.open(k)).put('kit.js', new Response('', {headers: {'content-type': 'text/javascript'}})); });
+    await p.page.reload(); await p.page.locator('#loading button').tap(); await ready(p.page); await p.page.waitForTimeout(500); await p.page.context().setOffline(true); await p.page.reload(); await ready(p.page);
   } finally { reset(); await p.close(); }
 });
 test('files.json is up to date, and lists every file the games start with', () => {

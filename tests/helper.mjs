@@ -23,6 +23,8 @@ const server = http.createServer(async (q, r) => {
   const bad = serve.bad(path); if (bad === 'stall') return; if (bad) { r.statusCode = bad; return r.end(); }
   try { const body = await serve.send(path, await content(path)); r.setHeader('content-type', TYPES[path.split('.').pop()] ?? 'text/plain'); const tag = `"${createHash('sha1').update(body).digest('hex')}"`; r.setHeader('etag', tag); if (q.headers['if-none-match'] === tag) { r.statusCode = 304; return r.end(); } r.end(body); } catch { r.statusCode = 404; r.end(); }
 });
+/** Ends what a stalled server left waiting. */
+export const drop = () => server.closeAllConnections();
 await new Promise(f => server.listen(0, f));
 export const URL0 = `http://localhost:${server.address().port}/`;
 export const wait = ms => new Promise(f => setTimeout(f, ms));

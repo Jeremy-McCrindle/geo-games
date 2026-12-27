@@ -14,6 +14,8 @@ takes over four seconds, the page opens from the set it had; a set that arrives 
 - Files are saved as `no-cache`, because a browser may otherwise reuse an old one from memory without asking.
 - Run `node tools/list-files.mjs` after changing anything in `site/`; a test checks this. A file that does not match its
   fingerprint is refused, so a server part way through a release cannot leave a mixture.
+- Any fault in the saved copy, a full device included, falls back to the older set and then to the network. "Try again"
+  on the loading page fetches everything afresh and drops the saved sets.
 - The set before the current one is kept for pages still open.
 - No `modulepreload`: WebKit then ran modules of two versions together, whatever the worker answered.
 - Other sites share the github.io address, so the worker touches only caches whose names start with `geo-games-`.
