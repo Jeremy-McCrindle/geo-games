@@ -23,8 +23,12 @@ test('typing a country never brings up its capital as a near spelling', async ()
 });
 test('a double tap on Guess still shows the answer, and I don’t know is in sight', async () => {
   const p = await player(); await p.go('#quiz/q2'); const box = await p.page.locator('#giveup').boundingBox(); assert.ok(box.y + box.height < 659, `at ${box.y}`);
-  await p.page.fill('#q', 'Lima'); const at = await p.page.locator('#form .pill').boundingBox();
-  await p.page.touchscreen.tap(at.x + 20, at.y + 20); await p.page.waitForTimeout(120); await p.page.touchscreen.tap(at.x + 20, at.y + 20); await p.page.waitForTimeout(50);
+  await p.page.fill('#q', 'Lima'); 
+  // Both taps come from the page's own timers, so a slow machine cannot spread them out.
+  await p.page.evaluate(() => new Promise(done => {
+    const r = document.querySelector('#form .pill').getBoundingClientRect(), tap = () => document.elementFromPoint(r.x + 20, r.y + 20).click();
+    setTimeout(() => { setTimeout(() => { tap(); done(); }, 120); tap(); });
+  }));
   assert.match((await p.state()).say, /^(Right|Wrong)/); assert.equal((await p.state()).n, 1);
 });
 test('clue texts', () => {
