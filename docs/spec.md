@@ -18,7 +18,8 @@ as the name for now, on 2026-12-26. `docs/design.md` holds the look and the func
 
 ## Rules worth stating
 
-- The day changes at the player's midnight. A round begun before midnight counts for its own day.
+- The day changes at the player's midnight. A round begun before midnight counts for its own day. If it is reopened
+  the next day, the player is asked whether to finish it.
 - Everyone gets the same daily puzzle on every device, with no server: it is worked out from the date.
 - Each device keeps the result of every daily puzzle, and works out statistics from those. A day played on two devices
   counts once, with the result of the device that adds the other's. A round finished

@@ -1,10 +1,11 @@
-// Country data and geometry. Load vendor/d3.min.js and vendor/topojson-client.min.js first.
+// Country data and geometry. Load vendor/d3-array.min.js, vendor/d3-geo.min.js and vendor/topojson-client.min.js first.
 const EARTH = 6371;
 export const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ')
   .replace(/\bst\b\.?/g, 'saint').replace(/['’.]/g, '').replace(/[^a-z]+/g, ' ').replace(/^the /, '').trim();
 
 export async function load() {
-  const w = await (await fetch(new URL('./world.json', import.meta.url))).json();
+  const made = {}, once = (k, make) => made[k] ??= make();
+  const w = await (await fetch(new URL('./world.json', import.meta.url).href)).json();
   // Every shape on the map, including territories and disputed land that are not playable (un === false).
   const shapes = topojson.feature(w.topo, w.topo.objects.c).features;
   const byId = new Map(w.countries.map((c, i) => [c.id, Object.assign(c, {i})]));
@@ -22,7 +23,8 @@ export async function load() {
   }
   return {
     countries: w.countries, shapes, byId, topo: w.topo,
-    map: layers(w.topo), moving: layers(thin(w.topo, .4)), movingClose: layers(thin(w.topo, .12)),
+    // Slow to make, and the home page needs none of them, so each is made when first asked for.
+    get map() { return once('map', () => layers(w.topo)); }, get moving() { return once('moving', () => layers(thin(w.topo, .4))); }, get movingClose() { return once('close', () => layers(thin(w.topo, .12))); },
     /** Kilometres between the nearest borders; 0 when they touch or are the same country. */
     borderKm(a, b) {
       if (a === b) return 0;

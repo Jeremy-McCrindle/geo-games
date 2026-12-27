@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Only this site's own files may run or load. The hash is of the inline script below; a test checks it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-AMOWCu9XwNYneRhOHE4s0/blcTVSlU2hbqsJ2RG4xmA='; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#ffffff">
@@ -14,6 +16,14 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preload" href="fonts/libre-franklin-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
+<!-- Asked for at once, or each would wait for the file that names it. -->
+<link rel="preload" href="world.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="kit.js">
+<link rel="modulepreload" href="challenge.js">
+<link rel="modulepreload" href="routes.js">
+<link rel="modulepreload" href="progress.js">
+<link rel="modulepreload" href="sets.js">
+<link rel="modulepreload" href="pinpoint.js">
 </head>
 <body>
 <svg hidden>
@@ -47,8 +57,22 @@
 
 <p id="loading" role="status">Loading…</p>
 <script>
-// A file that fails to arrive must not leave "Loading…" for ever.
-addEventListener('error', e => { const p = document.getElementById('loading'); if (p && e.target.tagName === 'SCRIPT') p.innerHTML = 'The games did not load. <button class="link" onclick="location.reload()">Try again</button>'; }, true);
+// A file that fails, stalls or does not fit the others must not leave "Loading…" for ever.
+{
+  const failed = text => {
+    const p = document.getElementById('loading'), b = document.createElement('button'); if (!p || p.children.length) return;
+    b.className = 'link'; b.textContent = 'Try again'; 
+    b.onclick = async () => {   // past the browser's own copies, which may be the bad ones
+      b.disabled = true;
+      const files = [...document.querySelectorAll('script[src], link[href]')].map(x => fetch(x.src || x.href, {cache: 'reload'}));
+      await Promise.race([Promise.allSettled(files), new Promise(done => setTimeout(done, 8000))]); location.reload();
+    };
+    p.replaceChildren(text + ' ', b);
+  };
+  addEventListener('error', e => { if (!e.target.tagName || e.target.tagName === 'SCRIPT') failed('The games did not load.'); }, true);
+  addEventListener('unhandledrejection', () => failed('The games did not load.'));
+  setTimeout(failed, 20000, 'This is taking a while.');
+}
 </script>
 
 <main id="home" hidden>
@@ -89,7 +113,8 @@ addEventListener('error', e => { const p = document.getElementById('loading'); i
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="vendor/d3.min.js"></script>
+<script src="vendor/d3-array.min.js"></script>
+<script src="vendor/d3-geo.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
 <script type="module" src="app.js"></script>
 </body>

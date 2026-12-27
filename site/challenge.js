@@ -1,7 +1,7 @@
 // A challenge link carries the puzzle and everyone's results after the #, so no server ever sees it.
 // Anyone can write such a link, so decode() accepts only what a real one could hold.
 export const MAX_PLAYERS = 12;
-const cleanName = s => String(s ?? '').replace(/[\p{C}\p{Z}]+/gu, ' ').trim().slice(0, 16).trim();
+export const cleanName = s => String(s ?? '').replace(/[\p{C}\p{Z}]+/gu, ' ').trim().slice(0, 16).trim();
 
 /** players: [{id, name, n: guesses made, or points in Pinpoint, won, trail: one of 0-5 per wrong guess, x for the right one}] */
 export function encode({seed, players}) {
