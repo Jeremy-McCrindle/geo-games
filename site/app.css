@@ -205,6 +205,7 @@ dialog .close { position: absolute; top: 14px; right: 10px; width: 44px; height:
 .stack { display: grid; gap: 12px; margin-bottom: 16px; } .stack .name-box { width: 100%; }
 dialog .rows { margin-top: 0; }
 #panel-body > .acts { margin-top: 18px; }
+#panel-body > .stay { position: sticky; z-index: 1; bottom: -24px; margin: 12px 0 -24px; padding: 10px 0 14px; background: var(--bg); border-top: 1px solid var(--line); }   /* in sight however long the rules are */
 .acts .link, .acts p { flex-basis: 100%; }
 .acts .wide { flex-basis: 100%; display: grid; place-items: center; text-decoration: none; }
 #done .acts p { margin: 0 0 4px; }

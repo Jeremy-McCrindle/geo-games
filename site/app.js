@@ -99,13 +99,13 @@ const country = {
 const GAMES = {
   countries: {
     ...country, title: 'Hot and cold', line: 'Find the hidden country', tile: '#f6b26b', board: 'globe', max: 0,
-    first: 'Guess any country to begin.',
+    first: 'Guess any country to begin.', again: 'Find the hidden country.',
     how: ['Guess a country. It lights up on the globe.', 'The darker the colour, the closer it is.', 'Distance is measured between the nearest borders.'],
     sample: ['JPN', ['BRA', 'IND', 'KOR']],
   },
   flags: {
     ...country, title: 'Flags', line: 'Guess it from the flag', tile: '#f3d36b', board: 'flag', max: 6,
-    first: 'Whose flag is this?',
+    first: 'Whose flag is this?', again: 'Whose flag is this?',
     how: ['You have 6 guesses. Each miss uncovers another piece of the flag.', 'Each guess shows how far away the country is, and which way to go on a map.', 'The last number is how close you are: 100% is correct.'],
     sample: ['ITA', ['ESP']],
   },
@@ -114,7 +114,7 @@ GAMES.routes = {
   ...country, title: 'Routes', line: 'Join two countries by land', tile: '#c6a8e2', board: 'globe', route: true, max: 0,
   limit: a => a.between + 4, first: () => {
     const {name, between} = round.answer, n = round.guesses.length, left = limit() - n;
-    return !n ? `Join ${name} by land. The shortest way crosses ${between} countries.` : `${name}, ${between} countries between. ${n < between ? '' : 'Not joined up yet. '}${left} ${left === 1 ? 'guess' : 'guesses'} left.`;
+    return !n ? `Join ${name} by land. The shortest way crosses ${between} countries.` : `${name}, ${between} countries between. ${n < between ? '' : 'Not joined yet. '}${left} ${left === 1 ? 'guess' : 'guesses'} left.`;
   },
   how: ['Name the countries you would cross to get from one end to the other, in any order.', 'Every guess says whether it lies on a shortest route. There can be several, so make sure your countries join up.', 'You can go a longer way round, but you have only 4 guesses to spare.', 'Every land border counts, even one with a detached part, such as Poland and Russia’s. Overseas territories do not, nor does Spain’s with Morocco.'],
 };
@@ -230,7 +230,7 @@ function begin(name, seed) {
   const last = round.guesses.at(-1);
   if (G.slide) slideTo(START_SIZE);
   if (G.route) cam.both(round.answer.from.center, round.answer.to.center, true); else if (G.borders) cam.set(round.answer, true, around(round.answer)); else if (G.quiz || G.slide) aim(true); else if (G.scored) cam.set(null, true); else cam.set(round.over ? round.answer : last || null, true, round.over ? close(round.answer) : 1);
-  say(round.over ? '' : G.route || G.scored || G.borders ? G.first : last ? '' : rivals().length ? goal() : G.first);
+  say(round.over ? '' : G.route || G.scored || G.borders ? G.first : last ? G.again : rivals().length ? goal() : G.first);
   paint(false);
 }
 /** How the round has ended, judged by its guesses alone. */
@@ -343,8 +343,11 @@ let said = '';
 function say(t) { said = t; $('say').textContent = typeof t === 'function' ? t() : t; }   // a function is asked again when the units change
 let toastTimer;
 function toast(t) {
-  const under = !panel.open && !$('game').hidden && !$('form').hidden ? $(hits.length ? 'hits' : 'form').getBoundingClientRect().bottom : 0;   // below the box and its suggestions, covering neither
-  $('toast').style.top = under > 0 && under < innerHeight - 60 ? `${under + 8}px` : ''; (panel.open ? panel : document.body).append($('toast')); $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 1800);
+  const typing = !panel.open && !$('game').hidden && !$('form').hidden, list = !$('hits').hidden, seen = window.visualViewport, end = seen ? seen.offsetTop + seen.height : innerHeight;
+  const under = typing ? $(list ? 'hits' : 'form').getBoundingClientRect().bottom + 8 : 0, fits = under > 8 && under < end - 52;   // below the box and its suggestions, covering neither
+  $('toast').style.top = fits ? `${under}px` : ''; (panel.open ? panel : document.body).append($('toast')); $('toast').textContent = t; clearTimeout(toastTimer);
+  $('toast').classList.toggle('on', fits || !typing || !list);   // with no room left the open suggestions already say it
+  toastTimer = setTimeout(() => $('toast').classList.remove('on'), 1800);
 }
 
 function row(c, latest) {
@@ -630,7 +633,7 @@ function find(text) {
   const found = search(W.countries, text, G.keys, 5), k = norm(text);
   return id === 'quiz' && W.countries.some(c => c.keys.includes(k)) ? found.filter(h => h.score < 3) : found;
 }
-$('q').oninput = () => { hits = find($('q').value); showHits(); };
+$('q').oninput = () => { $('toast').classList.remove('on'); hits = find($('q').value); showHits(); };
 $('q').onkeydown = e => {
   if (e.key === 'Escape') { hits = []; showHits(); }
   if (!hits.length || !/^Arrow(Up|Down)$/.test(e.key)) return;
@@ -878,7 +881,7 @@ panel.addEventListener('close', () => { if (round?.over) $('done').querySelector
 panel.onclick = e => { if (e.target === panel) { const r = panel.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) panel.close(); } };
 
 function help(first) {
-  const open = (title, ...body) => show(title, ...body, el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: () => panel.close()}, first === true ? 'Play' : 'Done')));
+  const open = (title, ...body) => show(title, ...body, el('div', {className: 'acts stay'}, el('button', {className: 'pill', onclick: () => panel.close()}, first === true ? 'Play' : 'Done')));
   const body = [el('p', {}, G.line + (G.max ? '.' : ' in as few guesses as you can.')), el('h3', {}, 'How it works'), el('ul', {className: 'how'}, ...G.how.map(t => el('li', {}, t)))];
   if (G.route) {
     const ends = {from: W.byId.get('BGR'), to: W.byId.get('CHE')};
@@ -1004,11 +1007,11 @@ async function moveIn(code) {
 }
 /** For the Home Screen app: iOS opens links in Safari, so a challenge or your progress can be pasted in here. */
 $('paste').onclick = () => {
-  const box = el('input', {className: 'name-box', type: 'text', required: true, placeholder: 'Paste the link here', autocomplete: 'off'});
+  const box = el('input', {className: 'name-box', type: 'text', required: true, placeholder: 'Paste the link here', autocomplete: 'off'}), wrong = el('p', {className: 'soft'}); wrong.setAttribute('role', 'alert');
   open('Paste a link', el('form', {onsubmit: e => {
     e.preventDefault(); const hash = box.value.match(/#((?:[a-z-]+\/c|move)\/[\w-]+)/)?.[1];
-    if (!hash) return toast('That is not a link from Geo Games'); panel.close(); if (location.hash === '#' + hash) go(); else location.hash = hash;
-  }}, el('label', {className: 'stack'}, 'A challenge from a friend, or your progress from another device.', box), el('div', {className: 'acts'}, el('button', {className: 'pill'}, 'Open'))));
+    if (!hash) return wrong.textContent = 'That is not a link from Geo Games.'; panel.close(); if (location.hash === '#' + hash) go(); else location.hash = hash;
+  }}, el('label', {className: 'stack'}, 'A challenge from a friend, or your progress from another device.', box), wrong, el('div', {className: 'acts'}, el('button', {className: 'pill'}, 'Open'))));
 };
 $('atlas').onclick = showAtlas; $('open-help').onclick = help; $('open-stats').onclick = stats; $('open-settings').onclick = settings;
 dark.addEventListener('change', () => { applyPrefs(); view.dirty = true; redrawWorld(); });
@@ -1135,7 +1138,7 @@ function route() {
     if (round.board.length) { if (!G.route && !G.scored && !G.borders) say(goal()); if (!round.guesses.length) return invite(); }
   }
   const seen = 'seen.' + name;
-  if (!store.get(seen)) { store.set(seen, true); help(true); }
+  if (!store.get(seen)) { store.set(seen, true); help(!round.over); }
 }
 addEventListener('hashchange', go);
 for (const [i, m] of ['map', 'moving', 'movingClose'].entries()) setTimeout(() => W[m], 600 + i * 300);   // ready before the first game or drag needs them

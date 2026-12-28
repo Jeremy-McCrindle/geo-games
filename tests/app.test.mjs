@@ -31,7 +31,7 @@ test('an unfinished challenge survives opening another', async () => {
   await p.go(''); assert.equal(await p.page.locator('#games .more').first().getAttribute('href'), '#countries/mine', 'Continue unlimited still means your own round');
 });
 test('a challenge link can be pasted in from the home page', async () => {
-  const p = await player(); await p.page.locator('#paste').tap(); await p.page.fill('#panel input', 'hello'); await p.page.locator('#panel .pill').tap(); assert.match(await p.page.textContent('#toast'), /not a link/);
+  const p = await player(); await p.page.locator('#paste').tap(); await p.page.fill('#panel input', 'hello'); await p.page.locator('#panel .pill').tap(); assert.match(await p.page.textContent('#panel-body'), /not a link/);
   await p.page.fill('#panel input', 'Can you beat me?\nhttps://example.test/geo-games/#' + link('flags', 'ccc')); await p.page.locator('#panel .pill').tap();
   await p.page.waitForFunction(() => geo.round); assert.equal(await p.title(), 'Sam challenged you');
 });
