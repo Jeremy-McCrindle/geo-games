@@ -5,8 +5,8 @@ Accepted 2026-12-26, after an audit of security, reliability and speed.
 - **A content security policy** in `index.html` lets only this site's own files run and load. The one inline script is
   allowed by its hash; after changing it, put in the hash that the failing test prints. Inline styles and `onclick`
   attributes do not work.
-- **Every deploy runs the tests first.** `pages.yml` calls `test.yml`. GitHub does not offer branch protection for this
-  private repo, so a push straight to `main` would otherwise go live untested.
+- **Every deploy runs the tests first.** `pages.yml` calls `test.yml`. `main` has no branch protection,
+  so a push straight to it would otherwise go live untested.
 - **Anything saved or linked can be damaged or forged.** Read saved rounds with `saved()`, look names up with
   `Object.hasOwn`, and let `route()` fail back to the home page.
 - **Settings are read again before one is saved**, since another tab may have changed them.

@@ -30,7 +30,7 @@ choices made along the way go in `docs/adr/`.
 ## Constraints
 
 - A hosted front end on something like GitHub Pages. The user does not think a back end is needed.
-- The GitHub repo is private. The published Pages site is public.
+- The GitHub repo is public, under the MIT licence (changed 2026-12-27; it began private). So is the Pages site.
 - Architecture is delegated to the agents.
 
 ## How the user wants to work

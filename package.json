@@ -1,6 +1,7 @@
 {
   "name": "geo-games",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {"test": "node --check site/app.js && node --test --test-force-exit --test-concurrency=${JOBS:-4}", "serve": "python3 -m http.server 8790 -d site"},
   "devDependencies": {"playwright-core": "1.66.1"}
