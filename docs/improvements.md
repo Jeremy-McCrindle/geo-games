@@ -20,7 +20,7 @@ The main finding: the games work, but they often hide what you just learned. Tha
 ## Part 1: One ending, and your own map
 
 The lesson and the reward are the same thing. Every country you get right is added to **your map**, a globe of your own that fills in over months. A round ends by
-showing the answer on the globe, and then what it added: "New on your map: Kyrgyzstan. 34 of 195."
+showing the answer on the globe, and then what it added: "New on your map: Kyrgyzstan. 34 of 193."
 
 ### The ending, the same in all eight games
 
@@ -42,6 +42,8 @@ Nothing opens by itself over it. Tapping a row turns the globe to that place, be
 
 Coming back to something after a gap is how it is remembered, and it means the map can't be rushed. A step is never taken away.
 
+The map counts to 193: the 195 countries without Israel and Palestine, which the games never ask about (`docs/data.md`). A check confirmed that all 193 can come up.
+
 "Right" means: the answer of a solved Hot and cold or Flags; each neighbour found; each country on a completed route; a right answer in Capitals or Landmarks;
 50 points or more in Population or Pinpoint.
 
@@ -49,10 +51,11 @@ Coming back to something after a gap is how it is remembered, and it means the m
 
 Few, and all about geography:
 
-- **Found:** 10, 50, 100 and all 195 countries.
+- **Found:** 10, 50, 100 and all 193 countries.
 - **A whole continent found**, one for each of the six.
-- **By heart:** the first, then 25, 100 and all 195.
-- **A perfect round**, once for each game.
+- **By heart:** the first, then 25, 100 and all 193.
+- **An excellent daily round**, once for each game: Hot and cold in 3 guesses, Flags in 1, Routes with none to spare, Neighbours with no misses, 7 of 7 in
+  Capitals and in Landmarks, and 450 points in Pinpoint and in Population. Daily only, because unlimited rounds can be made easier.
 
 They appear as a line in the ending when they happen, at most one a round, and are kept on the map's page. There are no pop-ups, confetti, points, levels, sounds or
 reminders, and nothing for merely opening the site. Milestones not yet reached are listed plainly, with how far along you are.
@@ -70,8 +73,8 @@ Simulated over a year, using the real daily puzzles and a guess at how often eac
 | 25 by heart | 179 | 63 | 42 | 38 |
 | 100 by heart | over a year | 112 | 51 | 41 |
 
-So everyone meets something in the first two weeks, and playing a lot can't skip the wait. The last 66 countries are small ones that only appear when small countries are
-switched on, which leaves keen players something to look for. The figures are estimates; the gaps are two numbers in one place, easy to change.
+So everyone meets something in the first two weeks, and playing a lot can't skip the wait. The usual questions draw on about 129 countries. Most of the rest only come up when small
+countries are switched on, which leaves keen players something to look for. The figures are estimates; the gaps are two numbers in one place, easy to change.
 
 **Data:** kept on the device and carried by the progress link, keeping the further step of the two devices. Past daily wins in Hot and cold and Flags are added at the
 start, because their answers can be worked out from the date.
