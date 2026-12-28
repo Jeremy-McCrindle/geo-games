@@ -47,7 +47,8 @@ Distance is always the gap between the nearest borders, or between cities when t
 ## Games
 
 Each game teaches one thing that no other game here does, and a round ends with the answer on a map and something worth
-remembering about it. The user asked for this on 2026-12-27. The home page has two groups, Map and Facts, and shows one at a time; it reopens on the last one used.
+remembering about it. The user asked for this on 2026-12-27. Nothing opens over it: the globe names the answer, then come the result, the fact, one row for what was
+added to your map, and one main button for what is next. A milestone is a bold line in that row, never a pop-up. The home page has two groups, Map and Facts, and shows one at a time; it reopens on the last one used.
 
 | Game | Find | Limit | Feedback |
 |---|---|---|---|

@@ -25,8 +25,7 @@ test('two friends play the same puzzle and swap scores', async () => {
   const [sam, kim] = await Promise.all([player(), player({help: true})]);
   await sam.go('#countries'); await sam.guess('Peru'); await sam.guess('Fiji'); await sam.win();
   const answer = (await sam.state()).answer;
-  await sam.title();
-  await sam.page.locator('#panel .acts button', {hasText: 'Challenge a friend'}).tap();
+  await sam.page.locator('#done .acts button', {hasText: 'Challenge a friend'}).tap();
   await sam.page.fill('.name-box', 'Sam'); await sam.page.locator('#panel .pill').tap();
   const dare = await sam.link();
   assert.ok(!atob(dare.split('/').pop().replace(/-/g, '+').replace(/_/g, '/')).includes(answer), 'the answer is not in the link');
@@ -51,7 +50,7 @@ test('two friends play the same puzzle and swap scores', async () => {
 test("an old day's challenge is that day's puzzle and leaves the streak alone", async () => {
   const [sam, kim] = await Promise.all([player({date: '2027-02-01T12:00'}), player({date: '2027-02-03T12:00'})]);
   await sam.page.evaluate(() => localStorage.setItem('geo.prefs', '{"theme":"auto","units":"km","contrast":"normal","name":"Sam"}'));
-  await sam.go('#countries'); await sam.win(); await sam.title(); await sam.page.locator('#panel .acts button', {hasText: 'Challenge'}).tap();
+  await sam.go('#countries'); await sam.win(); await sam.page.locator('#done .acts button', {hasText: 'Challenge'}).tap();
   await kim.go('#' + await sam.link()); await kim.title(); await kim.page.locator('#panel .pill').tap();
   assert.equal((await kim.state()).answer, (await sam.state()).answer);
   await kim.win(); assert.equal(await kim.title(), 'It is a tie'); assert.equal(await kim.stats(), null);

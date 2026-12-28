@@ -37,7 +37,7 @@ export function combine(mine, theirs) {
 }
 
 const through = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
-/** data: {id, name, log, today: {game: {day, guesses, over, n}}} */
+/** data: {id, name, log, today: {game: {day, guesses, over, n}}, atlas}. The atlas comes back as it was sent, for atlas.js to check. */
 export async function pack(data) {
   const bytes = await through(new TextEncoder().encode(JSON.stringify([1, data])), new CompressionStream('deflate-raw'));
   let text = ''; for (const b of bytes) text += String.fromCharCode(b);
@@ -60,6 +60,6 @@ export async function unpack(code, rules, today) {
       const t = d.today?.[game];
       if (t?.day === today && today in (log[game] ?? {}) && Array.isArray(t.guesses) && t.over === (log[game][today] < 0 ? 'lost' : 'won') && fits(t.guesses, log[game][today])) rounds[game] = {day: today, guesses: t.guesses, over: t.over};
     }
-    return {id: typeof d.id === 'string' && /^[a-z0-9]{1,8}$/.test(d.id) ? d.id : null, name: typeof d.name === 'string' ? cleanName(d.name) : '', log, today: rounds};
+    return {id: typeof d.id === 'string' && /^[a-z0-9]{1,8}$/.test(d.id) ? d.id : null, name: typeof d.name === 'string' ? cleanName(d.name) : '', log, today: rounds, atlas: d.atlas};
   } catch { return null; }
 }

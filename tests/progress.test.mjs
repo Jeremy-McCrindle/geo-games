@@ -19,7 +19,7 @@ test('two years of every game fit in a link, and damaged or forged ones are refu
   assert.deepEqual(back.log, log); assert.equal(back.name, 'Zoë'); assert.ok(code.length < 60000, `${code.length} characters`);
   for (const bad of ['', '%%%', 'abc', code.slice(0, -40)]) assert.equal(await unpack(bad, rules, '2030-01-01'), null);
   const odd = await unpack(await pack({id: 12345, name: 5, log: {flags: {'2027-99-99': 1, '2026-12-25': 1, '2031-01-01': 1, '2027-01-01': 1e9, '2027-01-02': '3', '2027-01-03': 3, '2030-01-01': 2}, quiz: {'2030-01-01': 2}, other: {'2027-01-01': 1}}, today: {flags: {day: '2030-01-01', guesses: [1], over: 'won'}, quiz: {day: '2030-01-01', guesses: [1, 2], over: 'won'}, routes: {day: '2030-01-01', guesses: [1], over: 'won'}}}), rules, '2030-01-01');
-  assert.deepEqual(odd, {id: null, name: '', log: {flags: {'2027-01-03': 3, '2030-01-01': 2}, quiz: {'2030-01-01': 2}}, today: {flags: {day: '2030-01-01', guesses: [1], over: 'won'}}});
+  assert.deepEqual(odd, {id: null, name: '', log: {flags: {'2027-01-03': 3, '2030-01-01': 2}, quiz: {'2030-01-01': 2}}, today: {flags: {day: '2030-01-01', guesses: [1], over: 'won'}}, atlas: undefined});
 });
 test('streaks move to a new device, and playing on both joins up', async () => {
   const phone = await player({date: '2027-01-01T12:00'}); await phone.page.evaluate(() => { localStorage.setItem('geo.prefs', '{"theme":"auto","units":"km","contrast":"normal","name":"Sam"}'); });

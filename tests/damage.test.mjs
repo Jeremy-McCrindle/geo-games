@@ -18,7 +18,7 @@ test('odd links and damaged saved data never leave an empty page', async () => {
 test('a round begun yesterday can still be finished, and then today’s is open', async () => {
   const p = await player({date: '2027-01-04T12:00'}); await p.go('#countries'); await p.win(); await p.at('2027-01-05T23:55'); await p.go('#countries'); await p.guess('Fiji');
   await p.at('2027-01-06T00:05'); await p.go('#countries'); assert.equal(await p.title(), 'Finish yesterday’s puzzle?'); await pill(p, 'Finish it').tap(); await p.page.waitForFunction(() => geo.round.seed === '2027-01-05');
-  assert.equal((await p.state()).n, 1); await p.win(); await p.title(); await p.page.waitForTimeout(1200); assert.ok(await p.page.isVisible('#panel .acts'), 'the result can be read and shared'); assert.equal((await p.stats()).streak, 2); await p.go('#countries'); assert.equal((await p.state()).n, 0); assert.equal(await p.page.evaluate(() => geo.round.seed), '2027-01-06');
+  assert.equal((await p.state()).n, 1); await p.win(); await p.page.waitForTimeout(1200); assert.ok(await p.page.isVisible('#done .acts'), 'the result can be read and shared'); assert.equal((await p.stats()).streak, 2); await p.go('#countries'); assert.equal((await p.state()).n, 0); assert.equal(await p.page.evaluate(() => geo.round.seed), '2027-01-06');
 });
 test('a day played with the clock ahead does not hold back the days after it', async () => {
   const p = await player({date: '2027-02-01T12:00'}); await p.go('#countries'); await p.win(); await p.at('2027-06-01T12:00'); await p.go('#countries'); await p.win();
