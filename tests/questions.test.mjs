@@ -75,7 +75,7 @@ test('Neighbours: finding them all wins, special borders cost nothing, and the f
   await p.go('#neighbours'); await p.guess('Fiji'); for (const x of await nb()) await p.guess(x);
   assert.equal(await p.result(), 'Found them all, 1 miss'); assert.deepEqual(await p.page.evaluate(() => geo.stats('neighbours').dist), {1: 1}); await p.go(''); assert.match(await p.page.textContent('#games'), /1 miss/);
   await p.go('#neighbours/' + await seed('FRA')); await p.guess('Brazil'); await p.guess('France'); assert.equal((await p.state()).n, 0);
-  await p.guess('Spain'); await p.guess('Spain'); assert.match((await p.state()).say, /^1 of 8 found, 4 misses left/); for (const x of ['Fiji', 'Peru', 'Cuba']) await p.guess(x); assert.equal((await p.state()).over, null); await p.guess('Chad'); assert.equal((await p.state()).over, 'lost');
+  await p.guess('Spain'); await p.guess('Spain'); assert.match((await p.state()).say, /^France: 1 of 8 found, 4 misses left/); for (const x of ['Fiji', 'Peru', 'Cuba']) await p.guess(x); assert.equal((await p.state()).over, null); await p.guess('Chad'); assert.equal((await p.state()).over, 'lost');
   assert.match(await p.page.textContent('#done'), /Not solved.*Missing: Andorra, Belgium/); await p.go('#neighbours/' + await seed('FRA')); assert.equal((await p.state()).n, 5, 'kept on reload');
 });
 test('Neighbours: every one can be won, and a lost round can still be sent as a challenge', async () => {

@@ -24,7 +24,7 @@ test('two years of every game fit in a link, and damaged or forged ones are refu
 test('streaks move to a new device, and playing on both joins up', async () => {
   const phone = await player({date: '2027-01-01T12:00'}); await phone.page.evaluate(() => { localStorage.setItem('geo.prefs', '{"theme":"auto","units":"km","contrast":"normal","name":"Sam"}'); });
   await phone.go('#countries'); await phone.win(); await phone.at('2027-01-02T12:00'); await phone.go('#countries'); await phone.guess('Fiji'); await phone.win(); assert.equal((await phone.stats()).streak, 2);
-  const take = async p => { await p.page.locator('#open-settings').tap(); await p.page.getByRole('button', {name: 'Move your streaks to another device'}).tap(); await p.page.locator('#panel button', {hasText: 'Send'}).waitFor();
+  const take = async p => { await p.page.locator('#open-settings').tap(); await p.page.getByRole('button', {name: 'Copy your progress to another device'}).tap(); await p.page.locator('#panel button', {hasText: 'Send'}).waitFor();
     await p.page.evaluate(() => { navigator.share = d => { window.moved = d.url; return Promise.resolve(); }; }); await p.page.locator('#panel button', {hasText: 'Send'}).tap(); return p.page.evaluate(() => moved.split('#')[1]); };
   await phone.go(''); const link = await take(phone);
   const app = await player({date: '2027-01-02T20:00'}); await app.page.locator('#paste').tap(); await app.page.fill('#panel input', 'x https://a.test/#' + link); await app.page.locator('#panel .pill').tap();
