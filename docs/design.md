@@ -30,11 +30,12 @@ background.
 Defined once at the top of `site/app.css`, for light, dark and high contrast.
 
 - **Type:** Libre Franklin, 400 to 800. 16px body, 20px title, 24px home heading. Numbers are tabular.
-- **Shape:** 8px corners on boxes, fully round buttons, 1px borders, no shadows except under a panel.
+- **Shape:** 8px corners on boxes and panels, fully round buttons (Guess matches the box it stands beside), 1px borders, no shadows except under a panel.
 - **Heat:** six steps from pale yellow to dark red. Each step is darker than the last, so the order
   survives without seeing hue. High contrast runs from pale to dark blue.
 - **Points:** in Pinpoint, green that deepens with the score. Heat would make a good score look like a bad one.
-- **Correct:** green, always with the word or a tick.
+- **Correct:** green, always with the word or a tick. `--right` is for maps and lines, `--good` for fills that carry white text.
+- **Missed on the map:** grey (`--miss`) for a wrong guess in Neighbours; orange for an answer you missed, because that is the one to look at.
 
 ## Shared functions
 
@@ -46,24 +47,23 @@ Distance is always the gap between the nearest borders, or between cities when t
 
 ## Games
 
-The home page has two groups, Countries and Capitals, and shows one at a time; it reopens on the last one used.
-The user asked for this on 2026-12-26 because the list was getting long. A game that exists in both groups keeps
-its name, and the header says which group it is.
+Each game teaches one thing that no other game here does, and a round ends with the answer on a map and something worth
+remembering about it. The user asked for this on 2026-12-27. Nothing opens over it: the globe names the answer, then come the result, the fact, one row for what was
+added to your map, and one main button for what is next. A milestone is a bold line in that row, never a pop-up. The home page has two groups, Map and Facts, and shows one at a time; it reopens on the last one used.
 
 | Game | Find | Limit | Feedback |
 |---|---|---|---|
-| Hot and cold (Countries) | the hidden country | none | heat on the globe, distance; closest first |
-| Hot and cold (Capitals) | the hidden capital | none | the same, between cities |
-| Shapes | the country from its outline | 6 | distance, direction, closeness |
+| Hot and cold | the hidden country | none | heat on the globe, distance; closest first |
 | Routes | the countries that join two others by land | the shortest, and 4 more | on a shortest route, one country longer, or off the route |
-| Pinpoint (both) | five countries, or five capitals, on a map with only coasts | 5 pins | distance and up to 100 points each |
-| Clues | the capital, from the outline of its country | 6 | distance, direction, closeness, and an easier clue |
-| Quiz | seven capitals, one at a time | one answer each | right or wrong with the answer, then the next |
-| Higher or lower | whether the next country has more people | until a miss, or 20 | right or wrong with the figure |
-| Flags | the country from its flag, a sixth at a time | 6 | the same, and another piece of the flag |
+| Neighbours | every country that borders this one | 4 misses | borders it, or how far away it is |
+| Pinpoint | five places, some countries and some capitals, on a map with only coasts | 5 pins | distance and up to 100 points each |
+| Capitals | seven capitals, one at a time | one answer each | right or wrong with the answer, then the next |
+| Population | how many people live in five countries, on a slider | one answer each | the figure, up to 100 points, and the two countries closest in size |
+| Flags | the country from its flag, a sixth at a time | 6 | distance, direction, closeness, and another piece of the flag |
+| Landmarks | the country of seven landmarks, from name and photo | one answer each | right or wrong, where it is, and a fact |
 
-Pinpoint and Higher or lower have no typing. In Pinpoint the pin stays in the middle and the map moves under it, so a finger
-never hides the spot. More points win there, and in Quiz and Higher or
-lower; fewer guesses win everywhere else.
+Pinpoint and Population have no typing. In Pinpoint the pin stays in the middle and the map moves under it, so a finger
+never hides the spot. In Population the slider moves in equal ratios, because twice too many is as wrong as half. More points win
+in games of a few questions, fewer misses in Neighbours, and fewer guesses in the rest.
 
 A new game must fit the shell. Add it here first.

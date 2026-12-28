@@ -27,4 +27,4 @@ Daily geography guessing games, as a static web app on GitHub Pages. Read
 - Serve the site: `python3 -m http.server 8790 -d site`.
 - Look at a page at phone, iPad or laptop size: import `open` from `tools/shot.mjs`, which says what
   it needs. It drives Chromium, which is not iOS Safari.
-- Rebuild the country data: see [docs/data.md](docs/data.md).
+- Rebuild the country, population or landmark data: see [docs/data.md](docs/data.md).

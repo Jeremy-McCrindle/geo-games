@@ -17,6 +17,14 @@ choices made along the way go in `docs/adr/`.
   games (added 2026-12-26). The user chose Clues, starting from one clue and winnable in one go, and a set of five or
   seven questions that marks each answer before the next. They turned down a letter game, and asked for a popular
   kind of game in Countries.
+- **Revised on 2026-12-27.** The user saved the first set as the branch `checkpoint-one` and asked for games that are more
+  meaningful: each somewhat unique, and each helping people understand the geography of the world. The site is to be
+  fun, quick games that teach geography. They kept country to country and hot-and-cold countries, asked for capitals from a
+  country and for guessing populations, and accepted Neighbours. They turned down comparing true sizes. They added
+  Landmarks: name the country of seven famous landmarks, with natural and built ones switched on or off, and a pool ordered by
+  fame, so that a smaller pool keeps only the best known. The groups Countries and Capitals became Map and Facts.
+- **Added on 2026-12-28:** achievements, done tastefully, with the rate at which they come over time and with use taken into account. Showing what
+  a round taught must feel right, not lazily added on. `docs/improvements.md` holds the approved plan.
 - Single player and multiplayer.
 - Phones first: usually an iPhone, sometimes Android. It must also work on iPad and laptop.
 

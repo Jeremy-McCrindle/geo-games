@@ -22,7 +22,7 @@ test('a new version shows at once, and a failing or stalled server does not stop
     assert.ok(await p.page.evaluate(() => caches.has('other-app-v1')), 'other sites at this address keep their caches');
     serve.extraCss = 'body { outline-color: rgb(1, 2, 3) }'; await p.page.goto(URL0 + '?a=1'); await ready(p.page); assert.match(await p.css(), /rgb\(1, 2, 3\)/); for (const n of [4, 5]) { serve.extraCss = `body { outline-color: rgb(1, 2, ${n}) }`; await p.page.reload(); await ready(p.page); } assert.match(await p.css(), /rgb\(1, 2, 5\)/); assert.equal(await p.sets(), 2, 'older sets are gone');
     serve.mode = 'broken'; await p.page.reload(); await ready(p.page);
-    serve.mode = 'stalled'; await p.page.reload({timeout: 20000}); await ready(p.page); assert.equal(await p.page.locator('#games .day').count(), 6);
+    serve.mode = 'stalled'; await p.page.reload({timeout: 20000}); await ready(p.page); assert.equal(await p.page.locator('#games .day').count(), 4);
   } finally { reset(); await p.close(); }
 });
 test('an update that arrives in part leaves the old version whole, online and off', async () => {
@@ -54,7 +54,7 @@ test('the policy matches the inline script, and nothing breaks it', async () => 
   assert.ok(html.includes(`'sha256-${createHash('sha256').update(inline[0][1]).digest('base64')}'`), 'update the hash in index.html');
   assert.doesNotMatch(html, / style="| on[a-z]+="/); const {page, close} = await open('about:blank', 'test'), broken = [];
   await page.addInitScript(() => { window.broken = []; addEventListener('securitypolicyviolation', e => broken.push(e.violatedDirective + ' ' + e.blockedURI)); });
-  for (const h of ['', '#flags/abc', '#higher/abc', '#clues/abc', '#countries/abc']) { await page.goto('about:blank'); await page.goto(URL0 + h); await ready(page); await page.waitForTimeout(150); broken.push(...await page.evaluate(() => window.broken)); }
+  for (const h of ['', '#flags/abc', '#population/abc', '#neighbours/abc', '#landmarks/abc', '#countries/abc']) { await page.goto('about:blank'); await page.goto(URL0 + h); await ready(page); await page.waitForTimeout(150); broken.push(...await page.evaluate(() => window.broken)); }
   await page.evaluate(() => { const s = document.createElement('script'); s.textContent = 'window.ran = 1'; document.body.append(s); }); assert.equal(await page.evaluate(() => window.ran), undefined);
   await close(); assert.deepEqual(broken, []);
 });

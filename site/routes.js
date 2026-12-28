@@ -43,6 +43,13 @@ export function network(countries) {
       for (const x of queue) for (const y of byId.get(x).nb) if (open.delete(y)) queue.push(y);
       return !open.has(to.id);
     },
+    /** Of these countries, those on the way: the ones a shortest route through them alone would cross. */
+    used(guesses, {from, to}) {
+      const allowed = new Set([...guesses.map(c => c.id), from.id, to.id]);
+      const steps = start => { const out = {[start]: 0}, queue = [start]; for (const x of queue) for (const y of byId.get(x).nb) if (allowed.has(y) && !(y in out)) { out[y] = out[x] + 1; queue.push(y); } return out; };
+      const a = steps(from.id), b = steps(to.id);
+      return guesses.filter(c => a[c.id] + b[c.id] === a[to.id]);
+    },
     /** One shortest route, without its ends. */
     shortest({from, to}) {
       const {steps} = spread(to.id, NEVER_NEEDED), route = [];
