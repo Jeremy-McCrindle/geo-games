@@ -507,7 +507,8 @@ function showAtlas() {
   redrawWorld = () => { if (world.isConnected && panel.open) drawWorld(world, a); }; redrawWorld();
 }
 let redrawWorld = () => {};
-addEventListener('resize', () => redrawWorld());
+let wide = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== wide) { wide = innerWidth; redrawWorld(); } });   // not when only Safari's bar slides away
 /** The whole world, flat, with each country as strong as you know it. */
 function drawWorld(canvas, a) {
   const w = canvas.clientWidth, h = Math.round(w * .47), dpr = Math.min(3, devicePixelRatio || 1), c2 = canvas.getContext('2d'), css = getComputedStyle(document.documentElement), color = n => css.getPropertyValue(n).trim();
@@ -684,14 +685,16 @@ const cam = {
 new ResizeObserver(() => {
   const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
   if (!r.width) return;
-  view.w = r.width; view.h = r.height; cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); view.dpr = dpr; view.dirty = true;
+  const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr); if (w === cv.width && h === cv.height && view.w) return;
+  view.w = r.width; view.h = r.height; cv.width = w; cv.height = h; view.dpr = dpr; view.dirty = true;
+  draw(performance.now());   // a new size wipes the canvas, and waiting for the next frame would show it empty
 }).observe(cv);
 const radius = () => Math.min(view.w, view.h) / 2 - 9;   // room for a marker at the edge
 // Zoomed in, only the part inside the circle is worth working out.
 const projection = () => d3.geoOrthographic().rotate([-view.lon, -view.lat]).translate([view.w / 2, view.h / 2]).scale(radius() * view.k).clipAngle(view.k > 1.05 ? Math.min(90, Math.asin(1 / view.k) * 57.3 + 4) : 90).precision(.4);
 
-function frame(now) {
-  requestAnimationFrame(frame);
+function frame(now) { requestAnimationFrame(frame); draw(now); }
+function draw(now) {
   if (!round || $('game').hidden) return;
   const m = cam.move;
   if (m) {
