@@ -44,7 +44,7 @@ test('two friends play the same puzzle and swap scores', async () => {
 
   await sam.go('#' + await kim.link());
   assert.equal(await sam.title(), 'Kim wins');
-  assert.deepEqual(await sam.page.$$eval('.scores li', x => x.map(li => li.innerText.replace(/\s+/g, ' ').trim())), ['1 Kim 2 guesses', '2 You 3 guesses']);
+  assert.deepEqual(await sam.page.$$eval('.scores li', x => x.map(li => li.innerText.replace(/\s+/g, ' ').trim())), ['1 Kim ✓ very far, right 2 guesses', '2 You ✓ close, very far, right 3 guesses']);
   assert.equal((await sam.stats()).played, 1);
 });
 test("an old day's challenge is that day's puzzle and leaves the streak alone", async () => {

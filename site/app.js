@@ -281,7 +281,7 @@ function guess(c) {
   const d = G.route ? 0 : G.gap(c, round.answer);
   if (G.route ? land.joined(round.guesses, round.answer) : c === round.answer) finish('won');
   else if (round.guesses.length === limit()) finish('lost');
-  else if (G.route) { save(); say(G.first); paint(true); }
+  else if (G.route) { save(); say(G.first); speak(`${c.name}: ${longer(land.extra(c, round.answer)).toLowerCase()}`); paint(true); }
   else {
     save();
     const verdict = round.guesses.length === 1 ? '' : d < best ? ', closer' : d > best ? ', no closer' : ', just as close';
@@ -294,7 +294,7 @@ function border(c) {
   if (c === round.answer) return toast(`${c.name} is the country in the middle`);
   if (special[round.answer.id]?.includes(c.id)) return toast(`${c.name} is a special case, so it costs nothing`);
   round.guesses.push(c); $('q').value = ''; hits = []; showHits();
-  if (found() === round.answer.nb.length) finish('won'); else if (tally() === MISSES) finish('lost'); else { save(); say(G.first); paint(true); }
+  if (found() === round.answer.nb.length) finish('won'); else if (tally() === MISSES) finish('lost'); else { save(); say(G.first); speak(`${c.name}: ${round.answer.nb.includes(c.id) ? 'borders it' : `${far(W.borderKm(c, round.answer))} away`}`); paint(true); }
   if (matchMedia('(pointer: coarse)').matches && round.over) $('q').blur();
 }
 /** Makes a button wait, so that a double tap counts once. */
@@ -333,13 +333,15 @@ function record(how) {
 /** Shows how a settled round ended. */
 function present() {
   say(''); if (G.scored) cam.set(null); else if (!G.route && !G.borders) cam.set(round.answer, false, close(round.answer));
-  paint(true);
+  paint(true); speak(`${$('done').querySelector('h2').textContent}. ${$('done').querySelector('h2 + p').textContent}`);
   const r = round; setTimeout(() => { if (round === r && !$('panel').open && rivals().length) results(); else if (round === r && document.activeElement === document.body) $('done').querySelector('h2')?.focus({preventScroll: true}); }, calm.matches ? 300 : 1300);
 }
 
 /* ---------- drawing the page ---------- */
 let said = '';
 function say(t) { said = t; $('say').textContent = typeof t === 'function' ? t() : t; }   // a function is asked again when the units change
+/** Tells a screen reader what the page shows without words. Said again even when the words are the same. */
+function speak(t) { $('spoken').textContent = ''; setTimeout(() => { $('spoken').textContent = t; }, 60); }
 let toastTimer;
 function toast(t) {
   const typing = !panel.open && !$('game').hidden && !$('form').hidden, list = !$('hits').hidden, seen = window.visualViewport, end = seen ? seen.offsetTop + seen.height : innerHeight;
@@ -392,7 +394,7 @@ function paint(moved) {
   $('title').replaceChildren(G.title); $('title').append(el('small', {}, groupOf(id) + (rivals().length ? ', challenge' : round.daily ? '' : isDay(round.seed) ? ', ' + dayName(round.seed) : ', ' + (id === 'landmarks' ? 'unlimited' : headerRange(rangeOf(round.seed))))));
   cv.hidden = board() !== 'globe'; $('flag').hidden = board() !== 'flag'; $('flag-error').hidden = true; if (board() === 'flag') flag();
   $('photo').hidden = board() !== 'photo'; if (G.board === 'photo') photo();
-  cv.setAttribute('aria-label', over ? 'Globe with the answers named. They are also listed below. Arrow keys turn it, plus and minus zoom.' : G.quiz || G.slide || G.borders ? 'Globe with the country marked. Arrow keys turn it, plus and minus zoom.' : 'Globe showing your guesses, which are also listed below. Arrow keys turn it, plus and minus zoom.');
+  cv.setAttribute('aria-label', over ? 'Globe with the answers named. They are also listed below. Arrow keys turn it, plus and minus zoom.' : G.pin ? round.shown ? 'Globe with your pin and the place. Arrow keys turn it, plus and minus zoom.' : 'Map with coasts only, and a pin fixed in the middle. Arrow keys move the map under it, with Shift for small steps. Plus and minus zoom, and Enter drops the pin.' : G.quiz || G.slide || G.borders ? 'Globe with the country marked. Arrow keys turn it, plus and minus zoom.' : 'Globe showing your guesses, which are also listed below. Arrow keys turn it, plus and minus zoom.');
   cv.tabIndex = board() === 'globe' ? 0 : -1;
   document.body.toggleAttribute('data-pin', !!G.pin); document.body.toggleAttribute('data-big', !!G.quiz || !!G.slide); document.body.toggleAttribute('data-slide', !!G.slide);
   $('slide').hidden = !G.slide || !!over || !!round.shown; $('note').hidden = !!over || !(G.after || G.slide) || !round.shown;
@@ -435,7 +437,7 @@ const captionOf = i => G.pin ? shortName(i) : (G.caption ?? G.label)(round.answe
 /** Turns the globe to a country, or to place i of a round of questions, after a round. */
 function showPlace(x) {
   round.at = x; cam.set(G.count ? {center: spotOf(x)} : x, false, 2.2); $('board').scrollIntoView({block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth'});
-  $('spoken').textContent = `The globe shows ${G.count ? captionOf(x) : x.name}`;
+  speak(`The globe shows ${G.count ? captionOf(x) : x.name}`);
 }
 
 /* ---------- your map ---------- */
@@ -626,6 +628,7 @@ function showHits() {
 function mark() {
   [...$('hits').children].forEach((li, i) => li.setAttribute('aria-selected', i === at));
   $('q').setAttribute('aria-expanded', !!hits.length);
+  if (chosen) $('hits').children[at]?.scrollIntoView({block: 'nearest'});
   at >= 0 ? $('q').setAttribute('aria-activedescendant', 'hit' + at) : $('q').removeAttribute('aria-activedescendant');
 }
 /** Suggestions. Where the capital is the answer, typing its country must not bring it up as a near spelling. */
@@ -650,6 +653,7 @@ $('form').onsubmit = e => {
   toast(!hits.length ? `Not one of the 195 ${G.ask === 'Capital city' ? 'capitals' : 'countries'}` : hits[0].score === 3 ? `Did you mean ${G.label(hits[0].c)}?` : 'Choose one from the list');
 };
 $('hits').onmousedown = e => e.preventDefault();
+$('form').addEventListener('focusout', e => { if (e.relatedTarget && !$('form').contains(e.relatedTarget) && hits.length) { hits = []; showHits(); } });   // not when an iPhone puts its keyboard away, which moves to nothing
 document.addEventListener('pointerdown', e => { if (!$('form').contains(e.target) && hits.length) { hits = []; showHits(); } });
 
 /* ---------- the globe and the outline ---------- */
@@ -828,12 +832,28 @@ function flag() {
   const order = [0, 1, 2, 3, 4, 5].sort((a, b) => hash(seed + a) - hash(seed + b)), open = Math.min(6, round.guesses.length + 1);
   if (img.getAttribute('src') !== src) {
     box.classList.remove('ready');
-    img.onload = () => { box.style.setProperty('--ratio', img.naturalWidth / img.naturalHeight); box.classList.add('ready'); };
+    img.onload = () => { box.style.setProperty('--ratio', img.naturalWidth / img.naturalHeight); box.classList.add('ready'); if (round && board() === 'flag') flag(); };
     img.onerror = () => { img.removeAttribute('src'); if (round && board() === 'flag') { box.hidden = true; $('flag-error').hidden = false; } };
     img.src = src;
   }
   box.querySelectorAll('i').forEach((t, i) => t.classList.toggle('off', order.indexOf(i) < open));
-  box.setAttribute('aria-label', `Part of the hidden flag, ${open} of 6 pieces shown`);
+  const seen = box.classList.contains('ready') ? order.slice(0, open).map(i => `${PIECES[i]}: ${listed(coloursOf(img, i))}`) : [];
+  box.setAttribute('aria-label', `Part of the hidden flag, ${open} of 6 pieces shown. ${seen.join('. ')}`);
+  if (seen.length && open > 1 && box.dataset.told !== seed + open) { box.dataset.told = seed + open; speak(`New piece, ${seen.at(-1)}`); }
+}
+const PIECES = ['Top left', 'Top middle', 'Top right', 'Bottom left', 'Bottom middle', 'Bottom right'];
+/** The colours in one piece of a flag, the largest first: what anyone looking at it sees, and no more. */
+function coloursOf(img, piece) {
+  const w = 30, h = 30, c = document.createElement('canvas').getContext('2d', {willReadFrequently: true}), iw = img.naturalWidth / 3, ih = img.naturalHeight / 2, count = {};
+  c.drawImage(img, piece % 3 * iw, Math.floor(piece / 3) * ih, iw, ih, 0, 0, w, h);
+  const d = c.getImageData(0, 0, w, h).data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 127) { const n = colourName(d[i], d[i + 1], d[i + 2]); count[n] = (count[n] ?? 0) + 1; }
+  const all = Object.entries(count).sort((a, b) => b[1] - a[1]), big = all.filter(([, n]) => n > w * h * .05).slice(0, 4).map(([n]) => n); return big.length ? big : ['nothing'];
+}
+function colourName(r, g, b) {
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), light = (max + min) / 2, chroma = max - min;
+  if (chroma < 40) return light > 200 ? 'white' : light < 60 ? 'black' : 'grey';
+  const hue = (max === r ? (g - b) / chroma + 6 : max === g ? (b - r) / chroma + 2 : (r - g) / chroma + 4) % 6 * 60;
+  return hue < 18 || hue >= 335 ? light < 70 ? 'dark red' : 'red' : hue < 42 ? light < 90 ? 'brown' : 'orange' : hue < 68 ? 'yellow' : hue < 170 ? 'green' : hue < 260 ? light > 140 ? 'light blue' : 'blue' : 'purple';
 }
 
 $('flag-error').querySelector('button').onclick = () => paint(false);
@@ -869,8 +889,15 @@ cv.addEventListener('keydown', e => {
   if ((!G || !round || board() !== 'globe') || !d && !'+=-'.includes(e.key)) return;
   e.preventDefault(); cam.move = null;
   if (!d) return zoom(e.key === '-' ? 1 / 1.3 : 1.3);
-  view.lon += d[0] * 12 / view.k; view.lat = Math.max(-85, Math.min(85, view.lat + d[1] * 12 / view.k)); view.dirty = true;
+  const by = (e.shiftKey ? 1.2 : 12) / view.k; view.lon += d[0] * by; view.lat = Math.max(-85, Math.min(85, view.lat + d[1] * by)); view.dirty = true;
+  if (G.pin && !round.over && !round.shown) { clearTimeout(resting); resting = setTimeout(() => speak(`Pin at ${where()}`), 500); }   // once it rests, not at every press
 });
+let resting;
+/** Where the middle of the globe is, in words. */
+function where() {
+  const lon = ((view.lon + 540) % 360 + 360) % 360 - 180, say = (n, a, b) => { const v = Math.abs(n).toFixed(view.k > 3 ? 1 : 0); return +v ? `${v} degrees ${n > 0 ? a : b}` : null; };
+  return `${say(view.lat, 'north', 'south') ?? 'the equator'}, ${say(lon, 'east', 'west') ?? '0 degrees'}`;
+}
 function zoom(f) { view.moved = performance.now(); view.k = Math.max(1, Math.min(8, view.k * f)); view.dirty = true; }
 
 /* ---------- panels ---------- */
@@ -878,7 +905,7 @@ const panel = $('panel');
 function show(title, ...body) { open(title, ...body); }
 function open(title, ...body) { $('panel-title').textContent = title; $('panel-body').replaceChildren(...body); if (!panel.open) panel.showModal(); panel.focus(); panel.scrollTop = 0; }
 panel.querySelector('.close').onclick = () => panel.close();
-panel.addEventListener('close', () => { if (round?.over) $('done').querySelector('h2')?.focus({preventScroll: true}); });
+panel.addEventListener('close', () => { if (round?.over && [null, document.body].includes(document.activeElement)) $('done').querySelector('h2')?.focus({preventScroll: true}); });
 panel.onclick = e => { if (e.target === panel) { const r = panel.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) panel.close(); } };
 
 function help(first) {
@@ -1060,12 +1087,18 @@ function possible(name, dare) {
   const {low, high, worst = high} = rules()[name], players = dare?.players.filter(p => p.won ? p.n >= low && p.n <= high : p.n <= worst);
   return players?.length ? {...dare, players} : null;
 }
+/** A friend's row of squares in words. */
+function trailWords(trail) {
+  const words = G.pin || G.slide ? ['no points', 'few points', 'some points', 'half the points', 'most points', 'nearly all points'] : G.route ? ['off the route', '', 'one country longer'] : G.quiz || G.borders ? ['wrong'] : ['very far', 'far', 'fairly far', 'fairly close', 'close', 'very close'];
+  const all = [...trail].map(t => t === 'x' ? G.pin || G.slide ? 'full points' : G.route ? 'on a shortest route' : 'right' : words[t] ?? 'wrong');
+  return all.slice(0, 12).join(', ') + (all.length > 12 ? `, and ${all.length - 12} more` : '');
+}
 function results() {
   if (!rivals().length) return stats();
   const order = rank([...rivals(), me()], G.scored), own = order.find(p => p.id === mine), best = order.find(p => p.id !== mine);
   const title = own.place < best.place ? 'You win' : own.place === best.place ? own.won ? 'It is a tie' : 'Nobody solved it' : `${called(best)} wins`;
   open(title, el('p', {}, reveal()), el('ol', {className: 'scores'}, ...order.map(p => el('li', {className: p.id === mine ? 'me' : ''},
-    el('b', {}, String(p.place)), el('span', {}, called(p), el('span', {className: 'trail', ariaHidden: 'true'}, ...[...p.trail].map(t => { const i = el('i'); i.style.background = t === 'x' ? 'var(--right)' : G.pin || G.slide ? green(t * 17) : G.scored || G.borders ? 'var(--cover)' : `var(--h${t})`; return i; }))),
+    el('b', {}, String(p.place)), el('span', {}, called(p), el('span', {className: 'trail', ariaHidden: 'true'}, ...[...p.trail].map(t => { const i = el('i', {}, t === 'x' ? '✓' : ''); i.style.background = t === 'x' ? 'var(--good)' : G.pin || G.slide ? green(t * 17) : G.scored || G.borders ? 'var(--cover)' : `var(--h${t})`; return i; })), el('span', {className: 'quiet'}, trailWords(p.trail))),
     el('span', {}, made(p))))), full() ? el('p', {}, `This table is full, at ${MAX_PLAYERS} friends.`) : '', acts(true),
     el('p', {className: 'next'}, el('button', {className: 'link', onclick: () => { round.board = []; keep('boards', []); panel.close(); paint(false); toast('Scores removed'); }}, 'Remove these scores')));
 }
