@@ -47,7 +47,7 @@ test('every one of the 193 countries can come up, and past daily wins are on the
 });
 test('the map moves with the progress link, and an older link still works', async () => {
   const phone = await player({date: '2027-03-01T12:00'}); await phone.go('#countries/abc'); await phone.win(); const {answer} = await phone.state();
-  await phone.page.locator('#open-settings').tap(); await phone.page.getByRole('button', {name: 'Move your streaks to another device'}).tap(); await phone.page.evaluate(() => { navigator.share = d => { window.moved = d.url; return Promise.resolve(); }; });
+  await phone.page.locator('#open-settings').tap(); await phone.page.getByRole('button', {name: 'Copy your progress to another device'}).tap(); await phone.page.evaluate(() => { navigator.share = d => { window.moved = d.url; return Promise.resolve(); }; });
   await phone.page.waitForSelector('#panel .numbered'); await phone.page.locator('#panel button', {hasText: 'Send'}).tap(); const link = await phone.page.evaluate(() => moved.split('#')[1]);
   const pad = await player({date: '2027-03-02T12:00'}); await pad.go('#' + link); assert.equal(await pad.title(), 'Is this your progress?'); assert.match(await pad.page.textContent('#panel-body'), /progress on its map/);
   await pad.page.locator('#panel .pill', {hasText: 'Yes'}).tap(); await pad.go(''); await pad.page.locator('#atlas').tap(); assert.match(await pad.page.textContent('#panel-body'), new RegExp(answer)); await pad.go('#' + link); assert.equal(await pad.title(), 'Already up to date');

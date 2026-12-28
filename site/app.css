@@ -48,8 +48,8 @@ body.at-home #back, body.at-home #open-help, body.at-home #open-stats { visibili
 #atlas svg { width: 20px; height: 20px; color: var(--right); }
 #loading { text-align: center; color: var(--soft); padding: 48px 16px; }
 #games li { border-top: 1px solid var(--line); }
-#games .more { display: inline-flex; align-items: center; min-height: 44px; margin: -21px 0 0 62px; padding: 0 8px; color: var(--soft); font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
-#games .day { display: grid; grid-template-columns: 56px 1fr auto; gap: 14px; align-items: center; padding: 14px 0; color: inherit; text-decoration: none; }
+#games .more { display: inline-flex; align-items: center; min-height: 44px; margin: 0 0 0 62px; padding: 0 8px; color: var(--soft); font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+#games .day { display: grid; grid-template-columns: 56px 1fr auto; gap: 14px; align-items: center; padding: 14px 0 0; color: inherit; text-decoration: none; }
 #games li:last-child { border-bottom: 1px solid var(--line); }
 #games b { display: block; font-size: 18px; font-weight: 700; line-height: 1.25; }
 #games span { color: var(--soft); font-size: 15px; }
@@ -58,6 +58,7 @@ body.at-home #back, body.at-home #open-help, body.at-home #open-stats { visibili
 .tile { width: 56px; height: 56px; border-radius: 8px; display: grid; place-items: center; color: #1a1a1a; background: var(--tile); }
 .tile svg { width: 44px; height: 44px; }
 
+#hint { margin: 0 0 16px; }
 #paste { display: block; margin: 16px auto 0; }
 
 #groups { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 20px; }

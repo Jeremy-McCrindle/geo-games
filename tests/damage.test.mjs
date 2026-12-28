@@ -31,8 +31,9 @@ test('a saved round that is over but does not say so is settled and counted', as
 });
 test('two tabs do not undo each other', async () => {
   const p = await player(); await p.go(''); const other = await p.page.context().newPage(); await other.goto(p.page.url().split('#')[0]); await ready(other);
-  await put(p, 'prefs', {theme: 'dark', units: 'km', contrast: 'normal', name: 'Sam'}); await other.evaluate(() => { location.hash = '#countries'; }); await other.waitForFunction(() => geo.round); assert.equal((await take(p, 'prefs')).name, 'Sam');
-  await p.go('#countries'); await p.win(); await other.bringToFront(); await other.fill('#q', 'Fiji'); await other.keyboard.press('Enter'); await other.waitForTimeout(80); assert.equal((await take(p, 'day.countries')).over, 'won');
+  await put(p, 'prefs', {theme: 'dark', units: 'km', contrast: 'normal', name: 'Sam'}); await other.waitForFunction(() => localStorage.getItem('geo.prefs')?.includes('Sam'));   // the browser takes a moment to tell the other tab
+  await other.evaluate(() => { location.hash = '#countries'; }); await other.waitForFunction(() => geo.round); assert.equal((await take(p, 'prefs')).name, 'Sam');
+  await p.go('#countries'); await p.win(); await other.waitForFunction(() => localStorage.getItem('geo.day.countries')?.includes('won')); await other.bringToFront(); await other.fill('#q', 'Fiji'); await other.keyboard.press('Enter'); await other.waitForTimeout(80); assert.equal((await take(p, 'day.countries')).over, 'won');
 });
 test('impossible scores are dropped from a challenge, and scores can be removed', async () => {
   const p = await player(), id = '#quiz/c/';

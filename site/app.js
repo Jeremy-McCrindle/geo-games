@@ -112,7 +112,10 @@ const GAMES = {
 };
 GAMES.routes = {
   ...country, title: 'Routes', line: 'Join two countries by land', tile: '#c6a8e2', board: 'globe', route: true, max: 0,
-  limit: a => a.between + 4, first: () => `Join ${round.answer.name} by land. The shortest way crosses ${round.answer.between} countries.`,
+  limit: a => a.between + 4, first: () => {
+    const {name, between} = round.answer, n = round.guesses.length, left = limit() - n;
+    return !n ? `Join ${name} by land. The shortest way crosses ${between} countries.` : `${name}, ${between} countries between. ${n < between ? '' : 'Not joined up yet. '}${left} ${left === 1 ? 'guess' : 'guesses'} left.`;
+  },
   how: ['Name the countries you would cross to get from one end to the other, in any order.', 'Every guess says whether it lies on a shortest route. There can be several, so make sure your countries join up.', 'You can go a longer way round, but you have only 4 guesses to spare.', 'Every land border counts, even one with a detached part, such as Poland and Russia’s. Overseas territories do not, nor does Spain’s with Morocco.'],
 };
 /** Neighbours: every country that shares a land border with the one shown. `n` is how many guesses missed. */
@@ -125,7 +128,7 @@ const found = () => round.guesses.filter(c => round.answer.nb.includes(c.id)).le
 GAMES.neighbours = {
   ...country, title: 'Neighbours', line: 'Name bordering countries', tile: '#8fcfc0', board: 'globe', borders: true, max: 0,
   tally: () => round.guesses.length - found(), mark: c => round.answer.nb.includes(c.id) ? 'x' : 0,
-  first: () => { const n = round.answer.nb.length, left = MISSES - tally(); return !round.guesses.length ? `Which ${n} countries border ${named(round.answer)}?` : `${found()} of ${n} found, ${left} ${left === 1 ? 'miss' : 'misses'} left`; },
+  first: () => { const n = round.answer.nb.length, left = MISSES - tally(); return !round.guesses.length ? `Which ${n} countries border ${named(round.answer)}?` : `${round.answer.name}: ${found()} of ${n} found, ${left} ${left === 1 ? 'miss' : 'misses'} left`; },
   row: (i, latest) => { const c = round.guesses[i], ok = round.answer.nb.includes(c.id); return questionRow(ok, latest, c.name, ok ? 'Borders it' : `${far(W.borderKm(c, round.answer))} away`); },
   bands: [[0, 0, 'None'], [1, 1, '1'], [2, 2, '2'], [3, 3, '3']],
   how: ['Name every country that shares a land border with the one on the globe, in any order.', `The ${MISSES}th wrong country ends the round.`, 'Overseas parts do not count, so France does not border Brazil.'],
@@ -279,7 +282,7 @@ function guess(c) {
   const d = G.route ? 0 : G.gap(c, round.answer);
   if (G.route ? land.joined(round.guesses, round.answer) : c === round.answer) finish('won');
   else if (round.guesses.length === limit()) finish('lost');
-  else if (G.route) { save(); paint(true); }
+  else if (G.route) { save(); say(G.first); paint(true); }
   else {
     save();
     const verdict = round.guesses.length === 1 ? '' : d < best ? ', closer' : d > best ? ', no closer' : ', just as close';
@@ -339,7 +342,10 @@ function present() {
 let said = '';
 function say(t) { said = t; $('say').textContent = typeof t === 'function' ? t() : t; }   // a function is asked again when the units change
 let toastTimer;
-function toast(t) { (panel.open ? panel : document.body).append($('toast')); $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 1800); }
+function toast(t) {
+  const under = !panel.open && !$('game').hidden && !$('form').hidden ? $(hits.length ? 'hits' : 'form').getBoundingClientRect().bottom : 0;   // below the box and its suggestions, covering neither
+  $('toast').style.top = under > 0 && under < innerHeight - 60 ? `${under + 8}px` : ''; (panel.open ? panel : document.body).append($('toast')); $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 1800);
+}
 
 function row(c, latest) {
   const m = worth(c), d = G.route ? 0 : G.gap(c, round.answer), right = m === 'x', li = el('li', {className: (right ? 'right ' : '') + (latest ? 'latest' : '')});
@@ -417,7 +423,7 @@ function acts(inPanel) {
     next ? el('a', {className: 'pill wide', href: '#' + next, onclick: e => { if (next === id) { e.preventDefault(); nextDay(); } }}, `Next: ${GAMES[next].title}`) : more ? el('button', {className: 'pill wide', onclick: another}, 'Play another') : !versus && !inPanel && round.daily ? el('p', {}, 'That was the last of today’s eight games.') : '',
     el('button', {className: 'pill' + (lead ? ' plain' : ''), onclick: reply ? challenge : share}, reply ? 'Send your result' : 'Share'),
     versus ? (inPanel ? '' : el('button', {className: 'pill plain', onclick: results}, 'Scores')) : el('button', {className: 'pill plain', onclick: challenge}, 'Challenge a friend'),
-    more ? '' : el('button', {className: 'link', onclick: another}, round.daily ? 'Play unlimited' : 'Play another'));
+    more ? el('button', {className: 'link', onclick: () => chooseRange(id)}, 'Change options') : el('button', {className: 'link', onclick: another}, round.daily ? 'Play unlimited' : 'Play another'));
 }
 const inARow = () => { const n = round.daily ? statsOf(id).streak : 0; return n > 1 && round.over === 'won' ? `${num(n)} days in a row` : ''; };
 /** Where place i of a round of questions is, and what to call it on the globe. */
@@ -865,12 +871,14 @@ function zoom(f) { view.moved = performance.now(); view.k = Math.max(1, Math.min
 
 /* ---------- panels ---------- */
 const panel = $('panel');
+function show(title, ...body) { open(title, ...body); }
 function open(title, ...body) { $('panel-title').textContent = title; $('panel-body').replaceChildren(...body); if (!panel.open) panel.showModal(); panel.focus(); panel.scrollTop = 0; }
 panel.querySelector('.close').onclick = () => panel.close();
 panel.addEventListener('close', () => { if (round?.over) $('done').querySelector('h2')?.focus({preventScroll: true}); });
 panel.onclick = e => { if (e.target === panel) { const r = panel.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) panel.close(); } };
 
-function help() {
+function help(first) {
+  const open = (title, ...body) => show(title, ...body, el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: () => panel.close()}, first === true ? 'Play' : 'Done')));
   const body = [el('p', {}, G.line + (G.max ? '.' : ' in as few guesses as you can.')), el('h3', {}, 'How it works'), el('ul', {className: 'how'}, ...G.how.map(t => el('li', {}, t)))];
   if (G.route) {
     const ends = {from: W.byId.get('BGR'), to: W.byId.get('CHE')};
@@ -913,7 +921,7 @@ function settings() {
   })());
   open('Settings', set('theme', 'Theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]), set('units', 'Distance', [['km', 'km'], ['mi', 'Miles']]), set('contrast', 'High contrast', [['normal', 'Off'], ['high', 'On']]),
     el('label', {className: 'set'}, 'Your name', nameBox({onchange: e => setName(e.target.value)})),
-    el('div', {className: 'set'}, 'Your streaks', el('button', {className: 'pill plain', onclick: moveOut, ariaLabel: 'Move your streaks to another device'}, 'Move')));
+    el('div', {className: 'set'}, 'Your progress', el('button', {className: 'pill plain', onclick: moveOut, ariaLabel: 'Copy your progress to another device'}, 'Copy')));
 }
 /* ---------- moving to another device ---------- */
 /** What a finished daily round scored. */
@@ -960,7 +968,7 @@ async function moveOut() {
   // Ready before the tap: Safari allows copying only as a direct answer to one.
   const url = new URL(location.pathname, location.origin); url.hash = 'move/' + await pack({id: mine, name: prefs.name ?? '', log: dailyLog(), today, atlas: atlas()});
   const copy = async () => { try { await navigator.clipboard.writeText(url.href); toast('Copied'); } catch { toast('Could not copy'); } };
-  open('Move your streaks', el('ol', {className: 'how numbered'}, el('li', {}, 'Copy your progress here, or send it to yourself.'), el('li', {}, 'On the other device, open the link. In the Home Screen app, tap Paste a link at the bottom of the first page.')),
+  open('Copy your progress', el('ol', {className: 'how numbered'}, el('li', {}, 'Copy your progress here, or send it to yourself.'), el('li', {}, 'On the other device, open the link. In the Home Screen app, tap Paste a link at the bottom of the first page.')),
     el('p', {}, 'The two histories are joined. Nothing is lost on either side.'),
     el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: copy}, 'Copy'), navigator.share ? el('button', {className: 'pill plain', onclick: () => navigator.share({url: url.href}).catch(() => {})}, 'Send') : ''));
 }
@@ -1006,12 +1014,11 @@ $('atlas').onclick = showAtlas; $('open-help').onclick = help; $('open-stats').o
 dark.addEventListener('change', () => { applyPrefs(); view.dirty = true; redrawWorld(); });
 
 /* ---------- sharing ---------- */
-const titled = () => `${G.title}, ${groupOf(id).toLowerCase()}`;
 async function share() {
   const light = ['⬜', '🟨', '🟧', '🟥', '🟫', '⬛'], blue = ['1', '2', '3', '4', '5', '6'].map(n => n + '\ufe0f\u20e3');
   const marks = trail().map(m => G.scored || G.borders ? (m === 'x' || m > 4 ? (prefs.contrast === 'high' ? '🟦' : '🟩') : m > 2 ? '🟨' : G.pin || G.slide ? '⬜' : prefs.contrast === 'high' ? '🟧' : '🟥') : m === 'x' ? '✅' : (prefs.contrast === 'high' ? blue : light)[m]);
   const url = new URL(location.pathname, location.origin); url.hash = round.daily ? id : `${id}/${round.seed}`;
-  const text = `Geo Games: ${titled()}${round.daily ? ', ' + dayName(round.seed) : ''}\n${outcome(tally(), round.over === 'won')}\n${marks.slice(0, 24).join('')}${marks.length > 24 ? '…' : ''}\n${url}`;
+  const text = `Geo Games: ${G.title}${round.daily ? ', ' + dayName(round.seed) : ''}\n${outcome(tally(), round.over === 'won')}\n${marks.slice(0, 24).join('')}${marks.length > 24 ? '…' : ''}\n${url}`;
   await send(text);
 }
 async function send(text) {
@@ -1042,7 +1049,7 @@ function sendChallenge() {
   const reply = rivals().length, own = me(); if (panel.open) panel.close();
   const url = new URL(location.pathname, location.origin); url.hash = `${id}/c/${encode({seed: round.seed, players: [...rivals(), own]})}`;
   const did = G.scored ? `I got ${outcome(own.n)}.` : own.won ? G.borders ? `I found them all with ${misses(own.n)}.` : `I solved it in ${tries(own.n)}.` : 'I did not solve it.';
-  return send(`Geo Games: ${titled()}\n${did} ${reply ? 'Here are the scores.' : 'Can you beat me?'}\n${url}`);
+  return send(`Geo Games: ${G.title}\n${did} ${reply ? 'Here are the scores.' : 'Can you beat me?'}\n${url}`);
 }
 /** A challenge without the scores its game cannot give, or null if none are left. */
 function possible(name, dare) {
@@ -1077,6 +1084,7 @@ function home() {
   round = null; id = null; document.body.classList.add('at-home'); delete document.body.dataset.board; document.title = 'Geo Games'; $('title').textContent = 'Geo Games';
   $('today').textContent = new Date().toLocaleDateString(undefined, {weekday: 'long', month: 'short', day: 'numeric'});
   const count = totals(atlas())[0]; $('atlas').hidden = !count; $('atlas').lastChild.textContent = `${num(count)} of ${mapped.length}`; $('atlas').setAttribute('aria-label', `Your map: ${count} of ${mapped.length} countries found`);
+  $('hint').hidden = Object.keys(dailyLog()).length > 0;   // until the first daily result
   const today = name => { const s = saved('day.' + name); return s?.day === dayKey() ? s : null; };
   const group = Object.hasOwn(GROUPS, prefs.group) ? prefs.group : 'Map';
   for (const b of $('groups').children) b.setAttribute('aria-pressed', b.textContent === group);
@@ -1127,7 +1135,7 @@ function route() {
     if (round.board.length) { if (!G.route && !G.scored && !G.borders) say(goal()); if (!round.guesses.length) return invite(); }
   }
   const seen = 'seen.' + name;
-  if (!store.get(seen)) { store.set(seen, true); help(); }
+  if (!store.get(seen)) { store.set(seen, true); help(true); }
 }
 addEventListener('hashchange', go);
 for (const [i, m] of ['map', 'moving', 'movingClose'].entries()) setTimeout(() => W[m], 600 + i * 300);   // ready before the first game or drag needs them
