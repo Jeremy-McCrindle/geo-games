@@ -372,7 +372,8 @@ function cells(c, answer) {
   return [el('span', {className: 'name'}, G.label(c)), el('span', {className: 'km'}, right ? far(0) : G.text(d)), way, el('span', {className: 'pc'}, (right ? 100 : percent(d)) + '%')];
 }
 /** Points are not heat: the more, the greener. */
-const green = p => `color-mix(in srgb, var(--right) ${Math.round(p >= 60 ? 40 + p * .6 : p * .5)}%, var(--fill))`;
+/** Full strength, for white text, from 95 points; below that pale enough for the page's own text. A test checks every score. */
+const green = p => p >= 95 ? 'var(--good)' : `color-mix(in srgb, var(--good) ${Math.round(p * .7)}%, var(--fill))`;
 /** A row for each question answered. */
 function questionRow(ok, latest, name, note) {
   const li = el('li', {className: (ok ? 'right ' : 'wrong ') + (latest ? 'latest' : '')}), chip = el('i', {}, icon(ok ? 'i-check' : 'i-close'));
@@ -382,7 +383,7 @@ function questionRow(ok, latest, name, note) {
 /** A row for a place or number scored in points. */
 function pointRow(points, latest, name, note) {
   const g = grade(points), li = el('li', {className: (g === 'x' ? 'right ' : '') + (latest ? 'latest' : '')}), chip = el('i', {}, String(points));
-  chip.style.background = green(points); chip.style.color = points >= 60 ? '#fff' : 'inherit';
+  chip.style.background = green(points); chip.style.color = points >= 95 ? '#fff' : 'inherit';
   li.append(chip, el('span', {className: 'name'}, name), el('span', {className: 'km'}, note)); return li;
 }
 function pinRow(i, latest) { const r = landed(i); return pointRow(r.points, latest, placeName(i), r.km ? far(r.km) : 'Right on it'); }
@@ -708,18 +709,18 @@ function globe(color) {
   const ends = G.route ? [answer.from, answer.to] : G.borders ? [answer] : [], pale = G.route || G.borders;
   const missed = !over || G.route && over === 'won' ? [] : (G.route ? land.shortest(answer) : G.borders ? answer.nb.map(x => W.byId.get(x)) : [answer]).filter(c => !guesses.includes(c));
   const shown = [...guesses, ...missed, ...ends];
-  const tint = c => { if (ends.includes(c)) return color('--ink'); const m = worth(c); return color(m === 'x' ? '--right' : '--h' + m); };
+  const tint = c => { if (ends.includes(c)) return color('--ink'); const m = worth(c); return color(m === 'x' ? '--right' : G.borders ? '--miss' : '--h' + m); };
   for (const c of shown) { ctx.beginPath(); path(c.shape); ctx.fillStyle = tint(c); ctx.globalAlpha = pale && missed.includes(c) ? .4 : 1; ctx.fill(); ctx.globalAlpha = 1; }   // missed countries are paler
   ctx.lineJoin = 'round'; ctx.strokeStyle = color('--coast'); ctx.lineWidth = .8; ctx.beginPath(); path(view.map.borders); path(view.map.coast); ctx.stroke();
   ctx.restore();
   ctx.beginPath(); ctx.arc(view.w / 2, view.h / 2, r, 0, 7); ctx.strokeStyle = color('--coast'); ctx.lineWidth = 1; ctx.stroke();
-  const here = [view.lon, view.lat];
+  const here = [view.lon, view.lat], dots = [];
   for (const c of shown) {
     const spot = c.center;
     if (d3.geoDistance(here, spot) > 1.5) continue;
     const [[x0, y0], [x1, y1]] = path.bounds(c.main); if (Math.max(x1 - x0, y1 - y0) > 9) continue;   // too small to see without a marker
     const [x, y] = p(spot); if (Math.hypot(x - view.w / 2, y - view.h / 2) > r) continue;
-    ctx.beginPath(); ctx.arc(x, y, c === answer ? 8 : 6.5, 0, 7); ctx.fillStyle = tint(c); ctx.fill(); ctx.strokeStyle = color('--ink'); ctx.lineWidth = 1.5; ctx.stroke();
+    dots.push([x, y]); ctx.beginPath(); ctx.arc(x, y, c === answer ? 8 : 6.5, 0, 7); ctx.fillStyle = tint(c); ctx.fill(); ctx.strokeStyle = color('--ink'); ctx.lineWidth = 1.5; ctx.stroke();
   }
   ctx.font = '700 14px "Libre Franklin", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4;
   const names = [];   // where a name already stands, so that none covers another; the ends come first
@@ -728,9 +729,10 @@ function globe(color) {
     if (d3.geoDistance(here, c.center) > 1.5) continue;
     const chief = ends.includes(c) || c === answer || c === round.at; ctx.font = `${chief ? '700 14px' : '600 12px'} "Libre Franklin", sans-serif`;
     const box = path.bounds(c.main), small = chief && box[1][1] - box[0][1] < 44, dot = Math.max(box[1][0] - box[0][0], box[1][1] - box[0][1]) <= 9;   // name a small country from above, not over it
-    const [x, mid] = p(c.center), y = dot ? mid - 19 : small ? box[0][1] - 10 : mid, half = ctx.measureText(c.name).width / 2 + 4, tx = Math.max(half, Math.min(view.w - half, x));
-    if (Math.hypot(x - view.w / 2, mid - view.h / 2) > r || c !== round.at && names.some(n => Math.abs(n.y - y) < 14 && Math.abs(n.x - tx) < n.half + half)) continue;
-    if (G.borders && small && c !== round.at) continue;   // the question names it, and above it is another country
+    const [x, mid] = p(c.center), half = ctx.measureText(c.name).width / 2 + 4, tx = Math.max(half, Math.min(view.w - half, x)), first = dot ? mid - 19 : small ? box[0][1] - 10 : mid;
+    if (Math.hypot(x - view.w / 2, mid - view.h / 2) > r || G.borders && small && c !== round.at) continue;   // the message names it, and above it is another country
+    const free = t => !names.some(n => Math.abs(n.y - t) < 14 && Math.abs(n.x - tx) < n.half + half) && !dots.some(([dx, dy]) => Math.abs(dy - t) < 14 && Math.abs(dx - tx) < half + 6);
+    const y = (chief ? [first, first - 14, dot ? mid + 19 : box[1][1] + 12, first - 28] : [first]).find(free) ?? (chief ? first : null); if (y === null) continue;
     names.push({x: tx, y, half}); ctx.strokeStyle = color('--bg'); ctx.strokeText(c.name, tx, y + 5); ctx.fillStyle = color('--ink'); ctx.fillText(c.name, tx, y + 5);
   }
 }
@@ -1151,4 +1153,4 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) retur
 try { startLog(); startAtlas(); } catch (e) { reportError(e); }   // damaged data must not stop the games
 go();
 if (!TRIAL && location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // plays offline; see sw.js
-if (location.hostname === 'localhost') window.geo = {famous, special, get round() { return round; }, view, W, GAMES, known, poolFor, get mine() { return mine; }, todays, stats: name => dailyLog()[name] ? statsOf(name) : null};
+if (location.hostname === 'localhost') window.geo = {famous, pointRow, special, get round() { return round; }, view, W, GAMES, known, poolFor, get mine() { return mine; }, todays, stats: name => dailyLog()[name] ? statsOf(name) : null};
