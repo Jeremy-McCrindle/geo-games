@@ -45,6 +45,12 @@ light or dark, high contrast, giving up, challenging a friend by link, moving st
 
 Distance is always the gap between the nearest borders, or between cities when the answer is a city.
 
+## Without seeing the screen
+
+Every game can be played by keyboard and followed by a screen reader. `speak()` says what the page shows only as a picture: the verdict on
+a guess, where Pinpoint's pin rests, the piece of flag just uncovered, and how the round ended. Flags describes the main colours of each piece shown,
+read from the picture itself, and never symbols, which could give more away than the picture does. A friend's squares are also put in words.
+
 ## Games
 
 Each game teaches one thing that no other game here does, and a round ends with the answer on a map and something worth

@@ -41,7 +41,7 @@
 
 <header>
   <a id="back" href="#" aria-label="All games"><svg aria-hidden="true"><use href="#i-back"/></svg></a>
-  <h1 id="title">Geo Games</h1>
+  <h1 id="title" tabindex="-1">Geo Games</h1>
   <nav aria-label="Game">
     <button id="open-help" aria-label="How to play"><svg aria-hidden="true"><use href="#i-help"/></svg></button>
     <button id="open-stats" aria-label="Statistics"><svg aria-hidden="true"><use href="#i-stats"/></svg></button>
@@ -90,12 +90,12 @@
       <button class="pill" type="submit">Guess</button>
     </form>
     <p id="say" role="status"></p><p id="spoken" class="quiet" role="status"></p>
-    <div id="board"><canvas id="canvas" role="img"></canvas>
+    <div id="board"><canvas id="canvas" role="application"></canvas>
       <div id="flag" role="img" hidden><img alt=""><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <p id="flag-error" hidden>The flag did not load. <button class="link">Try again</button></p></div>
     <figure id="photo" hidden><img alt=""><p>The photo did not load.</p></figure>
     <div id="slide" hidden>
-      <output id="size-now" for="size"></output>
+      <output id="size-now" for="size" aria-live="off"></output>
       <div><button id="fewer" type="button" aria-label="Fewer people">−</button><input id="size" type="range" step="1" aria-label="Number of people"><button id="more" type="button" aria-label="More people">+</button></div>
     </div>
     <div id="note" hidden></div>
