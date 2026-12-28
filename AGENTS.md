@@ -5,9 +5,9 @@ Daily geography guessing games, as a static web app on GitHub Pages. Read
 
 ## Rules
 
-- **The live site is public**, although the repo is private: anyone with the link can open what
-  `main` publishes. Keep the user's name, private notes and secrets out of it. A static site
-  cannot keep a secret, so any key in the bundle is public.
+- **The repo and the live site are public**: every branch, commit, issue and pull request can be read by anyone, and stays
+  in the history. Keep private notes, secrets, links to private tools and personal details out of all of them. The user's
+  name is in `LICENSE`; keep it off the site.
 - **Serve from a subpath.** The site lives at `/geo-games/`, so root-relative URLs such as
   `/app.js` break there.
 - **Work on a branch** and reach `main` through a pull request. Every push to `main` deploys.

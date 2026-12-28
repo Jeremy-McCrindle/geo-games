@@ -12,7 +12,7 @@
 | Names people type (aliases) | Written by hand in the build script | Ours |
 | Libre Franklin 6.0.0 (`site/fonts/`) | npm `@fontsource-variable/libre-franklin` | OFL 1.1, in `site/fonts/OFL.txt` |
 | `web-design-guidelines` skill, commit `434b7f9` | [vercel-labs/web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines) | MIT |
-| `d3-geo` 3.1.1, `d3-array` 3.2.4, `topojson-client` 3.1.0 | npm | ISC |
+| `d3-geo` 3.1.1, `d3-array` 3.2.4, `topojson-client` 3.1.0 | npm | ISC, and MIT for a part of `d3-geo`, in `site/licences.txt` |
 
 `node tools/build-data.mjs <folder with those three .geojson files>` rebuilds
 `site/world.json`: simplified shapes, 195 countries with neighbours and capitals,
