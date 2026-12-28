@@ -1,15 +1,16 @@
 // Pinpoint: five places to find on a blank map, up to 100 points each.
-import {daily, pick, km, shuffled} from './kit.js';
+import {daily, pick, km, shuffled, hash} from './kit.js';
 
 export const PLACES = 5, BEST = PLACES * 100;
 const GROUPS = [['Africa'], ['Asia'], ['Europe'], ['North America'], ['South America', 'Oceania']];
 
-/** One place from each part of the world, the best known first. A daily puzzle works through
- *  each list in turn. `later` starts half a list further on, so two kinds of puzzle never share a country on the same day. */
-export function places(list, salt, seed, day, later) {
-  return GROUPS.map(g => { const some = list.filter(c => g.includes(c.cont)), s = salt + g[0]; return day ? daily(some, s, seed, later ? some.length >> 1 : 0) : pick(some, s + (later ? 'later' : ''), seed); })
+/** One place from each part of the world, the best known first. A daily puzzle works through each list in turn. */
+export function places(list, salt, seed, day) {
+  return GROUPS.map(g => { const some = list.filter(c => g.includes(c.cont)); return day ? daily(some, salt + g[0], seed) : pick(some, salt + g[0], seed); })
     .sort((a, b) => b.pop - a.pop || (a.id < b.id ? -1 : 1));
 }
+/** Which of the five ask for the capital: every other one, or all ('c') or none ('l'). */
+export const mixed = (seed, kind) => Array.from({length: PLACES}, (_, i) => kind ? kind === 'c' : (i + hash('mixed' + seed)) % 2 === 1);
 /** Five places from a chosen part of the world. */
 export const placesFrom = (list, salt, seed) => shuffled(list, salt + seed).slice(0, PLACES).sort((a, b) => b.pop - a.pop || (a.id < b.id ? -1 : 1));
 /** From a pin to a country: the distance to its nearest border and where that is, or 0 inside it. */

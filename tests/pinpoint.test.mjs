@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {player} from './helper.mjs';
 
-const aim = (p, where) => p.page.evaluate(w => { const i = geo.round.guesses.length, c = geo.round.answer.places[i]; [geo.view.lon, geo.view.lat] = w === 'city' ? [c.cap[1], c.cap[2]] : w === 'inside' ? c.center : w; }, where);
+const aim = (p, where) => p.page.evaluate(w => { const i = geo.round.guesses.length, c = geo.round.answer.places[i]; [geo.view.lon, geo.view.lat] = w === 'right' ? geo.round.answer.city[i] ? [c.cap[1], c.cap[2]] : c.center : w; }, where);
 const drop = p => p.page.locator('#drop').tap();
 const stats = (p, n) => p.page.evaluate(n => geo.stats(n), n);
 
@@ -15,20 +15,17 @@ test('distances and points', async () => {
   assert.equal(r.inside, 0); assert.ok(r.dover > 25 && r.dover < 45, r.dover); assert.ok(r.lesotho < 60, r.lesotho); assert.ok(r.seam < 600, r.seam); assert.ok(Math.abs(r.paris - 343) < 8, r.paris);
   assert.deepEqual(r.pts, [100, 100, 79, 62, 11, 0]);
 });
-test('five perfect pins score 500, survive a reload, and leave the other kind alone', async () => {
+test('five perfect pins score 500, and survive a reload', async () => {
   const p = await player({date: '2027-03-01T12:00'}); await p.go('#pinpoint');
   assert.match((await p.state()).say, /^1 of 5: /);
   assert.equal(new Set(await p.page.evaluate(() => geo.round.answer.places.map(c => c.cont))).size, 5);
-  await aim(p, 'inside'); await drop(p); assert.match((await p.state()).say, /100 points/);
+  await aim(p, 'right'); await drop(p); assert.match((await p.state()).say, /100 points/);
   await p.go('#pinpoint'); assert.match((await p.state()).say, /^2 of 5: /);
-  for (let i = 1; i < 5; i++) { await aim(p, 'inside'); await drop(p); if (i < 4) await drop(p); }
+  for (let i = 1; i < 5; i++) { await aim(p, 'right'); await drop(p); if (i < 4) await drop(p); }
   assert.equal((await stats(p, 'pinpoint')).played, 1, 'the last pin settles the day before the score is shown');
   assert.equal(await p.page.textContent('#drop'), 'See your score'); await drop(p);
   assert.equal(await p.title(), '500 of 500 points'); assert.deepEqual([(await stats(p, 'pinpoint')).streak, (await stats(p, 'pinpoint')).dist], [1, {500: 1}]);
-  await p.page.locator('#panel .close').tap(); await p.go('#pinpoint-capitals');
-  assert.match((await p.state()).say, /^1 of 5: .+, /); assert.equal(await stats(p, 'pinpoint-capitals'), null);
-  await aim(p, 'city'); await drop(p); assert.match((await p.state()).say, /100 points/);
-});
+  });
 test('tapping jumps to a spot and dragging does not drop', async () => {
   const p = await player(); await p.go('#pinpoint/p1');
   const box = await p.page.locator('#canvas').boundingBox(), before = await p.page.evaluate(() => geo.view.lon);
@@ -37,16 +34,19 @@ test('tapping jumps to a spot and dragging does not drop', async () => {
   await p.page.evaluate(() => { document.querySelector('#drop').click(); document.querySelector('#drop').click(); });
   assert.match((await p.state()).say, /points/, 'a double tap does not skip the result'); assert.equal((await p.state()).n, 1);
 });
-test('the two kinds never share a country on a day', async () => {
-  const p = await player();
-  assert.equal(await p.page.evaluate(() => { let same = 0; for (let i = 0; i < 400; i++) { const d = new Date(Date.UTC(2026, 11, 26 + i)).toISOString().slice(0, 10), of = n => geo.GAMES[n].puzzle(d, true).places.map(c => c.id), a = of('pinpoint'); same += of('pinpoint-capitals').filter(x => a.includes(x)).length; } return same; }), 0);
+test('a day mixes countries and capitals, and unlimited can be either', async () => {
+  const p = await player(), cities = s => p.page.evaluate(s => geo.GAMES.pinpoint.puzzle(s, s.length === 10).city.filter(Boolean).length, s);
+  for (const d of ['2027-01-01', '2027-01-02', '2027-01-03']) assert.ok([2, 3].includes(await cities(d)));
+  assert.deepEqual([await cities('abcdef-c'), await cities('abcdef-l'), await cities('abcdef-exc')], [5, 0, 5]);
+  await p.go(''); await p.page.locator('#games .more').nth(3).tap(); await p.page.locator('.seg.three label', {hasText: 'Capitals'}).tap(); await p.page.locator('#panel .pill').tap(); await p.page.waitForFunction(() => geo.round);
+  assert.match(await p.page.evaluate(() => geo.round.seed), /^[a-z0-9]{6}-c$/); assert.match((await p.state()).say, /^1 of 5: .+, capital of /);
 });
 test('a challenge is won by the higher score', async () => {
   const name = n => `{"theme":"auto","units":"km","contrast":"normal","name":"${n}"}`, [sam, kim] = await Promise.all([player(), player()]);
   await sam.page.evaluate(x => localStorage.setItem('geo.prefs', x), name('Sam'));
-  await sam.go('#pinpoint-capitals/p2'); for (let i = 0; i < 5; i++) { await aim(sam, i ? 'city' : [0, -80]); await drop(sam); await drop(sam); }
+  await sam.go('#pinpoint/p2'); for (let i = 0; i < 5; i++) { await aim(sam, i ? 'right' : [0, -80]); await drop(sam); await drop(sam); }
   await sam.page.locator('#done button', {hasText: 'Challenge'}).tap();
   await kim.go('#' + await sam.link()); assert.match(await kim.page.textContent('#panel-body'), /Sam: 4\d\d of 500 points/); await kim.page.locator('#panel .pill').tap();
-  for (let i = 0; i < 5; i++) { await aim(kim, 'city'); await drop(kim); await drop(kim); }
+  for (let i = 0; i < 5; i++) { await aim(kim, 'right'); await drop(kim); await drop(kim); }
   assert.equal(await kim.title(), 'You win'); assert.match(await kim.page.innerText('.scores'), /You[\s\S]*500[\s\S]*Sam[\s\S]*4\d\d/);
 });

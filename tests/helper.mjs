@@ -5,7 +5,7 @@ import {after} from 'node:test';
 import {open} from '../tools/shot.mjs';
 import {files} from '../tools/list-files.mjs';
 
-const TYPES = {html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'application/manifest+json', woff2: 'font/woff2'};
+const TYPES = {html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'application/manifest+json', woff2: 'font/woff2', webp: 'image/webp'};
 /** Lets a test play a new version, a broken server or a stalled one. `edit` changes files, and `bad` says how some fail. */
 /** A file as this server gives it, with the test's edits. */
 async function content(path) {
@@ -38,7 +38,7 @@ export async function player({date, help = false} = {}) {
   if (date) await page.clock.setFixedTime(new Date(date));
   await page.addInitScript(() => { window.sent = []; navigator.share = d => { window.sent.push(d.text); return Promise.resolve(); }; });
   await page.goto(URL0); await ready(page);
-  if (!help) await page.evaluate(() => ['countries', 'capitals', 'shapes', 'flags', 'routes', 'pinpoint', 'clues', 'quiz', 'higher'].forEach(n => localStorage.setItem('geo.seen.' + n, 'true')));
+  if (!help) await page.evaluate(() => ['countries', 'routes', 'neighbours', 'pinpoint', 'quiz', 'population', 'flags', 'landmarks'].forEach(n => localStorage.setItem('geo.seen.' + n, 'true')));
   const me = {
     page, close,
     at: d => page.clock.setFixedTime(new Date(d)),

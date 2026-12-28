@@ -17,7 +17,7 @@ test('each miss uncovers one more piece, the same ones for everyone, and the end
   assert.equal(await count(a), 1); assert.equal(await shown(a), await shown(b));
   for (let i = 0; i < 5; i++) { await a.guess(wrong[i]); assert.equal(await count(a), i + 2); }
   assert.equal((await a.state()).over, null, 'the whole flag is seen before the last guess');
-  await b.guess(wrong[0]); await b.win(); assert.equal(await count(b), 6); assert.equal((await b.state()).over, 'won');
+  await b.guess(wrong[0]); await b.win(); assert.ok(await b.page.isVisible('#done img'), 'the whole flag'); assert.ok(await b.page.isVisible('#canvas'), 'and where the country is'); assert.equal((await b.state()).over, 'won');
 });
 test('a new round never shows more than its first piece, with animations on', async () => {
   const {page, close} = await open(URL0, 'phone'); await ready(page);

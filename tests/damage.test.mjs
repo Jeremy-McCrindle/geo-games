@@ -7,7 +7,7 @@ const put = (p, k, v) => p.page.evaluate(([k, v]) => localStorage.setItem('geo.'
 
 test('odd links and damaged saved data never leave an empty page', async () => {
   const p = await player({date: '2027-01-05T12:00'}), day = '2027-01-05'; const errors = []; p.page.on('pageerror', e => errors.push(e.message));
-  for (const h of ['#constructor', '#__proto__', '#toString/x', '#hasOwnProperty/c/a']) { await p.go(h); assert.equal(await p.page.locator('#games .day').count(), 6, h); }
+  for (const h of ['#constructor', '#__proto__', '#toString/x', '#hasOwnProperty/c/a']) { await p.go(h); assert.equal(await p.page.locator('#games .day').count(), 4, h); }
   for (const [k, v, h] of [['prefs', {group: 'constructor'}, ''], ['day.countries', {day}, '#countries'], ['day.countries', {day}, ''], ['free.flags', {}, ''], ['boards', {'countries/abc': 5}, '#countries/abc'], ['played', {'countries/abc': {}}, '#countries/abc'],
     ['day.quiz', {day, guesses: Array(9).fill('PER'), over: 'won'}, '#quiz'], ['log', {countries: 5}, '#countries'], ['played', 'null', ''], ['prefs', '{', '']]) {
     await p.page.evaluate(() => localStorage.clear()); await put(p, k, v); await p.go(h); assert.ok(await p.page.evaluate(() => document.querySelectorAll('#games .day').length || geo.round), `${k} ${h}`);
@@ -39,7 +39,7 @@ test('impossible scores are dropped from a challenge, and scores can be removed'
 test('added progress can be undone, and a full device says it is not saving', async () => {
   const {pack} = await import('../site/progress.js'), p = await player({date: '2027-01-05T12:00'}); await p.go('#countries'); await p.win(); const before = await p.page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
   await p.go('#move/' + await pack({id: 'zed', name: 'Z\u202Eed', log: {flags: {'2027-01-04': -1}}, today: {}})); assert.doesNotMatch(await p.page.textContent('#panel-body'), /\u202E/); await pill(p, 'Yes').tap(); assert.ok((await take(p, 'log')).flags);
-  const flags = await take(p, 'log'); await put(p, 'log', {...flags, shapes: {'2027-01-05': 2}}); await pill(p, 'Undo').tap(); assert.ok((await take(p, 'log')).shapes, 'a round played since is not undone'); await put(p, 'log', flags);
+  const flags = await take(p, 'log'); await put(p, 'log', {...flags, routes: {'2027-01-05': 2}}); await pill(p, 'Undo').tap(); assert.ok((await take(p, 'log')).routes, 'a round played since is not undone'); await put(p, 'log', flags);
   await pill(p, 'Undo').tap(); await ready(p.page); await p.page.waitForFunction(() => !JSON.parse(localStorage.getItem('geo.log')).flags); assert.equal(await p.page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort())), before);
-  await p.go('#shapes'); await p.page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('full'); }; }); await p.guess('Fiji'); assert.match((await p.state()).toast, /not saving/);
+  await p.go('#countries/zz'); await p.page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('full'); }; }); await p.guess('Fiji'); assert.match((await p.state()).toast, /not saving/);
 });

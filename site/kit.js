@@ -42,14 +42,6 @@ export function search(list, text, keys, n = 6) {
   const hits = list.map(c => ({c, score: score(c)})).filter(x => x.score < 9).sort((a, b) => a.score - b.score || a.c.name.localeCompare(b.c.name));
   return hits.filter(h => h.score < 3 || hits[0].score === 3).slice(0, n);
 }
-/** The outline people know: the mainland with near or sizeable islands, without specks far out at sea. */
-export function outline(c) {
-  if (c.shape.geometry.type === 'Polygon') return c.shape;
-  const main = c.main.geometry, area = d3.geoArea(main), reach = Math.sqrt(area) * .3;
-  const keep = c.shape.geometry.coordinates.filter(p => p === main.coordinates || d3.geoArea({type: 'Polygon', coordinates: p}) > area * .08
-    || main.coordinates[0].some(v => d3.geoDistance(v, p[0][0]) < reach));
-  return {type: 'Feature', geometry: {type: 'MultiPolygon', coordinates: keep}};
-}
 /** A fixed order for a salt, the same on every device. */
 export const shuffled = (list, salt) => list.map(c => [hash(salt + c.id), c]).sort((a, b) => a[0] - b[0] || (a[1].id < b[1].id ? -1 : 1)).map(x => x[1]);
 export const dayNumber = day => Math.round((Date.parse(day) - Date.parse('2026-12-26')) / 864e5);
