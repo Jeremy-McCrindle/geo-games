@@ -61,14 +61,15 @@ test('the joined and thinned maps match the plain shapes from every side', async
     };
     let worst = 0;
     for (let lon = -180; lon < 180; lon += 60) for (const lat of [-85, -30, 0, 45, 85]) for (const k of lat === 0 ? [1, 4] : [1]) {
-      const truth = land(geo.W.shapes, lon, lat, k); for (const m of ['map', 'moving', 'movingClose']) worst = Math.max(worst, Math.abs(land([geo.W[m].land], lon, lat, k) - truth));
+      const truth = land(geo.W.shapes, lon, lat, k); for (const m of ['map', 'moving', 'close']) worst = Math.max(worst, Math.abs(land([geo.W[m].land], lon, lat, k) - truth));
     }
     return worst;
   });
   assert.ok(worst < .03, `land differs by ${worst}`);
 });
 test('the globe draws the light map only while it moves', async () => {
-  const p = await player(); await p.go('#countries/m1'); const which = () => p.page.evaluate(() => ['map', 'moving', 'movingClose'].find(m => geo.W[m] === geo.view.map));
+  const p = await player(); await p.go('#countries/m1'); const which = () => p.page.evaluate(() => ['map', 'moving', 'close'].find(m => geo.W[m] === geo.view.map));
   await p.page.evaluate(() => { geo.view.moved = performance.now() + 5000; geo.view.dirty = true; }); await p.page.waitForFunction(() => geo.view.map === geo.W.moving);
-  await p.page.evaluate(() => { geo.view.moved = -1e3; }); await p.page.waitForFunction(() => geo.view.map === geo.W.map && !geo.view.dirty); assert.equal(await which(), 'map');
+  await p.page.evaluate(() => { geo.view.moved = -1e3; }); await p.page.waitForFunction(() => geo.view.map === geo.W.close && !geo.view.dirty); assert.equal(await which(), 'close', 'the whole globe at rest');
+  await p.page.evaluate(() => { geo.view.k = 4; geo.view.dirty = true; }); await p.page.waitForFunction(() => geo.view.map === geo.W.map && !geo.view.dirty); assert.equal(await which(), 'map', 'every point from close by');
 });

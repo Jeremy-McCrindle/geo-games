@@ -1,6 +1,6 @@
 # Improving the revised games
 
-**Status: parts 1 to 3 are built, and the user approved them for the live site on 2026-12-28. Parts 4 and 5 are still to do.**
+**Status: all five parts are built. The user approved parts 1 to 3 for the live site on 2026-12-28, and the rest of the plan with them.**
 
 Four audits (performance, play, visual design, accessibility) made 38 claims. A different agent then tried to disprove each one, and the
 orchestrator played all eight games and settled the open questions. **22 claims held up, 12 were partly right or overstated, and 4 were matters of taste.**

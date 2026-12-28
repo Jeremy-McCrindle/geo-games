@@ -21,10 +21,23 @@ export async function load() {
     c.keys = [c.name, ...c.alias].map(norm);
     c.capKeys = [c.cap[0], ...c.capAlias].map(norm);
   }
+  // The borders of tiny countries stay whole, or the smallest would be squashed away.
+  const tiny = new Set(), arcs = x => Array.isArray(x) ? x.forEach(arcs) : tiny.add(x < 0 ? ~x : x), rough = (gap, whole) => thin(w.topo, gap, whole);
+  for (const g of w.topo.objects.c.geometries) if (byId.get(g.id)?.tiny) arcs(g.arcs);
+  /** A map with fewer points, and each country's shape from it, worked out when first drawn. */
+  function lighter(gap, whole) {
+    const topo = rough(gap, whole), geometry = new Map(topo.objects.c.geometries.map(g => [g.id, g])), shapes = new Map();
+    return {...layers(topo), shape(c) {
+      if (!shapes.has(c.id)) { const g = topojson.feature(topo, geometry.get(c.id)).geometry, s = solid({coordinates: g.type === 'Polygon' ? [g.coordinates] : g.coordinates}); shapes.set(c.id, s.coordinates.length ? s : c.shape); }
+      return shapes.get(c.id);
+    }};
+  }
   return {
     countries: w.countries, shapes, byId, topo: w.topo,
     // Slow to make, and the home page needs none of them, so each is made when first asked for.
-    get map() { return once('map', () => layers(w.topo)); }, get moving() { return once('moving', () => layers(thin(w.topo, .4))); }, get movingClose() { return once('close', () => layers(thin(w.topo, .12))); },
+    get map() { return once('map', () => ({...layers(w.topo), shape: c => c.shape})); }, get moving() { return once('moving', () => lighter(.4)); },
+    /** Finer: also what the whole globe shows at rest, where its missing points are smaller than a pixel. Every island is still there. */
+    get close() { return once('close', () => lighter(.12, tiny)); },
     /** Kilometres between the nearest borders; 0 when they touch or are the same country. */
     borderKm(a, b) {
       if (a === b) return 0;
@@ -58,18 +71,22 @@ function solid({coordinates}) {
   return {type: 'MultiPolygon', coordinates: coordinates.filter(([outer]) => corners(outer) && real(area(outer)))
     .map(([outer, ...holes]) => [outer, ...holes.filter(h => corners(h) && real(4 * Math.PI - area(h)))])};
 }
-/** The same map with points closer than `gap` degrees left out, quick enough to redraw while it moves. */
-function thin(topo, gap) {
+/** The same map with points closer than `gap` degrees left out, quick enough to redraw while it moves. With `whole`, a set of
+ *  arcs to leave alone, an island too small for that becomes a triangle instead of nothing. */
+function thin(topo, gap, whole) {
   const {scale: [sx, sy], translate: [tx, ty]} = topo.transform;
-  return {type: 'Topology', objects: topo.objects, arcs: topo.arcs.map(arc => {
+  return {type: 'Topology', objects: topo.objects, arcs: topo.arcs.map((arc, n) => {
     let x = 0, y = 0;
     const points = arc.map(([dx, dy]) => [(x += dx) * sx + tx, (y += dy) * sy + ty]);
-    return points.filter((p, i) => {
+    if (whole?.has(n)) return points;
+    const kept = points.filter((p, i) => {
       // Always kept: ends, and the edge the map data runs along 180 degrees and round the pole.
       if (i === 0 || i === points.length - 1 || p[1] < -84 || Math.abs(p[0]) > 179.9) { x = p[0]; y = p[1]; return true; }
       if (Math.hypot((p[0] - x) * Math.cos(p[1] * Math.PI / 180), p[1] - y) < gap) return false;
       x = p[0]; y = p[1]; return true;
     });
+    const last = points.length - 1, island = whole && kept.length < 4 && last > 2 && String(points[0]) === String(points[last]);
+    return island ? [0, Math.round(last / 3), Math.round(last * 2 / 3), last].map(i => points[i]) : kept;
   })};
 }
 /** Today's puzzle: one fixed shuffle of the list, a step a day, so an answer returns only after all the others. */

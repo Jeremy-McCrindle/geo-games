@@ -2,19 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {player, wait} from './helper.mjs';
 
+/** Waits for the words, however slow the machine. */
+const hears = async (p, text) => { await p.page.waitForFunction(t => document.querySelector('#spoken').textContent === t, text).catch(async () => assert.equal(await p.page.textContent('#spoken'), text)); };
 const heard = p => p.page.waitForTimeout(90).then(() => p.page.textContent('#spoken')), focus = p => p.page.evaluate(() => document.activeElement.id || document.activeElement.tagName);
 
 test('Pinpoint can be played by keyboard, and says where the pin is once the map rests', async () => {
   const p = await player({date: '2027-03-01T12:00'}); await p.go('#pinpoint'); await p.page.focus('#canvas'); assert.match(await p.page.getAttribute('#canvas', 'aria-label'), /Enter drops the pin/);
-  await p.page.evaluate(() => { geo.view.lon = 0; geo.view.lat = 0; }); await p.page.keyboard.press('ArrowUp'); await p.page.keyboard.press('ArrowLeft'); await wait(600); assert.equal(await heard(p), 'Pin at 12 degrees north, 12 degrees west');
-  await p.page.keyboard.press('Shift+ArrowRight'); await wait(600); assert.equal(await heard(p), 'Pin at 12 degrees north, 11 degrees west');
-  await p.page.keyboard.press('-'); await wait(600); assert.match(await heard(p), /^Pin at/, 'also after a zoom');
+  await p.page.evaluate(() => { geo.view.lon = 0; geo.view.lat = 0; }); await p.page.keyboard.press('ArrowUp'); await p.page.keyboard.press('ArrowLeft'); await hears(p, 'Pin at 12 degrees north, 12 degrees west');
+  await p.page.keyboard.press('Shift+ArrowRight'); await hears(p, 'Pin at 12 degrees north, 11 degrees west');
+  await p.page.evaluate(() => { document.querySelector('#spoken').textContent = ''; }); await p.page.keyboard.press('+'); await p.page.waitForFunction(() => document.querySelector('#spoken').textContent.startsWith('Pin at'));   // also after a zoom
   await p.page.keyboard.press('ArrowRight'); await p.page.keyboard.press('Enter'); assert.match((await p.state()).say, /km away/); await wait(700); assert.equal(await heard(p), '', 'nothing about the middle of the result');
   await p.go('#countries/abc'); await p.win(); await p.page.locator('#done .pill').first().tap(); await p.page.waitForFunction(() => !geo.round.over); await wait(100); assert.equal(await heard(p), '', 'the last ending is gone');
 });
 test('Routes, Neighbours and the end of a round are spoken', async () => {
-  const p = await player({date: '2027-03-01T12:00'}); await p.go('#routes/d0'); await p.guess('Peru'); assert.equal(await heard(p), 'Peru: no land route'); await p.guess('Laos'); assert.equal(await heard(p), 'Laos: on a shortest route');
-  await p.go('#neighbours'); await p.guess('Fiji'); assert.match(await heard(p), /^Fiji: [\d,]+\skm away$/); await p.go('#countries'); const {answer} = await p.state(); await p.win(); assert.equal(await heard(p), `${answer}. Solved in 1 guess`);
+  const p = await player({date: '2027-03-01T12:00'}); await p.go('#routes/d0'); await p.guess('Peru'); await hears(p, 'Peru: no land route'); await p.guess('Laos'); await hears(p, 'Laos: on a shortest route');
+  await p.go('#neighbours'); await p.guess('Fiji'); assert.match(await heard(p), /^Fiji: [\d,]+\skm away$/); await p.go('#countries'); const {answer} = await p.state(); await p.win(); await hears(p, `${answer}. Solved in 1 guess`);
 });
 test('Flags names the colours of the pieces shown, and never the country', async () => {
   const p = await player(); const seed = await p.page.evaluate(async () => { const k = await import('./kit.js'); for (let i = 0; ; i++) if (k.pick(geo.poolFor('flags', 's' + i), 'flags', 's' + i).id === 'FRA') return 's' + i; });
