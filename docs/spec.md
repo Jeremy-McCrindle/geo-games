@@ -11,7 +11,7 @@ the branch `checkpoint-one`; `docs/adr/0006` says what changed.
 - Each game has a daily puzzle, its own streak, and unlimited play at any time.
 - **Alone:** statistics, streaks and spoiler-free sharing, saved on the device.
 - **Your map:** every country you get right is found; right again a week later, known; right once more a month after that, by heart.
-  A few milestones mark the way. It is on trial until the user says it feels right (`docs/improvements.md`).
+  A few milestones mark the way. The user approved it on 2026-12-28 (`docs/improvements.md`).
 - **Unlimited rounds** can be kept to some continents, and can let small countries in. The choice is remembered.
   Pinpoint can be kept to countries or capitals. Landmarks has its own choice: natural, built or both, and how many of the best known, from 20 to all.
 - **On several devices:** a link carries your daily results to another device, where the two histories are joined.

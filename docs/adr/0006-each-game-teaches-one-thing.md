@@ -13,4 +13,4 @@ What follows from that:
 - Capitals keeps the name `quiz` inside, so its streak goes on. It and Pinpoint now ask other things on a given day, so
   rounds of theirs saved by the first set are cleared once (`edition` in `site/app.js`). Their results stay.
 - Photos are not part of the saved set that works offline. Like flags, each is saved once seen; without it the name is enough to play.
-- The new set can be tried at `/geo-games/revised/` before it replaces the live one. It saves apart from the live games (`geo-trial.`) and has no offline copy.
+- The new set was tried at `/geo-games/revised/` first, saving apart from the live games, and replaced them once the user approved it on 2026-12-28.

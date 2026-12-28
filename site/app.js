@@ -14,8 +14,7 @@ const icon = name => { const s = document.createElementNS('http://www.w3.org/200
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- saved on this device ---------- */
-// The trial version at /revised/ shares this address with the live one, and must not touch what players have saved there.
-const TRIAL = location.pathname.includes('/revised/'), SAVED = TRIAL ? 'geo-trial.' : 'geo.';
+const SAVED = 'geo.';
 const store = {
   get(k, or) { try { return JSON.parse(localStorage.getItem(SAVED + k)) ?? or; } catch { return or; } },
   set(k, v) { try { localStorage.setItem(SAVED + k, JSON.stringify(v)); } catch { if (!unsaved) setTimeout(() => toast('This device is not saving your progress')); unsaved = true; } },   // private window or no room: play on
@@ -1152,5 +1151,5 @@ const opened = dayKey();
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (!$('home').hidden) opened === dayKey() ? home() : nextDay(); else if (stale()) nextDay(); });
 try { startLog(); startAtlas(); } catch (e) { reportError(e); }   // damaged data must not stop the games
 go();
-if (!TRIAL && location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // plays offline; see sw.js
+if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // plays offline; see sw.js
 if (location.hostname === 'localhost') window.geo = {famous, pointRow, special, get round() { return round; }, view, W, GAMES, known, poolFor, get mine() { return mine; }, todays, stats: name => dailyLog()[name] ? statsOf(name) : null};

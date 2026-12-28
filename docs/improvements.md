@@ -1,6 +1,6 @@
 # Improving the revised games
 
-**Status: approved by the user on 2026-12-28, with Part 1 on trial: it stays only if it feels right.** It covers the eight games on the `revised-games` branch.
+**Status: parts 1 to 3 are built, and the user approved them for the live site on 2026-12-28. Parts 4 and 5 are still to do.**
 
 Four audits (performance, play, visual design, accessibility) made 38 claims. A different agent then tried to disprove each one, and the
 orchestrator played all eight games and settled the open questions. **22 claims held up, 12 were partly right or overstated, and 4 were matters of taste.**
@@ -156,10 +156,9 @@ the table; an old progress link still works; and the user says it feels right.
 
 ## How it will be built
 
-- One pull request per part, into `revised-games`, reviewed by a fresh agent and published at the trial address.
+- One pull request per part, into `main`, reviewed by a fresh agent. Merging publishes it.
 - Each fault gets a test that fails before the fix. The full suite runs in Chromium and in Safari's engine.
 - Streaks, saved rounds, challenge links and daily puzzles must not change.
-- Going live is issue #25, with a check of a returning player's saved data.
 
 ## Not yet known
 
