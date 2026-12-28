@@ -23,6 +23,8 @@ choices made along the way go in `docs/adr/`.
   country and for guessing populations, and accepted Neighbours. They turned down comparing true sizes. They added
   Landmarks: name the country of seven famous landmarks, with natural and built ones switched on or off, and a pool ordered by
   fame, so that a smaller pool keeps only the best known. The groups Countries and Capitals became Map and Facts.
+- **Added on 2026-12-28:** achievements, done tastefully, with the rate at which they come over time and with use taken into account. Showing what
+  a round taught must feel right, not lazily added on. `docs/improvements.md` holds the approved plan.
 - Single player and multiplayer.
 - Phones first: usually an iPhone, sometimes Android. It must also work on iPad and laptop.
 

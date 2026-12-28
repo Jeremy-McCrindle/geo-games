@@ -1,6 +1,6 @@
 # Improving the revised games
 
-**Status: proposed on 2026-12-28. Nothing here is built yet.** It covers the eight games on the `revised-games` branch.
+**Status: approved by the user on 2026-12-28, with Part 1 on trial: it stays only if it feels right.** It covers the eight games on the `revised-games` branch.
 
 Four audits (performance, play, visual design, accessibility) made 38 claims. A different agent then tried to disprove each one, and the
 orchestrator played all eight games and settled the open questions. **22 claims held up, 12 were partly right or overstated, and 4 were matters of taste.**
@@ -8,27 +8,76 @@ None was invented, but several suggested fixes would have done harm. They are li
 
 The main finding: the games work, but they often hide what you just learned. That comes first.
 
-## Decisions for you
+## Decided by the user
 
-1. **Should statistics stop opening by themselves after a daily game?** Recommended: yes. They cover the map and the facts 1.3 seconds after the round ends.
-   Your streak would appear on the result itself, and the Statistics button stays. Challenge results between friends would still open.
-2. **Should a finished daily game offer the next one you haven't played?** Recommended: yes, as one button such as "Next: Routes". Today you have to go back to the home page.
-3. **When should the revised games replace the live site?** Recommended: after parts 1 to 3, which fix what every player meets. Parts 4 and 5 can follow on the live site.
+1. Statistics stop opening by themselves after a daily game.
+2. A finished daily game offers the next one not yet played.
+3. The revised games go live after parts 1 to 3. Parts 4 and 5 can follow.
+4. **Part 1 is a maybe.** It "would have to feel right and not just make it feel like it's lazily added on". So it is built as one designed ending, tried at the
+   trial address, and kept, changed or dropped on the user's word.
+5. **Achievements are wanted**, done tastefully, with the rate at which they come over time and with use worked out first.
 
-## Part 1: Show what the round taught
+## Part 1: One ending, and your own map
 
-| Change | Why |
+The lesson and the reward are the same thing. Every country you get right is added to **your map**, a globe of your own that fills in over months. A round ends by
+showing the answer on the globe, and then what it added: "New on your map: Kyrgyzstan. 34 of 195."
+
+### The ending, the same in all eight games
+
+1. The globe, with the answer named. Pinpoint, Capitals, Population and Landmarks now show shapes without names. In a trial, 80 of the 83 places in view could be named without overlap.
+2. The result, the fact worth remembering, and the streak in one line.
+3. What changed on your map, in one line. If nothing changed, nothing is said.
+4. One main button: the next daily game not yet played. Share and Challenge a friend stay beside it, and Unlimited below.
+
+Nothing opens by itself over it. Tapping a row turns the globe to that place, because some are on the far side. Wording is put right at the same time:
+"It is Abuja" after "I don't know", "Another shortest route" after a shortest win, "Your seven capitals", "1 point", and the place's name in Pinpoint's result.
+
+### Your map
+
+| Step | How a country gets there |
 |---|---|
-| Statistics no longer open by themselves after a daily round; the result shows the streak (decision 1) | In all eight games the panel hid the answer. `docs/design.md` says a round ends with the answer on a map and something worth remembering. |
-| Name the places on the final map in Pinpoint, Capitals, Population and Landmarks | The maps show coloured shapes with no names. In a trial of 16 rounds, 80 of the 83 places in view could be named without overlap. |
-| Tapping a row in those four games turns the globe to that place and names it | 13 of the 96 places in the trial were on the far side of the globe. |
-| Pinpoint's result names the place: "Germany: 5,589 km away, 6 points" | The name now moves to a list below the button. |
-| "I don't know" is answered "It is Abuja", not "Wrong, it is Abuja" | The list already says "Skipped". |
-| After a shortest win in Routes, say "Another shortest route", or nothing if it is the same one | The example reads like a correction. |
-| "Your seven capitals" instead of "All seven capitals"; "1 point" instead of "1 points" | The heading appears above scores such as 1 of 7. |
-| A button for the next unplayed daily game (decision 2) | It keeps a short session going. |
+| **Found** | You get it right once, in any game, daily or unlimited |
+| **Known** | Right again, at least 7 days later |
+| **By heart** | Right once more, at least 30 days after that |
 
-**Done when:** every daily game, won and lost, ends with the answer visible and nothing over it; every place asked about can be found by name on the map; no result gives away another unfinished daily game.
+Coming back to something after a gap is how it is remembered, and it means the map can't be rushed. A step is never taken away.
+
+"Right" means: the answer of a solved Hot and cold or Flags; each neighbour found; each country on a completed route; a right answer in Capitals or Landmarks;
+50 points or more in Population or Pinpoint.
+
+### Milestones
+
+Few, and all about geography:
+
+- **Found:** 10, 50, 100 and all 195 countries.
+- **A whole continent found**, one for each of the six.
+- **By heart:** the first, then 25, 100 and all 195.
+- **A perfect round**, once for each game.
+
+They appear as a line in the ending when they happen, at most one a round, and are kept on the map's page. There are no pop-ups, confetti, points, levels, sounds or
+reminders, and nothing for merely opening the site. Milestones not yet reached are listed plainly, with how far along you are.
+
+### How fast they come
+
+Simulated over a year, using the real daily puzzles and a guess at how often each kind of player is right. Days until the middle player gets there:
+
+| | Casual: 1 game, 4 days a week | Regular: 3 games, 6 days a week | Keen: all 8, and 3 unlimited | Extreme: all 8, and 30 unlimited |
+|---|---|---|---|---|
+| 10 found | 9 | 2 | 1 | 1 |
+| 50 found | 54 | 11 | 3 | 1 |
+| 100 found | 156 | 30 | 7 | 2 |
+| First by heart | 68 | 42 | 38 | 38 |
+| 25 by heart | 179 | 63 | 42 | 38 |
+| 100 by heart | over a year | 112 | 51 | 41 |
+
+So everyone meets something in the first two weeks, and playing a lot can't skip the wait. The last 66 countries are small ones that only appear when small countries are
+switched on, which leaves keen players something to look for. The figures are estimates; the gaps are two numbers in one place, easy to change.
+
+**Data:** kept on the device and carried by the progress link, keeping the further step of the two devices. Past daily wins in Hot and cold and Flags are added at the
+start, because their answers can be worked out from the date.
+
+**Done when:** every round, won and lost, ends with the answer visible and nothing over it; no ending gives away another unfinished daily game; a year of made-up play matches
+the table; an old progress link still works; and the user says it feels right.
 
 ## Part 2: Always know where you stand
 
