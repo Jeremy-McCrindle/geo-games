@@ -36,8 +36,8 @@ export async function load() {
     countries: w.countries, shapes, byId, topo: w.topo,
     // Slow to make, and the home page needs none of them, so each is made when first asked for.
     get map() { return once('map', () => ({...layers(w.topo), shape: c => c.shape})); }, get moving() { return once('moving', () => lighter(.4)); },
-    /** Finer: also what the whole globe shows at rest, where its missing points are smaller than a pixel. Every island is still there. */
-    get close() { return once('close', () => lighter(.12, tiny)); },
+    /** Finer: also what the whole globe shows at rest, where its missing points hardly show. Every island is still there. */
+    get close() { return once('close', () => lighter(.12, tiny)); }, get movingClose() { return once('movingClose', () => lighter(.12)); },
     /** Kilometres between the nearest borders; 0 when they touch or are the same country. */
     borderKm(a, b) {
       if (a === b) return 0;

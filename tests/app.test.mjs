@@ -61,7 +61,7 @@ test('the joined and thinned maps match the plain shapes from every side', async
     };
     let worst = 0;
     for (let lon = -180; lon < 180; lon += 60) for (const lat of [-85, -30, 0, 45, 85]) for (const k of lat === 0 ? [1, 4] : [1]) {
-      const truth = land(geo.W.shapes, lon, lat, k); for (const m of ['map', 'moving', 'close']) worst = Math.max(worst, Math.abs(land([geo.W[m].land], lon, lat, k) - truth));
+      const truth = land(geo.W.shapes, lon, lat, k); for (const m of ['map', 'moving', 'close', 'movingClose']) worst = Math.max(worst, Math.abs(land([geo.W[m].land], lon, lat, k) - truth));
     }
     return worst;
   });

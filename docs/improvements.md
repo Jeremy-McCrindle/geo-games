@@ -133,7 +133,7 @@ the table; an old progress link still works; and the user says it feels right.
 |---|---|
 | Load the current landmark photo before the next one | Photo in 0.9 instead of 1.4 seconds on a slow connection |
 | Reserve the flag's height | Rows no longer jump by 17 pixels on wide flags |
-| Draw the resting globe in medium detail at normal zoom, always keeping every country | Redraw after a drag falls from 226 to 127 ms on a slowed processor. Without that rule, five tiny countries, Vatican City and Maldives among them, would vanish. |
+| Draw the resting globe in medium detail at normal zoom, always keeping every country | Expected: from 226 to 127 ms after a drag on a slowed processor. Built, it is 25 to 30% faster, because the islands are kept too. Without that rule, five tiny countries, Vatican City and Maldives among them, would vanish. |
 | Lighter shapes for guessed countries while the globe moves | Helps mainly after many guesses: 86 to 53 ms at 45 |
 | On a stalled connection, wait 1.5 seconds for the list of updates instead of 4; keep 4 for the files | A saved copy opens sooner. This changes ADR 0003, and the value needs testing. |
 

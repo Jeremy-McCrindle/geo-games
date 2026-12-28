@@ -703,7 +703,7 @@ function frame(now) {
   // While it moves, draw a lighter map. At rest, the full one is worth its time only from close by.
   const busy = !!cam.move || now - view.moved < 140;
   view.dirty = busy;
-  view.map = view.k > 2.5 ? busy ? W.close : W.map : busy ? W.moving : W.close;
+  view.map = view.k > 2.5 ? busy ? W.movingClose : W.map : busy ? W.moving : W.close;
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); ctx.clearRect(0, 0, view.w, view.h);
   const css = getComputedStyle(document.documentElement), color = n => css.getPropertyValue(n).trim();
   globe(color);
@@ -1188,7 +1188,7 @@ function route() {
   if (!store.get(seen)) { store.set(seen, true); help(!round.over); }
 }
 addEventListener('hashchange', go);
-for (const [i, m] of ['moving', 'close', 'map'].entries()) setTimeout(() => W[m], 600 + i * 300);   // ready before the first game or drag needs them
+for (const [i, m] of ['moving', 'close', 'map', 'movingClose'].entries()) setTimeout(() => W[m], 600 + i * 300);   // ready before the first game or drag needs them
 // Left open past midnight: an unfinished daily round still counts for its own day; a finished one gives way to the new day.
 const stale = () => round?.daily && round.over && round.seed !== dayKey();
 // A page can stay open for days, so a new day also fetches the current version: every device must have the same puzzle.
