@@ -5,7 +5,7 @@
 // in how many languages there is one. A new ranking changes the daily puzzles, so rebuild only knowingly.
 import {createHash} from 'node:crypto';
 import {execFile} from 'node:child_process';
-import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {promisify} from 'node:util';
 const run = promisify(execFile), folder = process.argv[2]; if (!folder) throw new Error('Which folder?');
 const root = new URL('../', import.meta.url), out = new URL('site/landmarks/', root).pathname; mkdirSync(folder, {recursive: true}); mkdirSync(out, {recursive: true});
@@ -39,10 +39,13 @@ async function facts() {
       if (!/^(CC0|CC BY|Public domain|FAL|KOGL)/.test(r.licence)) throw new Error(`${r.article}: ${r.licence}`);
     }
   }
-  return rows.map(({article, item, at, languages, reads, by, licence, page, small}) => ({article, item, at, languages, reads, by, licence, page, small}));
+  return rows.map(({article, photo, item, at, languages, reads, by, licence, page, small}) => ({article, photo, item, at, languages, reads, by, licence, page, small}));
 }
-const saved = `${folder}/facts.json`, known = existsSync(saved) ? JSON.parse(readFileSync(saved)) : null, fresh = known && rows.every((r, i) => known[i]?.article === r.article) ? known : await facts();
-writeFileSync(saved, JSON.stringify(fresh, null, 1)); rows.forEach((r, i) => Object.assign(r, fresh[i], {id: slug(r.article)}));
+// Asks again only when a landmark or its photo is new.
+const saved = `${folder}/facts.json`, known = new Map((existsSync(saved) ? JSON.parse(readFileSync(saved)) : []).map(r => [r.article + '|' + r.photo, r]));
+if (!rows.every(r => known.has(r.article + '|' + r.photo))) { for (const r of await facts()) known.set(r.article + '|' + r.photo, r); writeFileSync(saved, JSON.stringify([...known.values()], null, 1)); }
+for (const r of rows) Object.assign(r, known.get(r.article + '|' + r.photo), {id: slug(r.article)});
+for (const f of readdirSync(out)) if (!rows.some(r => f === r.id + '.webp')) rmSync(out + f);   // left from an older list
 const jobs = [...rows], worker = async () => {
   for (let r; r = jobs.shift();) {
     const from = `${folder}/${createHash('sha1').update(r.photo).digest('hex')}`; if (!existsSync(from)) { writeFileSync(from, Buffer.from(await (await get(r.small)).arrayBuffer())); await pause(.15); }

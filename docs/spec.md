@@ -32,7 +32,10 @@ the branch `checkpoint-one`; `docs/adr/0006` says what changed.
 - A Routes puzzle needs three to six countries and has more than one shortest route. It follows the borders
   in `docs/data.md`, so a border the map leaves neutral, such as Morocco and Mauritania's, cannot be crossed.
 - Typing a country in Capitals does not bring up its capital, unless the capital starts with the country's name, as Kuwait City
-  does. The daily Capitals leaves out the capitals Pinpoint asks for that day, and may ask for one again sooner to do so.
+  does.
+- No game gives away what another asks the same day. The daily Capitals and Population leave out what Pinpoint asks for, and Capitals
+  also what Landmarks mentions, so one may return sooner. The facts at the end of a round leave out what an unfinished daily game asks (`secret`).
+- Challenge links are version 2. A version 1 link to Capitals or Pinpoint, which ask other things now, says that it is too old.
 - Landmarks draws the daily seven from the 100 best known, never two in one country. An unlimited seed ends in `-50n` for the
   50 best-known natural ones, or `-120` for the first 120 of both kinds. A landmark on a border has two right answers.
 - Population gives 100 points within a tenth of the figure, 50 for twice or half, 8 for ten times.

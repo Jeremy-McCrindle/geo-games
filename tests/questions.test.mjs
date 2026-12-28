@@ -33,9 +33,9 @@ test('Quiz marks each answer at once, gives the right one, and scores out of sev
   for (let i = 3; i < 7; i++) { await p.guess(list[i][1]); if (i < 6) await next(); }
   assert.equal((await p.state()).over, 'won'); await next(); assert.equal(await p.title(), '5 of 7 right');
 });
-test('the daily Capitals never asks for one that Pinpoint asks for that day, nor one from the day before', async () => {
+test('the daily Capitals and Population never ask for what Pinpoint or Landmarks shows that day, nor Capitals one from the day before', async () => {
   const p = await player();
-  assert.equal(await p.page.evaluate(() => { let n = 0, before = []; for (let i = 0; i < 300; i++) { const d = new Date(Date.UTC(2026, 11, 26 + i)).toISOString().slice(0, 10), q = geo.GAMES.quiz.puzzle(d, true).places.map(c => c.id), pins = geo.GAMES.pinpoint.puzzle(d, true); n += pins.places.filter((c, i) => pins.city[i] && q.includes(c.id)).length; n += q.filter(x => before.includes(x)).length + 7 - new Set(q).size; before = q; } return n; }), 0);
+  assert.equal(await p.page.evaluate(() => { let n = 0, before = []; for (let i = 0; i < 300; i++) { const d = new Date(Date.UTC(2026, 11, 26 + i)).toISOString().slice(0, 10), q = geo.GAMES.quiz.puzzle(d, true).places.map(c => c.id), pins = geo.GAMES.pinpoint.puzzle(d, true); n += pins.places.filter(c => q.includes(c.id) || geo.GAMES.population.puzzle(d, true).places.includes(c)).length; n += geo.GAMES.landmarks.puzzle(d, true).places.filter(l => l.ids.some(x => q.includes(x) && `${l.name} ${l.fact}`.includes(geo.W.byId.get(x).cap[0]))).length; n += q.filter(x => before.includes(x)).length + 7 - new Set(q).size; before = q; } return n; }), 0);
 });
 test('Population: points by ratio, a slider that starts in the middle, and a score out of 500', async () => {
   assert.deepEqual([[34e6, 34e6], [31e6, 34e6], [68e6, 34e6], [17e6, 34e6], [340e6, 34e6]].map(x => sizePoints(...x)), [100, 100, 50, 50, 8]);
@@ -58,8 +58,8 @@ test('Landmarks: every one has a photo, a country and credit, and the best known
 test('Landmarks: a round, two right answers on a border, and the choice of kind and number', async () => {
   const p = await player({date: '2027-03-01T12:00'}); await p.go('#landmarks'); const next = () => p.page.locator('#drop').tap(), names = await p.page.evaluate(() => Object.fromEntries(geo.W.countries.map(c => [c.id, c.name])));
   const list = await p.page.evaluate(() => geo.round.answer.places); assert.equal(new Set(list.flatMap(l => l.ids)).size, list.flatMap(l => l.ids).length, 'no country twice'); const top = LANDMARKS.slice(0, 100).map(l => l.id); assert.ok(list.every(l => top.includes(l.id)));
-  assert.equal((await p.state()).say, `1 of 7: ${list[0].name}`); assert.ok(await p.page.isVisible('#photo img')); await p.page.waitForFunction(() => document.querySelector('#photo img').naturalWidth > 100); assert.match(await p.page.textContent('#credit'), /^Photo: ./);
-  await p.guess(names[list[0].ids.at(-1)]); assert.match((await p.state()).say, /^Right, /); assert.ok(await p.page.isVisible('#canvas')); assert.equal(await p.page.textContent('#note'), list[0].fact);
+  assert.equal((await p.state()).say, `1 of 7: ${list[0].name}`); assert.ok(await p.page.isVisible('#photo img')); await p.page.waitForFunction(() => document.querySelector('#photo img').naturalWidth > 100);
+  await p.guess(names[list[0].ids.at(-1)]); assert.match((await p.state()).say, /^Right, /); assert.ok(await p.page.isVisible('#canvas')); assert.ok((await p.page.textContent('#note')).startsWith(list[0].fact + 'Photo: '), 'the credit comes after the answer');
   await next(); await p.page.locator('#giveup').tap(); assert.match((await p.state()).say, /^Wrong, it is in /); await next();
   for (let i = 2; i < 7; i++) { await p.guess(names[list[i].ids[0]]); await next(); }
   assert.equal(await p.title(), '6 of 7 right');
@@ -77,6 +77,18 @@ test('Neighbours: finding them all wins, special borders cost nothing, and the f
   await p.go('#neighbours/' + await seed('FRA')); await p.guess('Brazil'); await p.guess('France'); assert.equal((await p.state()).n, 0);
   await p.guess('Spain'); await p.guess('Spain'); assert.match((await p.state()).say, /^1 of 8 found, 4 misses left/); for (const x of ['Fiji', 'Peru', 'Cuba']) await p.guess(x); assert.equal((await p.state()).over, null); await p.guess('Chad'); assert.equal((await p.state()).over, 'lost');
   assert.match(await p.page.textContent('#done'), /Not solved.*Missing: Andorra, Belgium/); await p.go('#neighbours/' + await seed('FRA')); assert.equal((await p.state()).n, 5, 'kept on reload');
+});
+test('Neighbours: every one can be won, and a lost round can still be sent as a challenge', async () => {
+  const p = await player(); assert.deepEqual(await p.page.evaluate(() => geo.poolFor('neighbours', 'aaaaaa-faensox').filter(c => (geo.special[c.id] ?? []).some(x => c.nb.includes(x))).map(c => c.name)), []);
+  await p.page.evaluate(() => localStorage.setItem('geo.prefs', '{"theme":"auto","units":"km","contrast":"normal","name":"Sam"}')); await p.go('#neighbours/n1'); const nb = await p.page.evaluate(() => [geo.round.answer, ...geo.round.answer.nb.map(x => geo.W.byId.get(x))].map(c => c.name));
+  for (const x of ['Fiji', 'Japan', 'Cuba', 'Malta', 'Iceland'].filter(x => !nb.includes(x)).slice(0, 4)) await p.guess(x); assert.equal((await p.state()).over, 'lost'); await p.page.waitForFunction(() => document.activeElement.tagName === 'H2', null, {timeout: 5000});
+  await p.page.locator('#done button', {hasText: 'Challenge'}).tap(); const kim = await player(); await kim.go('#' + await p.link()); assert.equal(await kim.title(), 'Sam challenged you'); assert.match(await kim.page.textContent('#panel-body'), /Sam: Not solved/);
+});
+test('no game gives away what another asks today, and an old challenge for a changed game says so', async () => {
+  const p = await player({date: '2026-12-28T12:00'}), day = '2026-12-28'; await p.go('#quiz');
+  const shared = await p.page.evaluate(d => { const asks = geo.GAMES.population.puzzle(d, true).places.map(c => c.id); return geo.round.answer.places.findIndex(c => asks.includes(c.id)); }, day); assert.ok(shared >= 0, 'a day with a country in both');
+  for (let i = 0; i <= shared; i++) { if (i) await p.page.locator('#drop').tap(); await p.page.locator('#giveup').tap(); } assert.doesNotMatch(await p.page.textContent('#note'), /people/);
+  await p.go('#quiz/c/' + Buffer.from(JSON.stringify([1, day, ['kim', 'Kim', 7, 1, 'xxxxxxx']])).toString('base64url')); assert.equal(await p.title(), 'That challenge is too old');
 });
 test('a link to a game that has gone leads to the one in its place', async () => {
   const p = await player(); for (const [h, now] of [['shapes', 'Hot and cold'], ['clues/abc', 'Capitals'], ['higher/c/xyz', 'Population'], ['pinpoint-capitals', 'Pinpoint']]) { await p.go('#' + h); assert.equal(await p.title(), 'That game has gone', h); assert.match(await p.page.textContent('#panel-body'), new RegExp(now)); }

@@ -24,6 +24,11 @@ test('a day played with the clock ahead does not hold back the days after it', a
   const p = await player({date: '2027-02-01T12:00'}); await p.go('#countries'); await p.win(); await p.at('2027-06-01T12:00'); await p.go('#countries'); await p.win();
   await p.at('2027-02-02T12:00'); await p.go('#countries'); await p.guess('Fiji'); await p.go('#countries'); assert.equal((await p.state()).n, 1, 'guesses are kept'); await p.win(); assert.deepEqual([(await p.stats()).streak, (await p.stats()).played], [2, 2]);
 });
+test('a saved round that is over but does not say so is settled and counted', async () => {
+  const p = await player({date: '2027-01-05T12:00'}), day = '2027-01-05';
+  const full = await p.page.evaluate(d => ({quiz: geo.GAMES.quiz.puzzle(d, true).places.map(c => c.id).concat('PER'), neighbours: geo.todays('neighbours', d).nb, countries: ['FJI', geo.todays('countries', d).id], flags: geo.known.filter(c => c !== geo.todays('flags', d)).slice(0, 6).map(c => c.id)}), day);
+  for (const [game, guesses] of Object.entries(full)) { await put(p, 'day.' + game, {day, guesses, over: null}); await p.go('#' + game); assert.equal((await p.state()).over, game === 'flags' ? 'lost' : 'won', game); assert.equal(await p.page.evaluate(g => geo.stats(g).played, game), 1, game); }
+});
 test('two tabs do not undo each other', async () => {
   const p = await player(); await p.go(''); const other = await p.page.context().newPage(); await other.goto(p.page.url().split('#')[0]); await ready(other);
   await put(p, 'prefs', {theme: 'dark', units: 'km', contrast: 'normal', name: 'Sam'}); await other.evaluate(() => { location.hash = '#countries'; }); await other.waitForFunction(() => geo.round); assert.equal((await take(p, 'prefs')).name, 'Sam');
@@ -31,8 +36,8 @@ test('two tabs do not undo each other', async () => {
 });
 test('impossible scores are dropped from a challenge, and scores can be removed', async () => {
   const p = await player(), id = '#quiz/c/';
-  await p.go(id + code([1, 'abc123', ['bad', 'Bad', 500, 1, 'x']])); assert.equal(await p.title(), 'That link is incomplete');
-  await p.go(id + code([1, 'abc124', ['bad', 'Bad', 500, 1, 'x'], ['kim', 'Kim', 7, 1, 'xxxxxxx']])); assert.equal(await p.title(), 'Kim challenged you');
+  await p.go(id + code([2, 'abc123', ['bad', 'Bad', 500, 1, 'x']])); assert.equal(await p.title(), 'That link is incomplete');
+  await p.go(id + code([2, 'abc124', ['bad', 'Bad', 500, 1, 'x'], ['kim', 'Kim', 7, 1, 'xxxxxxx']])); assert.equal(await p.title(), 'Kim challenged you');
   await p.go('#countries/c/' + code([1, 'abc125', ['kim', 'Kim', 7, 1, '012345x']])); await pill(p, 'Play').tap(); await p.win(); await p.title(); await p.page.locator('#panel button', {hasText: 'Remove these scores'}).tap();
   await p.go('#countries/abc125'); assert.equal(await p.page.evaluate(() => geo.round.board.length), 0);
 });

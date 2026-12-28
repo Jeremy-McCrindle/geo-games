@@ -117,12 +117,14 @@ GAMES.routes = {
 /** Neighbours: every country that shares a land border with the one shown. `n` is how many guesses missed. */
 const MISSES = 4, misses = n => n === 0 ? 'no misses' : n === 1 ? '1 miss' : `${n} misses`;
 // Borders that exist only through a distant or disputed part, or meet at a point. Neither right nor wrong.
-const special = {FRA: ['BRA', 'SUR', 'NLD'], NLD: ['FRA'], ESP: ['MAR', 'GBR'], MRT: ['MAR'], AFG: ['IND'], NAM: ['ZWE'], ZWE: ['NAM'], MKD: ['ALB'], MNE: []};
+const special = {FRA: ['BRA', 'SUR', 'NLD'], NLD: ['FRA'], ESP: ['MAR', 'GBR'], MRT: ['MAR'], AFG: ['IND'], NAM: ['ZWE'], ZWE: ['NAM'], BRA: ['FRA']};
+/** A country's name inside a sentence. */
+const named = c => (['USA', 'GBR', 'ARE', 'NLD', 'PHL', 'BHS', 'GMB', 'MDV', 'COM', 'SYC', 'SLB', 'MHL', 'DOM', 'COD', 'COG', 'CAF'].includes(c.id) ? 'the ' : '') + c.name;
 const found = () => round.guesses.filter(c => round.answer.nb.includes(c.id)).length;
 GAMES.neighbours = {
   ...country, title: 'Neighbours', line: 'Name bordering countries', tile: '#8fcfc0', board: 'globe', borders: true, max: 0,
   tally: () => round.guesses.length - found(), mark: c => round.answer.nb.includes(c.id) ? 'x' : 0,
-  first: () => { const n = round.answer.nb.length, left = MISSES - tally(); return !round.guesses.length ? `Which ${n} countries border ${round.answer.name}?` : `${found()} of ${n} found, ${left} ${left === 1 ? 'miss' : 'misses'} left`; },
+  first: () => { const n = round.answer.nb.length, left = MISSES - tally(); return !round.guesses.length ? `Which ${n} countries border ${named(round.answer)}?` : `${found()} of ${n} found, ${left} ${left === 1 ? 'miss' : 'misses'} left`; },
   row: (i, latest) => { const c = round.guesses[i], ok = round.answer.nb.includes(c.id); return questionRow(ok, latest, c.name, ok ? 'Borders it' : `${far(W.borderKm(c, round.answer))} away`); },
   bands: [[0, 0, 'None'], [1, 1, '1'], [2, 2, '2'], [3, 3, '3']],
   how: ['Name every country that shares a land border with the one on the globe, in any order.', `The ${MISSES}th wrong country ends the round.`, 'Overseas parts do not count, so France does not border Brazil.'],
@@ -145,22 +147,25 @@ const typed = {
   ...questions, quiz: true, count: QUIZ, raw: x => x === null || W.byId.has(x), tally: () => round.guesses.filter((_, i) => right(i)).length, mark: (g, i) => right(i) ? 'x' : 0,
   outcome: n => `${n} of ${QUIZ} right`, short: n => `${n} of ${QUIZ}`, bands: [[0, 1, '0–1'], [2, 3, '2–3'], [4, 5, '4–5'], [6, 6, '6'], [7, 7, '7']],
 };
+/** Countries that the day's Pinpoint asks the player to find, and, for Capitals, those whose capital its Landmarks mentions. */
+const shownToday = (day, capitals) => [...GAMES.pinpoint.puzzle(day, true).places, ...capitals ? GAMES.landmarks.puzzle(day, true).places.flatMap(l => GAMES.landmarks.places(l).filter(c => mentions(l, c))) : []];
+const mentions = (l, c) => `${l.name} ${l.fact}`.includes(c.cap[0]);
 GAMES.quiz = {
   ...typed, title: 'Capitals', line: `Name ${QUIZ} capitals`, tile: '#8ab8e6', board: 'globe', ok: (c, x) => x === c.id, spot: city, caption: c => c.cap[0],
   label: c => c.places ? c.name : c.cap[0], keys: c => c.capKeys, ask: 'Capital city',
-  puzzle: (seed, day) => { const pins = day ? GAMES.pinpoint.puzzle(seed, true) : null; return {id: 'quiz', name: 'All seven capitals', places: bySize(setOf(poolFor('quiz', seed), 'quiz', seed, day, QUIZ, pins ? pins.places.filter((_, i) => pins.city[i]) : []))}; },
+  puzzle: (seed, day) => ({id: 'quiz', name: 'All seven capitals', places: bySize(setOf(poolFor('quiz', seed), 'quiz', seed, day, QUIZ, day ? shownToday(seed, true) : []))}),
   first: () => { const i = asked(), c = round.answer.places[i]; return !round.shown ? `${i + 1} of ${QUIZ}: ${c.name}` : right(i) ? `Right, ${c.cap[0]}` : `Wrong, it is ${c.cap[0]}`; },
-  after: c => `${c.name} has ${people(c.people)} people and is in ${c.cont}.`,
+  after: c => [`${c.name} is in ${c.cont}${secret('population', c) ? '' : ` and has ${people(c.people)} people`}.`],
   row: (i, latest) => { const c = round.answer.places[i], said = round.guesses[i]; return questionRow(right(i), latest, `${c.cap[0]}, ${c.name}`, right(i) ? '' : said ? `You said ${W.byId.get(said).cap[0]}` : 'Skipped'); },
   how: ['Name the capital of the country on the globe.', 'You see at once whether you were right, and the answer if not. Then comes the next one.', `${QUIZ} countries, and one answer for each.`],
 };
-const owners = l => l.ids.map(x => W.byId.get(x).name).join(' and ');
+const owners = (l, name = c => c.name) => l.ids.map(x => name(W.byId.get(x))).join(' and ');
 GAMES.landmarks = {
   ...typed, title: 'Landmarks', line: `Say where ${QUIZ} landmarks are`, tile: '#c9b79c', board: 'photo', ok: (l, x) => l.ids.includes(x), spot: l => l.at, caption: l => l.name, places: l => l.ids.map(x => W.byId.get(x)),
   label: c => c.name, keys: c => c.keys, ask: 'Country',
   puzzle: (seed, day) => ({id: 'landmarks', name: 'All seven landmarks', places: setOf(poolFor('landmarks', day ? '' : seed), 'landmarks', seed, day, QUIZ, [], (a, b) => a.ids.some(x => b.ids.includes(x)))}),
-  first: () => { const i = asked(), l = round.answer.places[i]; return !round.shown ? `${i + 1} of ${QUIZ}: ${l.name}` : right(i) ? `Right, ${owners(l)}` : `Wrong, it is in ${owners(l)}`; },
-  after: l => l.fact,
+  first: () => { const i = asked(), l = round.answer.places[i]; return !round.shown ? `${i + 1} of ${QUIZ}: ${l.name}` : right(i) ? `Right, ${owners(l)}` : `Wrong, it is in ${owners(l, named)}`; },
+  after: l => [GAMES.landmarks.places(l).some(c => mentions(l, c) && secret('quiz', c)) ? '' : l.fact, el('small', {}, 'Photo: ', el('a', {href: l.page, target: '_blank', rel: 'noopener'}, l.by), `, ${l.licence}`)],   // not before, as some names give the country away
   row: (i, latest) => { const l = round.answer.places[i], said = round.guesses[i]; return questionRow(right(i), latest, `${l.name}, ${owners(l)}`, right(i) ? '' : said ? `You said ${W.byId.get(said).name}` : 'Skipped'); },
   how: ['Name the country where the landmark is.', 'One that stands on a border has two right answers.', `${QUIZ} landmarks, and one answer for each. Today’s come from the ${DAILY_LANDMARKS} best known.`, 'In Unlimited, choose natural or built ones, and how many of the best known to draw from.'],
 };
@@ -168,13 +173,15 @@ GAMES.population = {
   ...questions, title: 'Population', line: 'Guess how many people', tile: '#b4c0ee', board: 'globe', slide: true, count: SIZES, label: c => c.name, raw: x => Number.isFinite(x) && x > 0 && x < 1e10,
   tally: () => round.guesses.reduce((t, _, i) => t + G.points(i), 0), points: i => sizePoints(round.guesses[i], round.answer.places[i].people), mark: (g, i) => grade(G.points(i)),
   outcome: n => `${num(n)} of ${SIZES * 100} points`, short: n => `${num(n)} points`, bands: GAMES.pinpoint.bands,
-  puzzle: (seed, day) => ({id: 'population', name: 'All five countries', places: setOf(poolFor('population', seed), 'population', seed, day, SIZES)}),
+  puzzle: (seed, day) => ({id: 'population', name: 'All five countries', places: setOf(poolFor('population', seed), 'population', seed, day, SIZES, day ? shownToday(seed) : [])}),
   first: () => { const i = asked(), c = round.answer.places[i]; return !round.shown ? `${i + 1} of ${SIZES}: ${c.name}` : `${people(c.people)}, ${G.points(i)} points`; },
   row: (i, latest) => { const c = round.answer.places[i]; return pointRow(G.points(i), latest, c.name, people(c.people)); },
   how: ['Slide to the number of people you think live in the country. The buttons at each end move one step.', 'Within a tenth scores 100. Twice or half the number scores 50.', 'After each guess you see the two countries closest in size.', `Five countries, ${SIZES * 100} points in all. The figures are World Bank estimates for ${YEAR}.`],
 };
 /** The home page shows one group at a time. */
 const GROUPS = {Map: ['countries', 'routes', 'neighbours', 'pinpoint'], Facts: ['quiz', 'population', 'flags', 'landmarks']};
+/** Games that ask other things than they did before 2027. */
+const CHANGED = ['quiz', 'pinpoint'];
 /** Games that were here before 2027, for old links. */
 const RETIRED = {capitals: 'countries', shapes: 'countries', clues: 'quiz', higher: 'population', 'pinpoint-capitals': 'pinpoint'};
 const groupOf = name => Object.keys(GROUPS).find(g => GROUPS[g].includes(name));
@@ -209,6 +216,7 @@ function begin(name, seed) {
   const done = kept('played'), s = done || !round.daily && kept('going') || saved(slot());
   if (s?.day === round.seed) { round.guesses = G.raw ? s.guesses.filter(G.raw) : s.guesses.map(x => W.byId.get(x)).filter(Boolean); round.over = s.over; if (s.over && !done) keep('played', {guesses: s.guesses, over: s.over}); }
   round.guesses.length = Math.min(round.guesses.length, limit() || 195);
+  if (round.guesses.length && !round.over) { const how = ending(); if (how) record(how); }   // the page closed, or the save was damaged, before it could be settled
   $('q').value = ''; hits = []; showHits();
   if (G.ask) { $('q').placeholder = G.ask + '…'; $('q').setAttribute('aria-label', G.ask); }
   const last = round.guesses.at(-1);
@@ -217,10 +225,17 @@ function begin(name, seed) {
   say(round.over ? '' : G.route || G.scored || G.borders ? G.first : last ? '' : rivals().length ? goal() : G.first);
   paint(false);
 }
+/** How the round has ended, judged by its guesses alone. */
+function ending() {
+  const {guesses, answer} = round;
+  if (G.count) return guesses.length >= G.count ? 'won' : null;
+  if (G.borders ? found() === answer.nb.length : G.route ? land.joined(guesses, answer) : guesses.includes(answer)) return 'won';
+  return G.borders && tally() >= MISSES || limit() && guesses.length >= limit() ? 'lost' : null;
+}
 /** Bring what is being asked about into view, or, for a landmark, where it turned out to be. */
 const aim = now => { const p = round.over && !round.shown ? null : round.answer.places[asked()], c = p && G.places(p)[0]; cam.set(!p || board() !== 'globe' ? null : G.board === 'photo' ? {center: p.at} : c, now, c ? Math.min(2.2, close(c)) : 1); };
 /** Zoom that shows a country with its neighbours. */
-const around = c => Math.max(1, Math.min(4, 1 / Math.sin(Math.min(Math.PI / 2, .06 + Math.max(...c.nb.map(x => d3.geoDistance(c.center, W.byId.get(x).center)))))));
+const around = c => Math.max(1, Math.min(6, 1 / Math.sin(Math.min(Math.PI / 2, .06 + Math.max(...c.nb.map(x => d3.geoDistance(c.center, W.byId.get(x).center)))))));
 const close = c => c.area > 2e6 ? 1 : c.area > 3e5 ? 1.8 : 3;   // how far to zoom in on the answer
 const roundKey = () => `${id}/${round.seed}`;
 /** Files something under this round: 'played' holds your finished rounds, 'boards' your friends' results. */
@@ -312,7 +327,7 @@ function record(how) {
 function present() {
   say(''); if (G.scored) cam.set(null); else if (!G.route && !G.borders) cam.set(round.answer, false, close(round.answer));
   paint(true);
-  const r = round; setTimeout(() => { if (round === r && !$('panel').open && (r.daily || rivals().length)) results(); }, calm.matches ? 300 : 1300);
+  const r = round; setTimeout(() => { if (round === r && !$('panel').open && (r.daily || rivals().length)) results(); else if (round === r && document.activeElement === document.body) $('done').querySelector('h2')?.focus({preventScroll: true}); }, calm.matches ? 300 : 1300);
 }
 
 /* ---------- drawing the page ---------- */
@@ -360,14 +375,14 @@ function pinRow(i, latest) { const r = landed(i); return pointRow(r.points, late
 function paint(moved) {
   document.body.dataset.board = board(); document.body.dataset.rows = G.max ? 'table' : 'list';
   const {guesses, answer} = round, over = !round.shown && round.over, last = guesses.at(-1);   // the last question shows its answer before the score
-  $('title').replaceChildren(G.title); $('title').append(el('small', {}, groupOf(id) + (rivals().length ? ', challenge' : round.daily ? '' : isDay(round.seed) ? ', ' + dayName(round.seed) : ', ' + headerRange(rangeOf(round.seed)))));
+  $('title').replaceChildren(G.title); $('title').append(el('small', {}, groupOf(id) + (rivals().length ? ', challenge' : round.daily ? '' : isDay(round.seed) ? ', ' + dayName(round.seed) : ', ' + (id === 'landmarks' ? 'unlimited' : headerRange(rangeOf(round.seed))))));
   cv.hidden = board() !== 'globe'; $('flag').hidden = board() !== 'flag'; $('flag-error').hidden = true; if (board() === 'flag') flag();
   $('photo').hidden = board() !== 'photo'; if (G.board === 'photo') photo();
   cv.setAttribute('aria-label', G.quiz || G.slide || G.borders ? 'Globe with the country marked. Arrow keys turn it, plus and minus zoom.' : 'Globe showing your guesses, which are also listed below. Arrow keys turn it, plus and minus zoom.');
   cv.tabIndex = board() === 'globe' ? 0 : -1;
   document.body.toggleAttribute('data-pin', !!G.pin); document.body.toggleAttribute('data-big', !!G.quiz || !!G.slide); document.body.toggleAttribute('data-slide', !!G.slide);
   $('slide').hidden = !G.slide || !!over || !!round.shown; $('note').hidden = !!over || !(G.after || G.slide) || !round.shown;
-  if (!$('note').hidden) { const p = answer.places[asked()]; $('note').replaceChildren(...G.slide ? ladder(p, last) : [G.after(p)]); }
+  if (!$('note').hidden) { const p = answer.places[asked()]; $('note').replaceChildren(...G.slide ? ladder(p, last) : G.after(p)); }
   $('drop').hidden = !(G.pin || G.slide || G.quiz && round.shown) || !!over;
   $('drop').textContent = G.count && !round.shown ? G.pin ? 'Drop the pin' : 'Guess' : guesses.length === G.count ? 'See your score' : G.pin ? 'Next place' : 'Next';
   const list = G.scored || G.borders || limit() ? guesses : [...guesses].sort((a, b) => (b === answer) - (a === answer) || G.gap(a, answer) - G.gap(b, answer));
@@ -392,7 +407,12 @@ function acts(inPanel) {
     el('button', {className: 'link', onclick: another}, round.daily ? 'Play unlimited' : 'Play another'));
 }
 /** What is worth remembering about a country. */
-const about = c => `Capital: ${c.cap[0]}. ${people(c.people)} people, in ${c.cont}.` + (G.borders ? '' : c.nb.length ? ` Borders ${listed(c.nb.map(x => W.byId.get(x).name).sort())}.` : ' No land borders.');
+const about = c => (secret('quiz', c) ? '' : `Capital: ${c.cap[0]}. `) + (secret('population', c) ? `In ${c.cont}.` : `${people(c.people)} people, in ${c.cont}.`) + (G.borders || secret('neighbours', c) ? '' : c.nb.length ? ` Borders ${listed(c.nb.map(x => W.byId.get(x).name).sort())}.` : ' No land borders.');
+/** Whether a daily game not yet finished today asks for this, so that no other game gives it away. */
+function secret(name, c) {
+  const today = saved('day.' + name); if (name === id || today?.day === dayKey() && today.over) return false;
+  return name === 'neighbours' ? todays(name, dayKey()) === c : GAMES[name].puzzle(dayKey(), true).places.includes(c);
+}
 const listed = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0];
 /** The answer in words. */
 const reveal = () => G.borders ? round.over === 'won' ? '' : `Missing: ${listed(round.answer.nb.filter(x => !round.guesses.some(c => c.id === x)).map(x => W.byId.get(x).name))}.` : G.route ? `A shortest route: ${land.shortest(round.answer).map(c => c.name).join(', ')}.` : G.scored ? '' : `The answer was ${G.label(round.answer)}.`;
@@ -404,10 +424,19 @@ function unlimited(name) {
 }
 /** A seed whose answer you have not had lately. */
 function freshSeed(name) {
-  const end = endOf(name); let seed = newSeed() + end; if (GAMES[name].puzzle || name === 'routes') return seed;
+  const end = endOf(name); let seed = newSeed() + end; if (name === 'routes') return seed; if (GAMES[name].count) return freshSet(name, end);
   const lately = new Set(Object.keys(store.get('played', {})).filter(k => k.startsWith(name + '/')).slice(-Math.min(40, poolFor(name, 'xxxxxx' + end).length >> 1)).map(k => { const s = k.slice(name.length + 1); return isDay(s) ? todays(name, s) : pick(poolFor(name, s), name, s); }));
   for (let i = 0; i < 30 && lately.has(pick(poolFor(name, seed), name, seed)); i++) seed = newSeed() + end;
   return seed;
+}
+/** A seed for a few questions, with as few as possible of those asked lately. */
+function freshSet(name, end) {
+  const g = GAMES[name], of = seed => g.puzzle(seed, isDay(seed)).places, rounds = Math.max(1, Math.floor(poolFor(name, 'xxxxxx' + end).length / g.count / 2));
+  const lately = new Set(Object.keys(store.get('played', {})).filter(k => k.startsWith(name + '/')).slice(-Math.min(12, rounds)).flatMap(k => { try { return of(k.slice(name.length + 1)); } catch { return []; } }));
+  if (name === 'pinpoint') for (const c of GAMES.quiz.puzzle(dayKey(), true).places) if (secret('quiz', c)) lately.add(c);   // it would name the capital
+  let best = null, least = Infinity;
+  for (let i = 0; i < (lately.size ? 20 : 1) && least; i++) { const seed = newSeed() + end, again = of(seed).filter(p => lately.has(p)).length; if (again < least) { best = seed; least = again; } }
+  return best;
 }
 /** The chosen options as the end of a seed. */
 function endOf(name) {
@@ -452,7 +481,7 @@ function chooseRange(name) {
   function range() { return [...boxes, small].filter(b => b.checked).map(b => b.value).join(''); }
   function count() {
     const r = range(), ok = r.replace('x', '') !== '' && enough(name, r), n = ok ? poolFor(name, 'xxxxxx-' + r).length : 0; play.disabled = !ok;
-    note.textContent = ok ? `${num(n)} ${GAMES[name].route ? 'routes' : 'countries'} to draw from` : `Too few for this game. Add a continent${small.checked ? '' : ', or small countries'}.`;
+    note.textContent = ok ? `${num(n)} ${GAMES[name].route ? 'routes' : 'countries'} to draw from` : `Too few for this game. Add a continent${small.checked || !r || !enough(name, r + 'x') ? '' : ', or small countries'}.`;
   }
   open(`Unlimited ${GAMES[name].title}`, pins ?? '', el('div', {className: 'range'}, ...boxes.map((b, i) => el('label', {}, b, el('span', {}, CONTINENTS[all[i]])))),
     el('label', {className: 'small'}, small, el('span', {}, 'Small countries too')), note, el('div', {className: 'acts'}, play));
@@ -585,6 +614,7 @@ function globe(color) {
     const box = path.bounds(c.main), small = ends.includes(c) && box[1][1] - box[0][1] < 44;   // name a small country from above, not over it
     const [x, mid] = p(c.center), y = small ? box[0][1] - 10 : mid, half = ctx.measureText(c.name).width / 2 + 4, tx = Math.max(half, Math.min(view.w - half, x));
     if (Math.hypot(x - view.w / 2, mid - view.h / 2) > r || G.borders && names.some(n => Math.abs(n.y - y) < 14 && Math.abs(n.x - tx) < n.half + half)) continue;
+    if (G.borders && small) continue;   // the question names it, and above it is another country
     names.push({x: tx, y, half}); ctx.strokeStyle = color('--bg'); ctx.strokeText(c.name, tx, y + 5); ctx.fillStyle = color('--ink'); ctx.fillText(c.name, tx, y + 5);
   }
 }
@@ -649,16 +679,16 @@ for (const [k, by] of [['fewer', -1], ['more', 1]]) $(k).onclick = () => { $('si
 $('size').onkeydown = e => { if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); drop(); } };
 /** The answer between the two countries closest in size, with your guess beside them. */
 function ladder(c, guess) {
-  const near = [...new Set([...known, c])].filter(x => x === c || !unfair.population.includes(x.id)).sort((a, b) => b.people - a.people), i = near.indexOf(c);
+  const near = [...new Set([...known, c])].filter(x => x === c || !unfair.population.includes(x.id) && !round.answer.places.slice(asked()).includes(x))   // not one still to be asked
+    .sort((a, b) => b.people - a.people), i = near.indexOf(c);
   const rows = near.slice(Math.max(0, i - 1), i + 2).map(x => [x.name, x.people, x === c ? 'is' : '']), most = Math.max(guess, ...rows.map(r => r[1]));
   return [['Your guess', guess, 'you'], ...rows].sort((a, b) => b[1] - a[1]).map(([name, n, kind]) => { const bar = el('i'); bar.style.width = 100 * n / most + '%'; return el('div', {className: 'size ' + kind}, el('span', {}, name), el('b', {}, people(n)), bar); });
 }
-/** Landmarks: the photo, and who took it. The next one is fetched early. */
+/** Landmarks: the photo. The next one is fetched early. */
 function photo() {
   const i = asked(), l = round.answer.places[i], next = round.answer.places[i + 1], img = $('photo').querySelector('img'), src = `landmarks/${l?.id}.webp`; if (next && !round.over) new Image().src = `landmarks/${next.id}.webp`;
   if (!l || round.over || img.getAttribute('src') === src) return;
   $('photo').classList.remove('failed'); img.onerror = () => $('photo').classList.add('failed'); img.alt = l.name; img.src = src;
-  $('credit').replaceChildren('Photo: ', el('a', {href: l.page, target: '_blank', rel: 'noopener'}, l.by), `, ${l.licence}`);
 }
 /** The flag under six covers. They come off in an order set by the puzzle, so everyone sees the same pieces. */
 function flag() {
@@ -787,9 +817,9 @@ function startLog() {
   store.set('log', log);
   // Capitals and Pinpoint ask other things than they did before 2027, so rounds saved then no longer fit. Their results are in the log.
   if (store.get('edition') !== 2) {
-    for (const name of ['quiz', 'pinpoint']) {
+    for (const name of CHANGED) {
       for (const slot of ['day.', 'free.']) localStorage.removeItem(SAVED + slot + name);
-      for (const shelf of ['going', 'played']) store.set(shelf, Object.fromEntries(Object.entries(store.get(shelf, {})).filter(([k]) => !k.startsWith(name + '/'))));
+      for (const shelf of ['going', 'played', 'boards']) store.set(shelf, Object.fromEntries(Object.entries(store.get(shelf, {})).filter(([k]) => !k.startsWith(name + '/'))));
     }
     store.set('edition', 2);
   }
@@ -798,7 +828,7 @@ function startLog() {
 function rules() {
   return Object.fromEntries(Object.entries(GAMES).map(([name, g]) => {
     const most = g.count ?? (g.max || (g.route ? 10 : g.borders ? 18 : 195)), valid = x => g.raw ? g.raw(x) : W.byId.has(x);
-    return [name, {low: g.scored || g.borders ? 0 : 1, high: g.borders ? MISSES - 1 : g.pin || g.slide ? BEST : most, loses: !g.scored,
+    return [name, {low: g.scored || g.borders ? 0 : 1, worst: g.borders ? MISSES : undefined, high: g.borders ? MISSES - 1 : g.pin || g.slide ? BEST : most, loses: !g.scored,
       fits: (guesses, n) => guesses.length > 0 && guesses.length <= most && (!g.scored || guesses.length === most) && guesses.every(valid) && (n < 0 || scoreOf(name, dayKey(), guesses) === n)}];
   }));
 }
@@ -894,7 +924,7 @@ function sendChallenge() {
 }
 /** A challenge without the scores its game cannot give, or null if none are left. */
 function possible(name, dare) {
-  const {low, high} = rules()[name], players = dare?.players.filter(p => p.n <= high && (!p.won || p.n >= low));
+  const {low, high, worst = high} = rules()[name], players = dare?.players.filter(p => p.won ? p.n >= low && p.n <= high : p.n <= worst);
   return players?.length ? {...dare, players} : null;
 }
 function results() {
@@ -950,6 +980,7 @@ function route() {
   $('home').hidden = !!game; $('game').hidden = !game;
   if (Object.hasOwn(RETIRED, name)) { history.replaceState(null, '', location.pathname + location.search); home(); const now = GAMES[RETIRED[name]]; return open('That game has gone', el('p', {}, `${now.title} has taken its place.`), el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: () => { location.hash = RETIRED[name]; }}, `Play ${now.title}`))); }
   if (!game) { home(); if (name === 'move') { history.replaceState(null, '', location.pathname + location.search); moveIn(part ?? ''); } return; }
+  const old = part === 'c' && dare?.version === 1 && CHANGED.includes(name); if (old) { $('home').hidden = false; $('game').hidden = true; home(); return open('That challenge is too old', el('p', {}, `${game.title} has changed since it was sent. Play a new round, and send that one.`), el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: () => { location.hash = name; }}, `Play ${game.title}`))); }
   const cut = rangeOf(seed) && !enough(name, rangeOf(seed));   // no game makes such a link, and some could not even start it
   if (isDay(seed) && seed > dayKey()) {   // a friend whose day started sooner
     $('home').hidden = false; $('game').hidden = true; home();
@@ -986,4 +1017,4 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) retur
 try { startLog(); } catch (e) { reportError(e); }   // damaged data must not stop the games
 go();
 if (!TRIAL && location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // plays offline; see sw.js
-if (location.hostname === 'localhost') window.geo = {famous, get round() { return round; }, view, W, GAMES, known, poolFor, get mine() { return mine; }, todays, stats: name => dailyLog()[name] ? statsOf(name) : null};
+if (location.hostname === 'localhost') window.geo = {famous, special, get round() { return round; }, view, W, GAMES, known, poolFor, get mine() { return mine; }, todays, stats: name => dailyLog()[name] ? statsOf(name) : null};
