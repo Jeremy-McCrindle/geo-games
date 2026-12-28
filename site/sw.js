@@ -1,7 +1,7 @@
 // Lets the games open without a connection. A page and all its files come from one complete saved set, so an old file
 // never meets a new one. Opening the page first asks the network whether there is a newer set. See docs/adr/0003.
 // Other sites share this address, so only caches that start with geo-games- are ours.
-const OURS = 'geo-games-', SET = OURS + 'set-', FLAGS = OURS + 'flags', PATIENCE = 4000, SILENCE = 20000;
+const OURS = 'geo-games-', SET = OURS + 'set-', FLAGS = OURS + 'flags', PATIENCE = 4000, REPLY = 1500, SILENCE = 20000;
 const full = u => new URL(u, self.registration.scope).href, PAGE = full('./'), LIST = full('files.json');
 const READY = full('saved-ready'), USED = full('saved-used');   // marks: every file is here; pages may use it
 const serving = new Map();   // which set each open page began with, while this worker lives
@@ -43,8 +43,9 @@ let looking = null;
 /** One look at a time, shared by pages that open together. It ends when nothing has arrived for a while. */
 function look(old) {
   if (looking) return looking;
-  const stop = new AbortController(); let timer; const arrived = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), SILENCE); }; arrived();
-  return looking = gather(old, stop.signal, arrived).finally(() => { clearTimeout(timer); looking = null; });
+  const stop = new AbortController(); let timer; const quiet = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), SILENCE); }; quiet();
+  const mine = {replied: false}; looking = gather(old, stop.signal, () => { mine.replied = true; quiet(); }).finally(() => { clearTimeout(timer); looking = null; });
+  looking.state = mine; return looking;
 }
 
 self.addEventListener('install', e => e.waitUntil((async () => { const set = await look(await current()); if (set) await use(set); await self.skipWaiting(); })()));
@@ -60,7 +61,8 @@ async function page(e) {
   const old = await current(), found = look(old);
   if (!old) { e.waitUntil(found.then(set => set && use(set)).catch(() => {})); return fetch(e.request); }
   e.waitUntil(found.catch(() => {}));
-  try { const set = await Promise.race([found, new Promise((_, no) => setTimeout(no, PATIENCE, new Error('too slow')))]); if (set) await use(set); } catch { /* the saved set, then; a late one waits for the next page */ }
+  // A server that has not even sent the list within REPLY is not going to be quick.
+  try { const set = await Promise.race([found, new Promise((_, no) => { const slow = () => no(new Error('too slow')); setTimeout(slow, PATIENCE); setTimeout(() => found.state.replied || slow(), REPLY); })]); if (set) await use(set); } catch { /* the saved set, then; a late one waits for the next page */ }
   const set = await current(); if (e.resultingClientId) serving.set(e.resultingClientId, set.name);
   return await set.cache.match(PAGE) ?? fetch(e.request);
 }

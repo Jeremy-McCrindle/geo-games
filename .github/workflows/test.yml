@@ -26,7 +26,7 @@ jobs:
   webkit:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -37,7 +37,8 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: npx playwright-core install --with-deps webkit
+      # Takes under a minute, but the download sometimes hangs until the job is stopped.
+      - run: for try in 1 2 3; do timeout -k 10 240 npx playwright-core install --with-deps webkit && exit 0; echo "Try $try did not finish"; done; exit 1
       - run: npm test -- --test-shard=${{ matrix.part }}/3
         env:
           BROWSER: webkit

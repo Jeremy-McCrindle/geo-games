@@ -4,11 +4,13 @@ Accepted 2026-12-26, revised the same day after an audit. Architecture is delega
 
 `site/sw.js` saves the games on the device so they open without a connection. **A page and all its files come from one
 complete saved set.** Opening the page first asks the network for `files.json`, which lists every file and
-its fingerprint. If it has changed, a new set is made from the files that differ and used at once. If anything fails, or
-takes over four seconds, the page opens from the set it had; a set that arrives later is used the next time.
+its fingerprint. If it has changed, a new set is made from the files that differ and used at once. If anything fails, the
+list takes over 1.5 seconds, or all of it over four, the page opens from the set it had; a set that arrives later is used the next time.
 
 - The first version saved file by file. An update cut off part way then left a new file beside an old one, and the
   games did not start, online or off.
+- The 1.5 seconds were added on 2026-12-28. On a connection that hangs, the saved games used to wait the full four. One second would
+  have given more players an old version on a day the puzzles change.
 - A cache-first copy would open faster, but players would keep seeing an old version, and the daily puzzles must
   match on every device.
 - Files are saved as `no-cache`, because a browser may otherwise reuse an old one from memory without asking.

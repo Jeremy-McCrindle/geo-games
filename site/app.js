@@ -700,10 +700,10 @@ function frame(now) {
     if (t === 1) cam.move = null;
   }
   if (!view.dirty || !view.w || cv.hidden) return;
-  // While it moves, draw the lighter map; once it rests, the full one.
+  // While it moves, draw a lighter map. At rest, the full one is worth its time only from close by.
   const busy = !!cam.move || now - view.moved < 140;
   view.dirty = busy;
-  view.map = busy ? (view.k > 2.5 ? W.movingClose : W.moving) : W.map;
+  view.map = view.k > 2.5 ? busy ? W.movingClose : W.map : busy ? W.moving : W.close;
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); ctx.clearRect(0, 0, view.w, view.h);
   const css = getComputedStyle(document.documentElement), color = n => css.getPropertyValue(n).trim();
   globe(color);
@@ -720,7 +720,7 @@ function globe(color) {
   const missed = !over || G.route && over === 'won' ? [] : (G.route ? land.shortest(answer) : G.borders ? answer.nb.map(x => W.byId.get(x)) : [answer]).filter(c => !guesses.includes(c));
   const shown = [...guesses, ...missed, ...ends];
   const tint = c => { if (ends.includes(c)) return color('--ink'); const m = worth(c); return color(m === 'x' ? '--right' : G.borders ? '--miss' : '--h' + m); };
-  for (const c of shown) { ctx.beginPath(); path(c.shape); ctx.fillStyle = tint(c); ctx.globalAlpha = pale && missed.includes(c) ? .4 : 1; ctx.fill(); ctx.globalAlpha = 1; }   // missed countries are paler
+  for (const c of shown) { ctx.beginPath(); path(view.map.shape(c)); ctx.fillStyle = tint(c); ctx.globalAlpha = pale && missed.includes(c) ? .4 : 1; ctx.fill(); ctx.globalAlpha = 1; }   // missed countries are paler
   ctx.lineJoin = 'round'; ctx.strokeStyle = color('--coast'); ctx.lineWidth = .8; ctx.beginPath(); path(view.map.borders); path(view.map.coast); ctx.stroke();
   ctx.restore();
   ctx.beginPath(); ctx.arc(view.w / 2, view.h / 2, r, 0, 7); ctx.strokeStyle = color('--coast'); ctx.lineWidth = 1; ctx.stroke();
@@ -751,7 +751,7 @@ function quizMap(color, p, path, r) {
   const {guesses, answer, shown} = round, over = !shown && round.over, i = asked(), cx = view.w / 2, cy = view.h / 2;
   const good = n => G.slide ? G.points(n) >= 50 : right(n), tint = n => color(shown || over ? (good(n) ? '--right' : '--h3') : '--ink');
   const marked = (over ? [...answer.places.entries()] : [[i, answer.places[i]]]).flatMap(([n, q]) => G.places(q).map(c => [n, c]));
-  for (const [n, c] of marked) { ctx.beginPath(); path(c.shape); ctx.fillStyle = tint(n); ctx.fill(); }
+  for (const [n, c] of marked) { ctx.beginPath(); path(view.map.shape(c)); ctx.fillStyle = tint(n); ctx.fill(); }
   ctx.lineJoin = 'round'; ctx.strokeStyle = color('--coast'); ctx.lineWidth = .8; ctx.beginPath(); path(view.map.borders); path(view.map.coast); ctx.stroke(); ctx.restore();
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.strokeStyle = color('--coast'); ctx.lineWidth = 1; ctx.stroke();
   const dots = [];
@@ -783,7 +783,7 @@ function placeNames(color, p, r, dots, heads = []) {
 /** Pinpoint: only coasts until a pin has landed, then the place, its pin and the gap between them. */
 function pins(color, p, path, r) {
   const {guesses, answer, shown} = round, over = !shown && round.over, which = over ? guesses.map((_, i) => i) : shown ? [guesses.length - 1] : [], here = [view.lon, view.lat], cx = view.w / 2, cy = view.h / 2;
-  for (const i of which) if (!answer.city[i]) { ctx.beginPath(); path(answer.places[i].shape); ctx.fillStyle = color('--right'); ctx.fill(); }
+  for (const i of which) if (!answer.city[i]) { ctx.beginPath(); path(view.map.shape(answer.places[i])); ctx.fillStyle = color('--right'); ctx.fill(); }
   ctx.lineJoin = 'round'; ctx.strokeStyle = color('--coast'); ctx.lineWidth = .8; ctx.beginPath(); path(view.map.coast); if (which.length) path(view.map.borders); ctx.stroke();
   for (const i of which) {
     const {km: d, at} = landed(i);
@@ -829,8 +829,9 @@ function ladder(c, guess) {
 }
 /** Landmarks: the photo. The next one is fetched early. */
 function photo() {
-  const i = asked(), l = round.answer.places[i], next = round.answer.places[i + 1], img = $('photo').querySelector('img'), src = `landmarks/${l?.id}.webp`; if (next && !round.over) new Image().src = `landmarks/${next.id}.webp`;
+  const i = asked(), l = round.answer.places[i], next = round.answer.places[i + 1], img = $('photo').querySelector('img'), src = `landmarks/${l?.id}.webp`;
   if (!l || round.over || img.getAttribute('src') === src) return;
+  img.onload = () => { if (next) new Image().src = `landmarks/${next.id}.webp`; };   // only then, so that it does not hold this one up
   $('photo').classList.remove('failed'); img.onerror = () => $('photo').classList.add('failed'); img.alt = l.name; img.src = src;
 }
 /** The flag under six covers. They come off in an order set by the puzzle, so everyone sees the same pieces. */
@@ -1187,7 +1188,7 @@ function route() {
   if (!store.get(seen)) { store.set(seen, true); help(!round.over); }
 }
 addEventListener('hashchange', go);
-for (const [i, m] of ['map', 'moving', 'movingClose'].entries()) setTimeout(() => W[m], 600 + i * 300);   // ready before the first game or drag needs them
+for (const [i, m] of ['moving', 'close', 'map', 'movingClose'].entries()) setTimeout(() => W[m], 600 + i * 300);   // ready before the first game or drag needs them
 // Left open past midnight: an unfinished daily round still counts for its own day; a finished one gives way to the new day.
 const stale = () => round?.daily && round.over && round.seed !== dayKey();
 // A page can stay open for days, so a new day also fetches the current version: every device must have the same puzzle.
