@@ -15,3 +15,8 @@ working title.
 
 `site/` is published by `.github/workflows/pages.yml` on every push to `main`: plain HTML, CSS and
 JavaScript, with no build step.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). Data, flags, fonts, photos and libraries by others keep their own licences, listed in
+[docs/data.md](docs/data.md).
