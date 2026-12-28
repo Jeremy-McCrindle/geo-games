@@ -13,12 +13,12 @@ test('joining two histories fills gaps, keeps your own result, and changes nothi
   assert.equal(once.added, 2); assert.equal(once.log.flags['2027-01-03'], 5); assert.equal(summary(once.log.flags).streak, 3); assert.equal(combine(once.log, b).added, 0); assert.equal(Object.keys(a.flags).length, 2);
 });
 test('two years of every game fit in a link, and damaged or forged ones are refused or cleaned', async () => {
-  const names = ['countries', 'shapes', 'flags', 'routes', 'higher', 'pinpoint', 'capitals', 'clues', 'quiz', 'pinpoint-capitals'], log = {};
+  const names = ['countries', 'routes', 'neighbours', 'pinpoint', 'quiz', 'population', 'flags', 'landmarks', 'one', 'two'], log = {};
   for (const n of names) { log[n] = {}; for (let i = 0; i < 730; i++) log[n][new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10)] = (i * 7 + n.length) % 9; }
   const rules = Object.fromEntries(names.map(n => [n, {low: 0, high: 500, fits: g => g.length === 1}])), code = await pack({id: 'abc', name: 'Zoë', log, today: {}}), back = await unpack(code, rules, '2030-01-01');
   assert.deepEqual(back.log, log); assert.equal(back.name, 'Zoë'); assert.ok(code.length < 60000, `${code.length} characters`);
   for (const bad of ['', '%%%', 'abc', code.slice(0, -40)]) assert.equal(await unpack(bad, rules, '2030-01-01'), null);
-  const odd = await unpack(await pack({id: 12345, name: 5, log: {flags: {'2027-99-99': 1, '2026-12-25': 1, '2031-01-01': 1, '2027-01-01': 1e9, '2027-01-02': '3', '2027-01-03': 3, '2030-01-01': 2}, quiz: {'2030-01-01': 2}, other: {'2027-01-01': 1}}, today: {flags: {day: '2030-01-01', guesses: [1], over: 'won'}, quiz: {day: '2030-01-01', guesses: [1, 2], over: 'won'}, clues: {day: '2030-01-01', guesses: [1], over: 'won'}}}), rules, '2030-01-01');
+  const odd = await unpack(await pack({id: 12345, name: 5, log: {flags: {'2027-99-99': 1, '2026-12-25': 1, '2031-01-01': 1, '2027-01-01': 1e9, '2027-01-02': '3', '2027-01-03': 3, '2030-01-01': 2}, quiz: {'2030-01-01': 2}, other: {'2027-01-01': 1}}, today: {flags: {day: '2030-01-01', guesses: [1], over: 'won'}, quiz: {day: '2030-01-01', guesses: [1, 2], over: 'won'}, routes: {day: '2030-01-01', guesses: [1], over: 'won'}}}), rules, '2030-01-01');
   assert.deepEqual(odd, {id: null, name: '', log: {flags: {'2027-01-03': 3, '2030-01-01': 2}, quiz: {'2030-01-01': 2}}, today: {flags: {day: '2030-01-01', guesses: [1], over: 'won'}}});
 });
 test('streaks move to a new device, and playing on both joins up', async () => {
@@ -41,12 +41,18 @@ test('results saved by the version before this one are kept', async () => {
   await p.page.evaluate(() => {
     localStorage.clear(); const put = (k, v) => localStorage.setItem('geo.' + k, JSON.stringify(v)), quiz = geo.GAMES.quiz.puzzle('2026-12-26', true).places.map(c => c.id);
     put('stats.countries', {played: 1, won: 1, streak: 1, best: 1, last: '2026-12-26', dist: {2: 1}});
-    put('played', {'countries/2026-12-26': {guesses: ['FJI', 'RWA'], over: 'won'}, 'countries/abc': {guesses: ['FJI'], over: 'won'}, 'shapes/2026-12-26': {guesses: ['FJI'], over: 'lost'}, 'quiz/2026-12-26': {guesses: [...quiz.slice(0, 5), null, 'FJI'], over: 'won'}});
-    put('stats.shapes', {played: 1, won: 0, streak: 0, best: 0, last: null, dist: {}}); put('stats.quiz', {played: 1, won: 1, streak: 1, best: 1, last: '2026-12-26', dist: {5: 1}});
-    put('day.flags', {day: '2026-12-27', guesses: ['FJI', 'AZE'], over: 'won', n: 2});
+    put('played', {'countries/2026-12-26': {guesses: ['FJI', 'RWA'], over: 'won'}, 'countries/abc': {guesses: ['FJI'], over: 'won'}, 'flags/2026-12-26': {guesses: ['FJI'], over: 'lost'}, 'quiz/2026-12-26': {guesses: [...quiz.slice(0, 5), null, 'FJI'], over: 'won'}});
+    put('stats.flags', {played: 1, won: 0, streak: 0, best: 0, last: null, dist: {}}); put('stats.quiz', {played: 1, won: 1, streak: 1, best: 1, last: '2026-12-26', dist: {5: 1}});
+    put('day.routes', {day: '2026-12-27', guesses: ['FJI', 'AZE'], over: 'won', n: 2});
   });
   await p.page.reload(); await ready(p.page);
-  assert.deepEqual(await p.page.evaluate(() => JSON.parse(localStorage.getItem('geo.log'))), {countries: {'2026-12-26': 2}, shapes: {'2026-12-26': -1}, quiz: {'2026-12-26': 5}, flags: {'2026-12-27': 2}});
+  assert.deepEqual(await p.page.evaluate(() => JSON.parse(localStorage.getItem('geo.log'))), {countries: {'2026-12-26': 2}, routes: {'2026-12-27': 2}, quiz: {'2026-12-26': 5}, flags: {'2026-12-26': -1}});
+});
+test('rounds of the two games that changed are cleared once, and their results stay', async () => {
+  const p = await player({date: '2027-01-05T12:00'}), take = k => p.page.evaluate(k => JSON.parse(localStorage.getItem('geo.' + k)), k);
+  await p.page.evaluate(() => { localStorage.clear(); const put = (k, v) => localStorage.setItem('geo.' + k, JSON.stringify(v)); put('log', {quiz: {'2027-01-04': 6}, higher: {'2027-01-04': 9}}); put('day.quiz', {day: '2027-01-05', guesses: ['PER'], over: null}); put('played', {'pinpoint/abc': {guesses: [[1, 2]], over: 'won'}, 'flags/abc': {guesses: ['FJI'], over: 'lost'}}); });
+  await p.go('#quiz'); assert.equal((await p.state()).n, 0); assert.deepEqual(Object.keys(await take('played')), ['flags/abc']); assert.deepEqual(await take('log'), {quiz: {'2027-01-04': 6}, higher: {'2027-01-04': 9}});
+  await p.page.keyboard.press('Escape'); await p.guess('Lima'); await p.go('#quiz'); assert.equal((await p.state()).n, 1, 'only once');
 });
 test('the totals of the older version decide what is rebuilt', () => {
   const old = {played: 4, won: 3, streak: 2, best: 2, last: '2027-01-05', dist: {2: 1, 4: 2}};
@@ -59,13 +65,13 @@ test('a round finished in an old tab is counted, and one finished while the ques
   await p.go('#move/' + link); assert.equal(await p.title(), 'Is this your progress?');
   await p.page.evaluate(() => { localStorage.setItem('geo.log', JSON.stringify({countries: {'2026-12-28': 4}})); }); await p.page.locator('#panel .pill', {hasText: 'Yes'}).tap();
   assert.deepEqual(await p.page.evaluate(() => JSON.parse(localStorage.getItem('geo.log'))), {countries: {'2026-12-28': 4}, flags: {'2026-12-27': 3}}); assert.notEqual(await p.page.evaluate(() => geo.mine), 'zed', 'a device in use keeps its own player');
-  await p.page.evaluate(() => localStorage.setItem('geo.day.shapes', JSON.stringify({day: '2026-12-28', guesses: ['FJI', 'PNG'], over: 'won', n: 2}))); await p.page.reload(); await ready(p.page); assert.equal(await p.page.evaluate(() => geo.stats('shapes').played), 1);
+  await p.page.evaluate(() => localStorage.setItem('geo.day.flags', JSON.stringify({day: '2026-12-28', guesses: ['FJI', 'PNG'], over: 'won', n: 2}))); await p.page.reload(); await ready(p.page); assert.equal(await p.page.evaluate(() => geo.stats('flags').played), 2);
   const code = Buffer.from(JSON.stringify([1, 'ch1', ['zed', 'Zed', 3, 1, '01x'], ['kim', 'Kim', 5, 1, '0123x']])).toString('base64url');
   await p.go('#countries/c/' + code); assert.equal(await p.title(), 'Kim challenged you', 'you do not play against yourself');
 });
 test('a link with impossible rounds cannot break a game', async () => {
   const p = await player({date: '2026-12-28T12:00'}), day = '2026-12-28', t = (guesses, over = 'won') => ({day, guesses, over});
-  const link = await pack({id: 'zed', name: '', log: {quiz: {[day]: 9}, higher: {[day]: 30}, pinpoint: {[day]: 500}, flags: {[day]: 1}, countries: {[day]: 400}, shapes: {'2020-01-01': 1}, clues: {[day]: 2}}, today: {quiz: t(Array(9).fill('PER')), higher: t(Array(30).fill(1)), pinpoint: t(Array(6).fill([0, 0])), flags: t(['XXX']), clues: t([['a'], 5])}});
-  await p.go('#move/' + link); await p.page.locator('#panel .pill', {hasText: 'Yes'}).tap(); assert.deepEqual(await p.page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('geo.log')))), ['flags', 'pinpoint', 'clues']);
-  for (const g of ['quiz', 'higher', 'pinpoint', 'flags', 'clues']) { await p.go('#' + g); assert.equal((await p.page.evaluate(() => geo.round.guesses.length)), 0, g); }
+  const link = await pack({id: 'zed', name: '', log: {quiz: {[day]: 9}, population: {[day]: 501}, neighbours: {[day]: 4}, pinpoint: {[day]: 500}, flags: {[day]: 1}, countries: {[day]: 400}, landmarks: {[day]: 2}}, today: {quiz: t(Array(9).fill('PER')), population: t(Array(5).fill(1e12)), neighbours: t(['FRA']), pinpoint: t(Array(6).fill([0, 0])), flags: t(['XXX']), landmarks: t([['a'], 5])}});
+  await p.go('#move/' + link); await p.page.locator('#panel .pill', {hasText: 'Yes'}).tap(); assert.deepEqual(await p.page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('geo.log')))), ['flags', 'pinpoint', 'landmarks']);
+  for (const g of ['quiz', 'population', 'neighbours', 'pinpoint', 'flags', 'landmarks']) { await p.go('#' + g); assert.equal((await p.page.evaluate(() => geo.round.guesses.length)), 0, g); }
 });

@@ -53,7 +53,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url), key = (url.origin + url.pathname).replace(/\/index\.html$/, '/');
   if (e.request.method !== 'GET' || !key.startsWith(PAGE)) return;
   if (e.request.mode === 'navigate') { if (key === PAGE) e.respondWith(page(e).catch(() => fetch(e.request))); }
-  else if (e.request.cache !== 'reload') e.respondWith((key.startsWith(full('flags/')) ? flag(e, key) : file(e, key)).catch(() => fetch(e.request)));   // 'reload' is Try again, which wants the server's own
+  else if (e.request.cache !== 'reload') e.respondWith((key.startsWith(full('flags/')) || key.startsWith(full('landmarks/')) ? flag(e, key) : file(e, key)).catch(() => fetch(e.request)));   // 'reload' is Try again, which wants the server's own
 });
 async function page(e) {
   const late = (await sets(READY))[0]; if (late && !await late.cache.match(USED)) await use(late).catch(() => {});   // it arrived after the last page had opened; a full device cannot mark it, and keeps the set before
@@ -68,7 +68,7 @@ async function file(e, key) {
   const name = serving.get(e.clientId), set = name && await caches.has(name) ? {cache: await caches.open(name)} : await current();
   return await set?.cache.match(key) ?? fetch(e.request);
 }
-/** Flags are saved as they are seen, and brought up to date for the next time. */
+/** Flags and photos are saved as they are seen, and brought up to date for the next time. */
 async function flag(e, key) {
   const cache = await caches.open(FLAGS), saved = await cache.match(key);
   const fresh = fetch(e.request, {cache: 'no-cache'}).then(r => { if (r.ok) e.waitUntil(cache.put(key, r.clone())); return r; });

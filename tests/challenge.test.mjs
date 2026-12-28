@@ -9,11 +9,11 @@ test('a link round-trips, whatever the name', () => {
   const data = {seed: '2026-12-26', players: [P('a1', 4, true, 'Zoë 🌍'), P('b2', 6, false, '李')]};
   const code = encode(data);
   assert.match(code, /^[\w-]+$/);
-  assert.deepEqual(decode(code), data);
+  assert.deepEqual(decode(code), {version: 2, ...data});
 });
 test('broken and forged links are refused', () => {
   const forge = x => btoa(JSON.stringify(x));
-  for (const bad of ['', '%%%', 'abc', encode({seed: 'x', players: [P('a', 1)]}).slice(0, 12), forge([2, 'x', ['a', 'A', 1, 1, '']]), forge([1, '<b>', ['a', 'A', 1, 1, '']]), forge([1, 'x', ['a', 'A', 1e9, 1, '']]), forge([1, 'x', ['a', 'A', 1, 1, 'red;']]), forge([1, 'x', ['a', 'A', 1, 1, 5]]), forge([1, 'x', [['a'], 'A', 1, 1, '']]), forge([1, 'x'])]) assert.equal(decode(bad), null, bad);
+  for (const bad of ['', '%%%', 'abc', encode({seed: 'x', players: [P('a', 1)]}).slice(0, 12), forge([3, 'x', ['a', 'A', 1, 1, '']]), forge([1, '<b>', ['a', 'A', 1, 1, '']]), forge([1, 'x', ['a', 'A', 1e9, 1, '']]), forge([1, 'x', ['a', 'A', 1, 1, 'red;']]), forge([1, 'x', ['a', 'A', 1, 1, 5]]), forge([1, 'x', [['a'], 'A', 1, 1, '']]), forge([1, 'x'])]) assert.equal(decode(bad), null, bad);
 });
 test('the first result stands, places are shared, unsolved is last', () => {
   assert.equal(merge([P('a', 9)], [P('a', 1), P('b', 2)]).find(p => p.id === 'a').n, 9);

@@ -46,24 +46,22 @@ Distance is always the gap between the nearest borders, or between cities when t
 
 ## Games
 
-The home page has two groups, Countries and Capitals, and shows one at a time; it reopens on the last one used.
-The user asked for this on 2026-12-26 because the list was getting long. A game that exists in both groups keeps
-its name, and the header says which group it is.
+Each game teaches one thing that no other game here does, and a round ends with the answer on a map and something worth
+remembering about it. The user asked for this on 2026-12-27. The home page has two groups, Map and Facts, and shows one at a time; it reopens on the last one used.
 
 | Game | Find | Limit | Feedback |
 |---|---|---|---|
-| Hot and cold (Countries) | the hidden country | none | heat on the globe, distance; closest first |
-| Hot and cold (Capitals) | the hidden capital | none | the same, between cities |
-| Shapes | the country from its outline | 6 | distance, direction, closeness |
+| Hot and cold | the hidden country | none | heat on the globe, distance; closest first |
 | Routes | the countries that join two others by land | the shortest, and 4 more | on a shortest route, one country longer, or off the route |
-| Pinpoint (both) | five countries, or five capitals, on a map with only coasts | 5 pins | distance and up to 100 points each |
-| Clues | the capital, from the outline of its country | 6 | distance, direction, closeness, and an easier clue |
-| Quiz | seven capitals, one at a time | one answer each | right or wrong with the answer, then the next |
-| Higher or lower | whether the next country has more people | until a miss, or 20 | right or wrong with the figure |
-| Flags | the country from its flag, a sixth at a time | 6 | the same, and another piece of the flag |
+| Neighbours | every country that borders this one | 4 misses | borders it, or how far away it is |
+| Pinpoint | five places, some countries and some capitals, on a map with only coasts | 5 pins | distance and up to 100 points each |
+| Capitals | seven capitals, one at a time | one answer each | right or wrong with the answer, then the next |
+| Population | how many people live in five countries, on a slider | one answer each | the figure, up to 100 points, and the two countries closest in size |
+| Flags | the country from its flag, a sixth at a time | 6 | distance, direction, closeness, and another piece of the flag |
+| Landmarks | the country of seven landmarks, from name and photo | one answer each | right or wrong, where it is, and a fact |
 
-Pinpoint and Higher or lower have no typing. In Pinpoint the pin stays in the middle and the map moves under it, so a finger
-never hides the spot. More points win there, and in Quiz and Higher or
-lower; fewer guesses win everywhere else.
+Pinpoint and Population have no typing. In Pinpoint the pin stays in the middle and the map moves under it, so a finger
+never hides the spot. In Population the slider moves in equal ratios, because twice too many is as wrong as half. More points win
+in games of a few questions, fewer misses in Neighbours, and fewer guesses in the rest.
 
 A new game must fit the shell. Add it here first.

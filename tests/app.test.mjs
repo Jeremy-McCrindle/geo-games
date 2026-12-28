@@ -6,17 +6,17 @@ import {open} from '../tools/shot.mjs';
 
 const link = (hash, name) => `${hash}/c/` + Buffer.from(JSON.stringify([1, name, ['sam', 'Sam', 4, 1, '012x']])).toString('base64url');
 
-test('the five guessing games never share a day\'s answer in the first two years', async () => {
+test('the two guessing games never share a day\'s answer in the first two years', async () => {
   const p = await player();
-  assert.equal(await p.page.evaluate(() => { let same = 0; for (let i = 0; i < 730; i++) { const d = new Date(Date.UTC(2026, 11, 27 + i)).toISOString().slice(0, 10); same += 5 - new Set(['countries', 'capitals', 'shapes', 'flags', 'clues'].map(n => geo.todays(n, d).id)).size; } return same; }), 0);
+  assert.equal(await p.page.evaluate(() => { let same = 0; for (let i = 0; i < 730; i++) { const d = new Date(Date.UTC(2026, 11, 27 + i)).toISOString().slice(0, 10); same += 2 - new Set(['countries', 'flags'].map(n => geo.todays(n, d).id)).size; } return same; }), 0);
 });
 test('the home page shows one group at a time and remembers which', async () => {
   const p = await player(), games = () => p.page.$$eval('#games .day', x => x.map(a => a.hash)), on = () => p.page.textContent('#groups [aria-pressed=true]');
-  assert.deepEqual(await games(), ['#countries', '#shapes', '#flags', '#routes', '#higher', '#pinpoint']);
-  await p.page.locator('#groups button', {hasText: 'Capitals'}).tap(); assert.deepEqual(await games(), ['#capitals', '#clues', '#quiz', '#pinpoint-capitals']);
-  await p.go(''); assert.equal(await on(), 'Capitals');
-  await p.go('#flags/x'); await p.go(''); assert.equal(await on(), 'Countries', 'goes back to the group of the game just played');
-  assert.equal(await p.page.evaluate(() => Object.keys(geo.GAMES).length), 10, 'a new game must be added to a group in app.js');
+  assert.deepEqual(await games(), ['#countries', '#routes', '#neighbours', '#pinpoint']);
+  await p.page.locator('#groups button', {hasText: 'Facts'}).tap(); assert.deepEqual(await games(), ['#quiz', '#population', '#flags', '#landmarks']);
+  await p.go(''); assert.equal(await on(), 'Facts');
+  await p.go('#routes/x'); await p.go(''); assert.equal(await on(), 'Map', 'goes back to the group of the game just played');
+  assert.equal(await p.page.evaluate(() => Object.keys(geo.GAMES).length), 8, 'a new game must be added to a group in app.js');
 });
 test('a game opens at the top, whatever was scrolled before', async () => {
   const p = await player(); await p.page.locator('#games .day').last().scrollIntoViewIfNeeded(); await p.page.evaluate(() => scrollTo(0, 999)); await p.page.locator('#games .day').nth(3).tap();
@@ -47,7 +47,7 @@ test('it opens without a connection once it has been opened with one', async () 
   const {page, close} = await open(URL0, 'test'); await ready(page);
   await page.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; });
   await page.reload(); await ready(page); await page.context().setOffline(true);
-  await page.reload(); await ready(page); assert.equal(await page.locator('#games .day').count(), 6); await close();
+  await page.reload(); await ready(page); assert.equal(await page.locator('#games .day').count(), 4); await close();
 });
 test('the joined and thinned maps match the plain shapes from every side', async () => {
   // d3 paints the whole globe for a ring that is squashed, inside out or cut badly at the pole, and only from some angles.

@@ -37,6 +37,6 @@ test('a full table keeps everyone and says so', async () => {
   await p.title(); assert.equal(await p.page.locator('.scores li').count(), MAX_PLAYERS + 1); assert.match(await p.page.textContent('#panel-body'), /table is full/);
 });
 test('a cut-off link says so, even on a first visit', async () => {
-  const p = await player({help: true}); await p.go('#shapes/c/WzEsIj');
+  const p = await player({help: true}); await p.go('#flags/c/WzEsIj');
   assert.equal(await p.title(), 'That link is incomplete'); assert.equal((await p.state()).n, 0);
 });

@@ -3,12 +3,11 @@ import assert from 'node:assert/strict';
 import {player, ready, URL0} from './helper.mjs';
 import {open} from '../tools/shot.mjs';
 
-const GOLDEN = ['RWA IDN PER VNM', 'MEX LKA NLD CRI', 'MEX BLR MMR OMN', 'DNK FRA NIC MOZ', 'MLI-SOM IRQ-KGZ ARE-DEU AUT-KOR', 'SWE YEM KHM KOR', 'RUS CAN MWI TJK NZL', 'NER CUB SWE LAO URY',
-  'ITA TZA AFG AUS SYR SOM NOR', 'DZA HRV POL SLV MWI MYS SEN VEN'];
+const GOLDEN = ['RWA IDN PER VNM', 'DNK FRA NIC MOZ', 'MLI-SOM IRQ-KGZ ARE-DEU AUT-KOR', 'KEN TZA FRA VEN', 'ETH* SAU CUB* NOR URY*', 'TZA AFG PER CMR AUS SYR SOM', 'NER BFA TUN FRA RWA',
+  'gateway-arch schonbrunn-palace borobudur great-wall-of-china mount-fuji colosseum darvaza-gas-crater'];
 const DAYS = ['2026-12-26', '2027-01-01', '2027-01-02', '2028-02-29'];
-const answers = page => page.evaluate(async days => { return [...['countries', 'capitals', 'shapes', 'flags', 'routes', 'clues'].map(n => days.map(d => geo.todays(n, d).id).join(' ')),
-    ...['pinpoint', 'pinpoint-capitals'].map(n => geo.GAMES[n].puzzle(days[0], true).places.map(c => c.id).join(' ')),
-    geo.GAMES.quiz.puzzle(days[1], true).places.map(c => c.id).join(' '), geo.GAMES.higher.puzzle(days[1]).chain.slice(0, 8).map(c => c.id).join(' ')]; }, DAYS);
+const answers = page => page.evaluate(async days => { return [...['countries', 'flags', 'routes', 'neighbours'].map(n => days.map(d => geo.todays(n, d).id).join(' ')),
+    ...['pinpoint', 'quiz', 'population', 'landmarks'].map(n => { const a = geo.GAMES[n].puzzle(days[1], true); return a.places.map((c, i) => c.id + (a.city?.[i] ? '*' : '')).join(' '); })]; }, DAYS);
 
 test('every device gets the same daily puzzle, and an update does not change it', async () => {
   const phone = await player(), laptop = await open(URL0, 'laptop'); await ready(laptop.page);

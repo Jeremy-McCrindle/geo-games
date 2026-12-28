@@ -1,0 +1,189 @@
+# Landmarks for tools/build-landmarks.mjs. Names must not give the country away. Photos must be on Wikimedia Commons under a free licence.
+# Wikipedia article | name shown | country, or countries that all count | n natural, b built | what the player reads after answering | photo
+Eiffel Tower|Eiffel Tower|FRA|b|Built for the 1889 World's Fair in Paris, and meant to stand for only 20 years.|Tour Eiffel Wikimedia Commons (cropped).jpg
+Statue of Liberty|Statue of Liberty|USA|b|A gift from France, dedicated in New York Harbor in 1886.|Front view of Statue of Liberty (cropped).jpg
+Great Wall of China|The Great Wall|CHN|b|A series of walls built over many centuries, the best-known parts by the Ming dynasty.|The Great Wall of China at Jinshanling-edit.jpg
+Taj Mahal|Taj Mahal|IND|b|A marble tomb in Agra, built by Shah Jahan for his wife Mumtaz Mahal.|Taj Mahal (Edited).jpeg
+Colosseum|Colosseum|ITA|b|An arena in Rome from the first century that held tens of thousands of people.|Colosseo 2020.jpg
+Machu Picchu|Machu Picchu|PER|b|An Inca site from the 15th century, about 2,400 metres up in the Andes.|Machu Picchu, 2023 (012).jpg
+Great Pyramid of Giza|Great Pyramid|EGY|b|The tomb of the pharaoh Khufu, about 4,500 years old.|Great Pyramid of Giza - Pyramid of Khufu.jpg
+Petra|Petra|JOR|b|The capital of the Nabataeans, with buildings cut into rose-coloured rock.|The Treasury, Petra, Jordan5.jpg
+Chichen Itza|Chichén Itzá|MEX|b|A Maya city on the Yucatán Peninsula with a stepped pyramid.|Chichen Itza 3.jpg
+Christ the Redeemer (statue)|Christ the Redeemer|BRA|b|It has stood on Corcovado mountain above Rio de Janeiro since 1931.|Christ the Redeemer - Cristo Redentor.jpg
+Stonehenge|Stonehenge|GBR|b|A ring of standing stones in southern England, begun about 5,000 years ago.|Stonehenge2007 07 30.jpg
+Big Ben|Big Ben|GBR|b|The name of the great bell in the clock tower beside the Thames in London.|Elizabeth Tower and the north front of the Palace of Westminster, London.jpg
+Sydney Opera House|Sydney Opera House|AUS|b|Designed by the Danish architect Jørn Utzon and opened in 1973.|Sydney opera house side view.jpg
+Burj Khalifa|Burj Khalifa|ARE|b|At 828 metres, it became the world's tallest building when it opened in Dubai in 2010.|Dubai skyline 2015 (crop).jpg
+Leaning Tower of Pisa|Leaning Tower of Pisa|ITA|b|It began to lean while it was being built in the 12th century, because the ground was soft.|Italy - Pisa - Leaning Tower.jpg
+Angkor Wat|Angkor Wat|KHM|b|A 12th-century temple that appears on its country's flag.|Angkor Wat.jpg
+Acropolis of Athens|The Acropolis|GRC|b|A rocky hill above Athens that holds the Parthenon.|1029 Acropolis of Athens in Greece at night Photo by Giles Laurent.jpg
+Sagrada Família|Sagrada Família|ESP|b|Gaudí's church in Barcelona, under construction since 1882.|Fachada de la Sagrada Familia - 2026 - a.jpg
+Neuschwanstein Castle|Neuschwanstein Castle|DEU|b|A 19th-century castle in Bavaria, built for King Ludwig II.|Schloss Neuschwanstein (45 mm).jpg
+Brandenburg Gate|Brandenburg Gate|DEU|b|An 18th-century gate in Berlin that stood beside the Wall when the city was divided.|Brandenburger Tor abends.jpg
+Hagia Sophia|Hagia Sophia|TUR|b|Built as a cathedral in Istanbul in 537, then a mosque, a museum and again a mosque.|Hagia Sophia (228968325).jpeg
+Saint Basil's Cathedral|Saint Basil's Cathedral|RUS|b|Built on Red Square in Moscow in the 16th century on the orders of Ivan the Terrible.|Saint Basil's Cathedral in Moscow.jpg
+Golden Gate Bridge|Golden Gate Bridge|USA|b|It opened in 1937 across the entrance to San Francisco Bay.|Golden Gate Bridge as seen from Battery East.jpg
+Mount Rushmore|Mount Rushmore|USA|b|The faces of four presidents, carved into a mountain in South Dakota.|Mount Rushmore detail view (100MP).jpg
+Moai|Moai of Easter Island|CHL|b|Stone figures carved by the Rapa Nui people on a remote Pacific island.|AhuTongariki.JPG
+Forbidden City|Forbidden City|CHN|b|The palace of emperors in Beijing for almost 500 years.|Hall of Supreme Harmony (20241127120000).jpg
+Terracotta Army|Terracotta Army|CHN|b|Thousands of clay soldiers buried near Xi'an with the first emperor.|51714-Terracota-Army.jpg
+St. Peter's Basilica|St Peter's Basilica|VAT|b|One of the largest churches in the world, in the world's smallest country.|Basilica di San Pietro in Vaticano September 2015-1a.jpg
+Tower Bridge|Tower Bridge|GBR|b|A bridge over the Thames whose roadway lifts to let ships through.|Tower Bridge at Dawn.jpg
+Alhambra|Alhambra|ESP|b|A palace and fortress in Granada, built by the Nasrid rulers.|Granada - View from Mirador de San Nicolás - 02.jpg
+Mont-Saint-Michel|Mont-Saint-Michel|FRA|b|An abbey on a tidal island in Normandy.|Mont-Saint-Michel vu du ciel.jpg
+Palace of Versailles|Palace of Versailles|FRA|b|The home of Louis XIV, near Paris.|Versailles Palace (FRA) – Equestrian Olympic Venue.jpg
+Notre-Dame de Paris|Notre-Dame|FRA|b|A cathedral that reopened in 2024 after the fire of 2019.|Notre-Dame de Paris, 4 October 2017.jpg
+Trevi Fountain|Trevi Fountain|ITA|b|A fountain in Rome from the 18th century, where visitors throw in coins.|Trevi Fountain - Roma cropped.jpg
+Pompeii|Pompeii|ITA|b|A Roman city buried by the eruption of Vesuvius in the year 79.|Pompeii (4873744179).jpg
+Buckingham Palace|Buckingham Palace|GBR|b|The London home of the British monarch.|Buckingham Palace London Morning 2020 01 (cropped).jpg
+Edinburgh Castle|Edinburgh Castle|GBR|b|A fortress on an extinct volcano above the Scottish capital.|Edinburgh Castle - aerial - 2025-04-19 01 (cropped).jpg
+Petronas Towers|Petronas Towers|MYS|b|Twin towers in Kuala Lumpur, the tallest buildings in the world until 2004.|Kuala Lumpur - panoramio (18).jpg
+Marina Bay Sands|Marina Bay Sands|SGP|b|Three hotel towers joined at the top by a park with a long pool.|Marina Bay Sands (I).jpg
+Borobudur|Borobudur|IDN|b|The largest Buddhist temple in the world, on the island of Java.|Pradaksina.jpg
+Bagan|Bagan|MMR|b|A plain beside the Irrawaddy with more than 2,000 temples and pagodas.|Bagan, Burma.jpg
+Shwedagon Pagoda|Shwedagon Pagoda|MMR|b|A gilded stupa that rises above the city of Yangon.|Shwedagon Pagoda 2017.jpg
+Wat Arun|Wat Arun|THA|b|A temple on the river in Bangkok, named after the Hindu god of dawn.|เจดีย์ประธานทรงปรางค์วัดอรุณ2.jpg
+Fushimi Inari-taisha|Fushimi Inari Shrine|JPN|b|A shrine in Kyoto with thousands of red gates along its paths.|Torii path with lantern at Fushimi Inari Taisha Shrine, Kyoto, Japan.jpg
+Himeji Castle|Himeji Castle|JPN|b|A white castle from the early 17th century, one of the few that survive as they were built.|Himeji castle in may 2015.jpg
+Tokyo Tower|Tokyo Tower|JPN|b|A broadcasting tower from 1958, painted orange and white.|Tokyo Tower 2023.jpg
+Gyeongbokgung|Gyeongbokgung Palace|KOR|b|The main royal palace of the Joseon dynasty, in Seoul.|광화문 월대.jpg
+Potala Palace|Potala Palace|CHN|b|The former winter palace of the Dalai Lamas, in Lhasa.|Potala.jpg
+Golden Temple|Golden Temple|IND|b|The holiest site of the Sikh faith, in Amritsar.|The Golden Temple of Amrithsar 7.jpg
+Hawa Mahal|Hawa Mahal|IND|b|The Palace of the Winds in Jaipur, with hundreds of small windows.|East facade Hawa Mahal Jaipur from ground level (July 2022) - img 01.jpg
+Sigiriya|Sigiriya|LKA|b|The ruins of a palace on top of a rock about 180 metres high.|Sigiriya (141688197).jpeg
+Badshahi Mosque|Badshahi Mosque|PAK|b|A Mughal mosque in Lahore, finished in 1673.|Badshahi Mosque front picture.jpg
+Persepolis|Persepolis|IRN|b|The ceremonial capital of the Persian Empire, burned by Alexander the Great's army.|2018-09-21 Iran, Persepolis, Tachara (from the southeast).jpg
+Kaaba|Kaaba|SAU|b|The building in Mecca that Muslims around the world face in prayer.|The Ka'ba, Great Mosque of Mecca, Saudi Arabia (4).jpg
+Sheikh Zayed Grand Mosque|Sheikh Zayed Grand Mosque|ARE|b|A white marble mosque in Abu Dhabi that opened in 2007.|Sheikh Zayed Mosque Silhouette.jpg
+Baalbek|Baalbek|LBN|b|Some of the largest Roman temples ever built, in the Beqaa Valley.|Temple of Bacchus, Baalbek, Lebanon (49890013476).jpg
+Ziggurat of Ur|Ziggurat of Ur|IRQ|b|A stepped temple about 4,000 years old in ancient Mesopotamia.|Ziggarat of Ur 001.jpg
+Registan|Registan|UZB|b|The heart of Samarkand on the Silk Road, framed by three madrasas.|RegistanSquare Samarkand.jpg
+Hassan II Mosque|Hassan II Mosque|MAR|b|A mosque in Casablanca, built partly over the Atlantic, with a minaret 210 metres high.|Sunshine on mosque Hassan II in Casablanca, Morocco - Flickr - Milamber's portfolio.jpg
+Abu Simbel|Abu Simbel|EGY|b|Temples of Ramesses II, moved uphill in the 1960s to save them from a new lake.|Großer Tempel (Abu Simbel) 31.jpg
+Great Sphinx of Giza|Great Sphinx|EGY|b|A limestone figure with a lion's body and a human head.|Sphinx with the third pyramid.jpg
+Leptis Magna|Leptis Magna|LBY|b|A Roman city on the Mediterranean, birthplace of the emperor Septimius Severus.|Leptis Magna (29) (8288918733).jpg
+Amphitheatre of El Jem|Amphitheatre of El Jem|TUN|b|A Roman arena from the third century, one of the largest outside Italy.|The Amphitheatre of El Jem, built around AD 238 in Thysdrus in Africa Proconsularis, the estimated capacity is 35,000, Tunisia - 52717762494.jpg
+Great Mosque of Djenné|Great Mosque of Djenné|MLI|b|The largest building in the world made of mud brick, replastered by the town every year.|Djenne great mud mosque.jpg
+Church of Saint George, Lalibela|Church of Saint George, Lalibela|ETH|b|A church cut downwards out of solid rock, about 800 years ago.|Lalibela, san giorgio, esterno 24.jpg
+Great Zimbabwe|Great Stone City of the Shona|ZWE|b|A ruined medieval city that gave its country its name.|Conical Tower - Great Enclosure III (33736918448).jpg
+Pyramids of Meroë|Pyramids of Meroë|SDN|b|About 200 steep pyramids built by the rulers of the kingdom of Kush.|NubianMeroePyramids30sep2005(2).jpg
+Robben Island|Robben Island Prison|ZAF|b|The prison island off Cape Town where Nelson Mandela was held for 18 years.|Robben Island - Cape Town, South Africa (3883849594).jpg
+Cape Coast Castle|Cape Coast Castle|GHA|b|A fort on the Gulf of Guinea through which enslaved people were shipped across the Atlantic.|Cape Coast Castle, Cape Coast, Ghana.JPG
+Chapultepec Castle|Chapultepec Castle|MEX|b|A castle on a hill in the capital, once home to an emperor.|Chapultepec Castle Mexico City.webp
+Teotihuacan|Teotihuacan|MEX|b|An ancient city with the Pyramids of the Sun and the Moon.|ZA77 Teotihuacán edo de mex Herberto de la rosa.jpg
+Tikal|Tikal|GTM|b|A Maya city with temples that rise above the rainforest.|Tikal 3.jpg
+Copán|Copán|HND|b|A Maya city known for its carved stone portraits and hieroglyphic stairway.|Copán Stela B.jpg
+Panama Canal|The canal between two oceans|PAN|b|Opened in 1914, it lifts ships 26 metres and saves them the trip round South America.|Panama Canal Gatun Locks.jpg
+Citadelle Laferrière|Citadelle Laferrière|HTI|b|A mountaintop fortress built after the revolution that ended slavery there.|Citadelle Laferrière.jpg
+Morro Castle (Havana)|Castle of the Three Kings of Morro|CUB|b|A fortress that has guarded the entrance to Havana's harbour since the 16th century.|El Moro Havanna Cuba.jpg
+CN Tower|CN Tower|CAN|b|A 553-metre tower in Toronto, once the tallest structure standing on land by itself.|CN Tower from Puente de Luz, Toronto, Ontario, 2025-08-25 01.jpg
+Château Frontenac|Château Frontenac|CAN|b|A grand railway hotel above the St Lawrence in Quebec City.|Château Frontenac 02.jpg
+Empire State Building|Empire State Building|USA|b|The tallest building in the world from 1931 until about 1970.|Empire State Building (aerial view).jpg
+White House|White House|USA|b|The home and office of every president since 1800.|White House north side.JPG
+Hollywood Sign|Hollywood Sign|USA|b|Put up in 1923 to advertise houses, when it read Hollywoodland.|Hollywood sign (8485145044).jpg
+Gateway Arch|Gateway Arch|USA|b|A steel arch in St Louis, as wide as it is tall: 192 metres.|St Louis night expblend cropped.jpg
+Las Lajas Shrine|Las Lajas Shrine|COL|b|A church on a bridge across the canyon of the Guáitara River.|Santuario de Las Lajas, Ipiales, Colombia, 2015-07-21, DD 26-27 HDR.JPG
+Nazca Lines|Nazca Lines|PER|b|Huge drawings on the desert floor, seen best from the air.|Líneas de Nazca, Nazca, Perú, 2015-07-29, DD 49.JPG
+Obelisco de Buenos Aires|El Obelisco|ARG|b|Built in Buenos Aires in 1936, 400 years after the city was first founded.|Panorama Obelisco de Buenos Aires 2019.jpg
+Tiwanaku|Tiwanaku|BOL|b|A city near Lake Titicaca that flourished centuries before the Inca.|PUERTA DEL SOL TIWANAKU.jpg
+Atomium|Atomium|BEL|b|An iron crystal magnified 165 billion times, built in Brussels for Expo 58.|The Atomium during civil twilight (DSCF1135).jpg
+Kinderdijk|Windmills of Kinderdijk|NLD|b|Nineteen windmills from the 18th century that kept low land dry.|KinderdijkMolens02.jpg
+Charles Bridge|Charles Bridge|CZE|b|A stone bridge over the Vltava in Prague, begun in 1357.|Prague 07-2016 view from Lesser Town Tower of Charles Bridge img3.jpg
+Schönbrunn Palace|Schönbrunn Palace|AUT|b|The summer palace of the Habsburgs in Vienna.|Wien - Schloss Schönbrunn.JPG
+Hungarian Parliament Building|Parliament on the Danube|HUN|b|One of the largest parliament buildings in the world, in Budapest.|Hungarian Parliament Building from across the Danube, 2025-01-11.jpg
+Bran Castle|Bran Castle|ROU|b|A castle in Transylvania often linked with the story of Dracula.|Castelul Bran2.jpg
+Wawel Castle|Wawel Castle|POL|b|The castle in Kraków where kings lived for centuries.|Wawel (4).jpg
+Belém Tower|Belém Tower|PRT|b|A 16th-century tower on the Tagus in Lisbon, where ships set out on voyages of discovery.|Torre Belém April 2009-4a.jpg
+Pena Palace|Pena Palace|PRT|b|A bright red and yellow palace on a hill above Sintra.|Sintra - Palacio da Pena (20332995770).jpg
+Chapel Bridge|Chapel Bridge|CHE|b|A covered wooden bridge in Lucerne from the 14th century.|Kapellbruecke.JPG
+Rock of Cashel|Rock of Cashel|IRL|b|A medieval cathedral and round tower on the old seat of the kings of Munster.|Rock of Cashel (49163525453).jpg
+Meteora|Meteora|GRC|b|Monasteries on top of tall pillars of rock.|Meteora's monastery 2.jpg
+Stari Most|Stari Most|BIH|b|A bridge in Mostar from 1566, destroyed in 1993 and rebuilt in 2004.|Mostar Old Town Panorama 2007.jpg
+Rila Monastery|Rila Monastery|BGR|b|The largest Orthodox monastery in its country, high in the mountains.|Rila Monastery, August 2013.jpg
+Kizhi Pogost|Kizhi Pogost|RUS|b|Wooden churches on an island in Lake Onega, one with 22 domes.|Kizhi 06-2017 img08 Pogost view.jpg
+Saint Sophia Cathedral, Kyiv|Saint Sophia Cathedral|UKR|b|A cathedral in Kyiv from the 11th century, famous for its mosaics.|80-391-0151 Kyiv St.Sophia's Cathedral RB 18 2 (cropped).jpg
+Trakai Island Castle|Trakai Island Castle|LTU|b|A brick castle on an island in a lake, home of the grand dukes.|Traku pilis by Augustas Didzgalvis.jpg
+Bled Island|Church on Bled Island|SVN|b|A church on an island in an alpine lake, reached by wooden rowing boats.|Lake Bled from the Mountain.jpg
+Hallgrímskirkja|Hallgrímskirkja|ISL|b|A church in Reykjavík shaped like columns of cooled lava.|Hallgrimskirkja mai 2026.jpg
+Suomenlinna|Suomenlinna|FIN|b|A sea fortress on islands off Helsinki, begun in 1748.|Suomenlinna aerial.JPG
+Vasa (ship)|Warship Vasa|SWE|b|It sank on its first voyage in 1628, and was raised almost whole in 1961.|The Vasa from the Bow.jpg
+Gergeti Trinity Church|Gergeti Trinity Church|GEO|b|A 14th-century church below Mount Kazbek in the Caucasus.|Gergeti Trinity Church 09.23.jpg
+Tatev Monastery|Tatev Monastery|ARM|b|A monastery on the edge of a gorge, reached by one of the longest cable cars in the world.|-2025.05 Татевский монастырь 1.jpg
+Megalithic Temples of Malta|Ġgantija Temples|MLT|b|Stone temples on two Mediterranean islands, some more than 5,000 years old.|Ggantija Temples, Xaghra, Gozo.jpg
+Paro Taktsang|Tiger's Nest Monastery|BTN|b|A monastery on a cliff about 900 metres above the Paro Valley.|Paro Taktsang, Bhutan (edited).jpg
+Boudhanath|Boudhanath|NPL|b|One of the largest stupas in the world, in Kathmandu.|Boudhanath Stupa – A Sacred Buddhist Monument of Kathmandu, Nepal.jpg
+Plain of Jars|Plain of Jars|LAO|b|Thousands of stone jars up to three metres tall, some set in place before 600 BC.|20171115 Plain of Jars Laos 2540 DxO.jpg
+Imperial City of Huế|Imperial City of Huế|VNM|b|The walled palace of the Nguyễn emperors.|Huế (2024) - Meridian Gate - Ngọ Môn (Hoàng thành Huế) - img 02.jpg
+Banaue Rice Terraces|Banaue Rice Terraces|PHL|b|Terraces cut into the mountains by the Ifugao people.|Banaue-terrace.JPG
+Sixty Dome Mosque|Sixty Dome Mosque|BGD|b|A 15th-century brick mosque in Bagerhat, which has more than 60 domes.|Sixty Dome Mosque,Bagerhat.jpg
+Sultan Qaboos Grand Mosque|Sultan Qaboos Grand Mosque|OMN|b|The largest mosque in its country, opened in Muscat in 2001.|Sultan Qaboos Grand Mosque (1).jpg
+Sydney Harbour Bridge|Sydney Harbour Bridge|AUS|b|A steel arch opened in 1932, nicknamed the Coathanger.|Sydney Harbour Bridge-16 October 2025.jpg
+Juche Tower|Juche Tower|PRK|b|A 170-metre tower in Pyongyang with a glowing torch at the top.|Tower of Juche Idea, Pyongyang, North Korea (2909246855).jpg
+Nan Madol|Nan Madol|FSM|b|A ruined city on nearly 100 small artificial islands beside Pohnpei.|Nan madol.jpg
+Grand Canyon|Grand Canyon|USA|n|Carved by the Colorado River, and more than 1,800 metres deep in places.|Canyon River Tree (165872763).jpeg
+Mount Everest|Mount Everest|NPL,CHN|n|The highest mountain above sea level, 8,849 metres, on the border of Nepal and China.|Mt. Everest from Gokyo Ri November 5, 2012.jpg
+Niagara Falls|Niagara Falls|CAN,USA|n|Three waterfalls on the border of Canada and the United States.|3Falls Niagara.jpg
+Mount Fuji|Mount Fuji|JPN|n|A volcano of 3,776 metres that last erupted in 1707.|View of Mount Fuji from Ōwakudani 20211202.jpg
+Mount Kilimanjaro|Mount Kilimanjaro|TZA|n|The highest mountain in Africa, 5,895 metres, and a dormant volcano.|Kilimanjaro from Amboseli.jpg
+Victoria Falls|Victoria Falls|ZMB,ZWE|n|The Zambezi drops more than 100 metres here, on the border of Zambia and Zimbabwe.|Cataratas Victoria, Zambia-Zimbabue, 2018-07-27, DD 04.jpg
+Great Barrier Reef|Great Barrier Reef|AUS|n|The largest coral reef system in the world, about 2,300 kilometres long.|ISS-45 StoryOfWater, Great Barrier Reef, Australia.jpg
+Uluru|Uluru|AUS|n|A sandstone rock 348 metres high, sacred to the Anangu people.|ULURU.jpg
+Matterhorn|Matterhorn|CHE,ITA|n|A peak of 4,478 metres on the border of Switzerland and Italy.|Matterhorn from Domhütte - 2.jpg
+Mont Blanc|Mont Blanc|FRA,ITA|n|The highest mountain in the Alps, about 4,806 metres, on the border of France and Italy.|Mont Blanc Aiguille.jpg
+Iguazu Falls|Iguazú Falls|ARG,BRA|n|A chain of about 275 falls on the border of Argentina and Brazil.|Aerial Foz de Iguaçu 26 Nov 2005.jpg
+Angel Falls|Angel Falls|VEN|n|The highest uninterrupted waterfall in the world, 979 metres in all.|SaltoAngel1.jpg
+Ha Long Bay|Ha Long Bay|VNM|n|More than 1,600 limestone islands rising out of the sea.|Ha Long Bay in 2019.jpg
+Table Mountain|Table Mountain|ZAF|n|A flat-topped mountain above Cape Town.|Table Mountain DanieVDM.jpg
+Mount Vesuvius|Mount Vesuvius|ITA|n|The volcano near Naples that buried Pompeii. It last erupted in 1944.|Il cratere del Vulcano - panoramio.jpg
+Grand Prismatic Spring|Grand Prismatic Spring|USA|n|The largest hot spring in Yellowstone, coloured by bacteria that live in the heat.|Aerial image of Grand Prismatic Spring (view from the south).jpg
+Yosemite Valley|Yosemite Valley|USA|n|A glacial valley in California with granite cliffs and high waterfalls.|Tunnel View, Yosemite Valley, Yosemite NP - Diliff.jpg
+Monument Valley|Monument Valley|USA|n|Sandstone buttes on Navajo land, seen in many western films.|Monument Valley, Utah, USA (23611451292).jpg
+Denali|Denali|USA|n|The highest mountain in North America, 6,190 metres, in Alaska.|Wonder Lake and Denali.jpg
+Giant's Causeway|Giant's Causeway|GBR|n|About 40,000 columns of basalt on the coast of Northern Ireland.|Causeway-code poet-4.jpg
+White Cliffs of Dover|White Cliffs of Dover|GBR|n|Chalk cliffs that face France across the narrowest part of the Channel.|White Cliffs of Dover 02.JPG
+Cliffs of Moher|Cliffs of Moher|IRL|n|Sea cliffs in County Clare that rise to about 214 metres.|Cliffs-Of-Moher-OBriens-From-South.JPG
+Pamukkale|Pamukkale|TUR|n|White terraces left by hot mineral springs. The name means cotton castle.|Pamukkale, Denizli 2026 68.jpg
+Zhangjiajie National Forest Park|Pillars of Zhangjiajie|CHN|n|Tall pillars of sandstone in Hunan, wrapped in forest.|Yangjiajie.jpg
+Lake Baikal|Lake Baikal|RUS|n|The deepest lake in the world, holding about a fifth of its unfrozen fresh water.|Olkhon Island and Lake Baikal.jpg
+Galápagos Islands|Galápagos Islands|ECU|n|Volcanic islands whose animals helped Charles Darwin form his ideas on evolution.|Lobo marino (Zalophus californianus wollebaeki), Punta Pitt, isla de San Cristóbal, islas Galápagos, Ecuador, 2015-07-24, DD 11.JPG
+Salar de Uyuni|Salar de Uyuni|BOL|n|The largest salt flat in the world, which becomes a mirror after rain.|Salar Uyuni au01.jpg
+Perito Moreno Glacier|Perito Moreno Glacier|ARG|n|A glacier in Patagonia whose front breaks into Lake Argentino.|Perito Moreno Glacier 2023.jpg
+Torres del Paine National Park|Torres del Paine|CHL|n|Three granite towers in Patagonia.|Torres del Paine, Laguna Azul 09.jpg
+Sugarloaf Mountain|Sugarloaf Mountain|BRA|n|A granite peak at the mouth of Guanabara Bay, reached by cable car.|Pão de Açucar - Sugarloaf Mountain - Zuckerhut - 2022.jpg
+Cotopaxi|Cotopaxi|ECU|n|One of the highest active volcanoes in the world, 5,897 metres.|Cotopaxi volcano 2008-06-27T1322.jpg
+Great Blue Hole|Great Blue Hole|BLZ|n|A round sinkhole in the sea, about 300 metres across and 125 metres deep.|Great Blue Hole.jpg
+Paricutin|Parícutin|MEX|n|A volcano that began in a farmer's cornfield in 1943.|Paricutin.jpg
+Arenal Volcano|Arenal Volcano|CRI|n|A cone-shaped volcano that was active until 2010.|Arenal volcano (70785p) (cropped).jpg
+Pitons (Saint Lucia)|The Pitons|LCA|n|Two volcanic peaks that rise from the Caribbean Sea, shown on their country's flag.|Pitons-aerial.jpg
+Moraine Lake|Moraine Lake|CAN|n|A lake in the Rockies whose colour comes from rock ground fine by glaciers.|Moraine Lake 17092005.jpg
+Geirangerfjord|Geirangerfjord|NOR|n|A deep fjord with waterfalls called the Seven Sisters.|Geirangerfjord .jpg
+Preikestolen|Preikestolen|NOR|n|The Pulpit Rock, a flat cliff 604 metres above a fjord.|Preikestolen Norge.jpg
+Strokkur|Strokkur|ISL|n|A geyser that erupts every six to ten minutes.|Strokkur Geysir (14135319580) (cropped).jpg
+Plitvice Lakes National Park|Plitvice Lakes|HRV|n|Sixteen lakes joined by waterfalls that flow over natural dams.|Plitvice Lakes National Park (2).jpg
+Mount Olympus|Mount Olympus|GRC|n|The home of the gods in Greek myth, 2,918 metres high.|Olympus National Park 30.jpg
+Teide|Mount Teide|ESP|n|A volcano on Tenerife, 3,715 metres high.|Roque Cinchado und Teide.jpg
+Mount Elbrus|Mount Elbrus|RUS|n|A dormant volcano in the Caucasus, 5,642 metres high.|Mount Elbrus (cropped).jpg
+Mount Ararat|Mount Ararat|TUR|n|A volcano of 5,137 metres, where tradition says Noah's Ark came to rest.|Doğubayazıt, veduta sul monte ararat, 03.jpg
+Ngorongoro Conservation Area|Ngorongoro Crater|TZA|n|A collapsed volcano whose floor is home to thousands of large animals.|Ngorongoro-1001-2.jpg
+Avenue of the Baobabs|Avenue of the Baobabs|MDG|n|A road lined with Grandidier's baobabs, some of them centuries old.|Adansonia grandidieri Pat Hooper.jpg
+Sossusvlei|Dunes of Sossusvlei|NAM|n|Red dunes, the tallest about 325 metres high, around a clay pan.|2011-02-09 066.JPG
+Okavango Delta|Okavango Delta|BWA|n|A river that ends in the desert, where its floods draw great numbers of animals.|Okavango Delta, Botswana1.jpg
+Richat Structure|Eye of the Sahara|MRT|n|Rings of rock about 40 kilometres across, clearest from space.|Richat Structure ISS030-E-12516.jpg
+Lake Retba|Lake Retba|SEN|n|A salty lake near Dakar that can turn pink.|Lac Rose in Senegal.jpg
+Mount Nyiragongo|Mount Nyiragongo|COD|n|A volcano above the city of Goma that has often held a lake of lava.|An aerial view of the towering volcanic peak of Mt. Nyiragongo.jpg
+Lake Assal (Djibouti)|Lake Assal|DJI|n|The lowest point in Africa, 155 metres below the sea, and far saltier than the ocean.|Lake Assal NASA.jpg
+Socotra|Socotra|YEM|n|An island where a third of the plants grow nowhere else.|Socotra satview.jpg
+Darvaza gas crater|Darvaza Gas Crater|TKM|n|A crater in the Karakum Desert where gas has burned for decades, though now it is fading.|Darvasa gas crater panorama.jpg
+Mount Damavand|Mount Damavand|IRN|n|A volcano of about 5,600 metres, the highest in the Middle East.|981012-Damavand-South-IMG 9861-2.jpg
+Mount Bromo|Mount Bromo|IDN|n|An active volcano on Java inside a much larger crater.|Bromo-Semeru-Batok-Widodaren.jpg
+Krakatoa|Krakatoa|IDN|n|Its eruption in 1883 was heard thousands of kilometres away.|Krakatoa eruption lithograph.jpg
+Chocolate Hills|Chocolate Hills|PHL|n|More than 1,200 grassy hills on Bohol that turn brown in the dry season.|Chocolate Hills overview.JPG
+Mayon|Mayon Volcano|PHL|n|A volcano known for its almost perfect cone.|Mount Mayon Cagsawa field view close-up (Busay, Daraga, Albay; 04-21-2023).jpg
+Phi Phi Islands|Phi Phi Islands|THA|n|Limestone islands in the Andaman Sea, one of them the setting of the film The Beach.|KohPhiPhi.JPG
+Seongsan Ilchulbong|Seongsan Ilchulbong|KOR|n|A crater on Jeju Island that rose from the sea about 5,000 years ago.|Seongsan Ilchulbong from the air.jpg
+Milford Sound|Milford Sound|NZL|n|A fjord on the South Island, one of the wettest places on Earth.|Milford Sound (New Zealand).JPG
+Aoraki / Mount Cook|Aoraki / Mount Cook|NZL|n|The highest mountain in its country, 3,724 metres.|Aoraki Mount Cook.JPG
+Twelve Apostles (Victoria)|Twelve Apostles|AUS|n|Limestone stacks beside the Great Ocean Road.|The Twelve Apostles 2011.jpg
+Flaming Cliffs|Flaming Cliffs|MNG|n|Red cliffs in the Gobi where the first nests of dinosaur eggs were identified in the 1920s.|Flaming cliffs 5.jpg
+Charyn Canyon|Charyn Canyon|KAZ|n|A red canyon east of Almaty, part of it called the Valley of Castles.|Charyn Canyon, Kazakhstan 03.jpg
+Mount Yasur|Mount Yasur|VUT|n|A volcano on the island of Tanna that has erupted almost without a break for centuries.|Mount Yasur eruption 2006, Tanna Island, Vanuatu, VAN 0516.jpg
