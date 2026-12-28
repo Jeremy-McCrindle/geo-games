@@ -10,6 +10,8 @@ the branch `checkpoint-one`; `docs/adr/0006` says what changed.
 - **Facts:** Capitals, Population, Flags and Landmarks.
 - Each game has a daily puzzle, its own streak, and unlimited play at any time.
 - **Alone:** statistics, streaks and spoiler-free sharing, saved on the device.
+- **Your map:** every country you get right is found; right again a week later, known; right once more a month after that, by heart.
+  A few milestones mark the way. It is on trial until the user says it feels right (`docs/improvements.md`).
 - **Unlimited rounds** can be kept to some continents, and can let small countries in. The choice is remembered.
   Pinpoint can be kept to countries or capitals. Landmarks has its own choice: natural, built or both, and how many of the best known, from 20 to all.
 - **On several devices:** a link carries your daily results to another device, where the two histories are joined.
@@ -29,6 +31,8 @@ the branch `checkpoint-one`; `docs/adr/0006` says what changed.
   Africa, Europe and small countries, so a challenge asks both players the same. Seeds without it keep their puzzle.
 - Only daily rounds count in statistics. A challenge on today's puzzle is today's puzzle; any other
   challenge is not counted.
+- Your map (`site/atlas.js`) counts unlimited rounds too, and lost ones for what was right in them. It counts to 193: no game asks about Israel or Palestine.
+  The waits are `GAPS`; an excellent round counts only when it is the daily one. The progress link carries the map, and joining keeps the further step.
 - A Routes puzzle needs three to six countries and has more than one shortest route. It follows the borders
   in `docs/data.md`, so a border the map leaves neutral, such as Morocco and Mauritania's, cannot be crossed.
 - Typing a country in Capitals does not bring up its capital, unless the capital starts with the country's name, as Kuwait City

@@ -48,6 +48,8 @@ export async function player({date, help = false} = {}) {
     win: async () => me.guess((await me.state()).answer),
     stats: () => page.evaluate(() => geo.stats('countries')),
     title: async () => { await page.waitForSelector('#panel[open]'); return page.textContent('#panel-title'); },
+    /** The result under the globe, once a round is over. */
+    result: async () => { await page.waitForSelector('#done:not([hidden])'); return page.textContent('#done h2 + p'); },
     link: () => page.evaluate(() => sent.at(-1).split('\n').at(-1).split('#')[1]),
   };
   open_.push(close);

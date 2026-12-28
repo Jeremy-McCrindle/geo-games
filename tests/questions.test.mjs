@@ -29,9 +29,9 @@ test('Quiz marks each answer at once, gives the right one, and scores out of sev
   await p.guess(list[0][1]); assert.equal((await p.state()).say, `Right, ${list[0][1]}`); await next();
   await p.guess(list[0][1]); assert.equal((await p.state()).say, `Wrong, it is ${list[1][1]}`); await next();
   await p.go('#quiz'); assert.equal((await p.state()).say, `3 of 7: ${list[2][0]}`, 'kept on reload');
-  await p.page.locator('#giveup').tap(); assert.match((await p.state()).say, /^Wrong/); await next();
+  await p.page.locator('#giveup').tap(); assert.match((await p.state()).say, /^It is /, 'not knowing is not wrong'); await next();
   for (let i = 3; i < 7; i++) { await p.guess(list[i][1]); if (i < 6) await next(); }
-  assert.equal((await p.state()).over, 'won'); await next(); assert.equal(await p.title(), '5 of 7 right');
+  assert.equal((await p.state()).over, 'won'); await next(); assert.equal(await p.result(), '5 of 7 right');
 });
 test('the daily Capitals and Population never ask for what Pinpoint or Landmarks shows that day, nor Capitals one from the day before', async () => {
   const p = await player();
@@ -46,7 +46,7 @@ test('Population: points by ratio, a slider that starts in the middle, and a sco
   await set(list[0][1]); await drop(); assert.match((await p.state()).say, /100 points/); assert.match(await p.page.textContent('#note'), new RegExp(list[0][0])); assert.equal(await p.page.locator('#note .size').count(), 4);
   await p.go('#population'); assert.equal((await p.state()).say, `2 of 5: ${list[1][0]}`, 'kept on reload');
   for (let i = 1; i < 5; i++) { await set(list[i][1]); await drop(); await drop(); }
-  assert.equal(await p.title(), '500 of 500 points'); assert.deepEqual(await p.page.evaluate(() => geo.stats('population').dist), {500: 1});
+  assert.equal(await p.result(), '500 of 500 points'); assert.deepEqual(await p.page.evaluate(() => geo.stats('population').dist), {500: 1});
 });
 test('Landmarks: every one has a photo, a country and credit, and the best known come first', async () => {
   const p = await player(), ids = await p.page.evaluate(() => geo.W.countries.map(c => c.id)); assert.ok(LANDMARKS.length > 170); const names = await p.page.evaluate(() => Object.fromEntries(geo.W.countries.map(c => [c.id, c.name.toLowerCase()]))); assert.equal(new Set(LANDMARKS.map(l => l.id)).size, LANDMARKS.length);
@@ -60,9 +60,9 @@ test('Landmarks: a round, two right answers on a border, and the choice of kind 
   const list = await p.page.evaluate(() => geo.round.answer.places); assert.equal(new Set(list.flatMap(l => l.ids)).size, list.flatMap(l => l.ids).length, 'no country twice'); const top = LANDMARKS.slice(0, 100).map(l => l.id); assert.ok(list.every(l => top.includes(l.id)));
   assert.equal((await p.state()).say, `1 of 7: ${list[0].name}`); assert.ok(await p.page.isVisible('#photo img')); await p.page.waitForFunction(() => document.querySelector('#photo img').naturalWidth > 100);
   await p.guess(names[list[0].ids.at(-1)]); assert.match((await p.state()).say, /^Right, /); assert.ok(await p.page.isVisible('#canvas')); assert.ok((await p.page.textContent('#note')).startsWith(list[0].fact + 'Photo: '), 'the credit comes after the answer');
-  await next(); await p.page.locator('#giveup').tap(); assert.match((await p.state()).say, /^Wrong, it is in /); await next();
+  await next(); await p.page.locator('#giveup').tap(); assert.match((await p.state()).say, /^It is in /); await next();
   for (let i = 2; i < 7; i++) { await p.guess(names[list[i].ids[0]]); await next(); }
-  assert.equal(await p.title(), '6 of 7 right');
+  assert.equal(await p.result(), '6 of 7 right');
   await p.go('#landmarks/' + await p.page.evaluate(() => { for (let i = 0; ; i++) { const s = String(i).padStart(6, 'a') + '-20n'; if (geo.GAMES.landmarks.puzzle(s, false).places[0].id === 'mount-everest') return s; } })); await p.guess('China'); assert.equal((await p.state()).say, 'Right, Nepal and China');
   await p.page.evaluate(() => localStorage.removeItem('geo.free.landmarks')); await p.go(''); await p.page.locator('#groups button', {hasText: 'Facts'}).tap(); await p.page.locator('#games .more').nth(3).tap(); assert.equal(await p.title(), 'Unlimited Landmarks'); assert.match(await p.page.textContent('.count'), /^The 100 best known, down to /);
   await p.page.locator('#panel label', {hasText: 'Built'}).tap(); const natural = LANDMARKS.filter(l => l.kind === 'n'); assert.match(await p.page.textContent('.count'), new RegExp(`^All ${natural.length}, `));
@@ -73,7 +73,7 @@ test('Landmarks: a round, two right answers on a border, and the choice of kind 
 test('Neighbours: finding them all wins, special borders cost nothing, and the fourth miss ends it', async () => {
   const p = await player({date: '2027-03-01T12:00'}), nb = () => p.page.evaluate(() => geo.round.answer.nb.map(x => geo.W.byId.get(x).name)), seed = id => p.page.evaluate(async id => { const k = await import('./kit.js'); for (let i = 0; ; i++) if (k.pick(geo.poolFor('neighbours'), 'neighbours', 's' + i).id === id) return 's' + i; }, id);
   await p.go('#neighbours'); await p.guess('Fiji'); for (const x of await nb()) await p.guess(x);
-  assert.equal(await p.title(), 'Found them all, 1 miss'); assert.deepEqual(await p.page.evaluate(() => geo.stats('neighbours').dist), {1: 1}); await p.go(''); assert.match(await p.page.textContent('#games'), /1 miss/);
+  assert.equal(await p.result(), 'Found them all, 1 miss'); assert.deepEqual(await p.page.evaluate(() => geo.stats('neighbours').dist), {1: 1}); await p.go(''); assert.match(await p.page.textContent('#games'), /1 miss/);
   await p.go('#neighbours/' + await seed('FRA')); await p.guess('Brazil'); await p.guess('France'); assert.equal((await p.state()).n, 0);
   await p.guess('Spain'); await p.guess('Spain'); assert.match((await p.state()).say, /^1 of 8 found, 4 misses left/); for (const x of ['Fiji', 'Peru', 'Cuba']) await p.guess(x); assert.equal((await p.state()).over, null); await p.guess('Chad'); assert.equal((await p.state()).over, 'lost');
   assert.match(await p.page.textContent('#done'), /Not solved.*Missing: Andorra, Belgium/); await p.go('#neighbours/' + await seed('FRA')); assert.equal((await p.state()).n, 5, 'kept on reload');

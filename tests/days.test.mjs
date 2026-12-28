@@ -13,7 +13,7 @@ test('streaks follow local midnight and break on a missed day', async () => {
   await p.go('#countries/zz'); await p.win(); assert.equal((await p.stats()).played, 4, 'unlimited is not counted');
 });
 test('a finished round left open gives way to the new day, and two tabs count once', async () => {
-  const p = await player({date: '2027-01-01T12:00'}); await p.go('#countries'); await p.win(); await p.title();
+  const p = await player({date: '2027-01-01T12:00'}); await p.go('#countries'); await p.win(); await p.result();
   await p.at('2027-01-02T09:00'); await p.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.page.waitForFunction(() => window.geo?.round && !geo.round.over);
   const s = await p.state(); assert.equal(s.over, null);
   const tab = await p.page.context().newPage(); await tab.clock.setFixedTime(new Date('2027-01-02T09:00')); await tab.goto(URL0 + '#countries'); await ready(tab);

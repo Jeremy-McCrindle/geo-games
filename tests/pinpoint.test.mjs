@@ -24,7 +24,7 @@ test('five perfect pins score 500, and survive a reload', async () => {
   for (let i = 1; i < 5; i++) { await aim(p, 'right'); await drop(p); if (i < 4) await drop(p); }
   assert.equal((await stats(p, 'pinpoint')).played, 1, 'the last pin settles the day before the score is shown');
   assert.equal(await p.page.textContent('#drop'), 'See your score'); await drop(p);
-  assert.equal(await p.title(), '500 of 500 points'); assert.deepEqual([(await stats(p, 'pinpoint')).streak, (await stats(p, 'pinpoint')).dist], [1, {500: 1}]);
+  assert.equal(await p.result(), '500 of 500 points'); assert.deepEqual([(await stats(p, 'pinpoint')).streak, (await stats(p, 'pinpoint')).dist], [1, {500: 1}]);
   });
 test('tapping jumps to a spot and dragging does not drop', async () => {
   const p = await player(); await p.go('#pinpoint/p1');

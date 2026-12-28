@@ -27,6 +27,7 @@
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.3"/><circle cx="9" cy="17" r="2.3"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2zM9 4.5v13M15 6.5v13"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="g-countries" viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="#fff"/><path d="M9.5 20c4-1 6 2 9 1s2-5 6-6 3-4 1-6A15 15 0 0 0 9.5 20zM38 29c-3-2-7-1-9 2s1 5-2 7.6A15 15 0 0 0 38 29z" fill="#1a1a1a"/><circle cx="24" cy="24" r="15"/></symbol>
   <symbol id="g-quiz" viewBox="0 0 48 48"><path d="M10 11h28v20H25l-8 7v-7h-7z" fill="#fff"/><path d="M18 21l4.5 4.5L31 17"/></symbol>
@@ -72,7 +73,7 @@
 </script>
 
 <main id="home" hidden>
-  <h2 id="today"></h2>
+  <div id="top"><h2 id="today"></h2><button id="atlas" hidden><svg aria-hidden="true"><use href="#i-map"/></svg><span></span></button></div>
   <div id="groups" role="group" aria-label="Kind of game"></div>
   <ul id="games"></ul>
   <button id="paste" class="link">Paste a link</button>
