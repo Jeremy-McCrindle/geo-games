@@ -219,6 +219,7 @@ function begin(name, seed) {
   const kept = shelf => { const r = store.get(shelf, {})[roundKey()]; return Array.isArray(r?.guesses) ? {...r, day: round.seed} : null; };
   const done = kept('played'), s = done || !round.daily && kept('going') || saved(slot());
   if (s?.day === round.seed) { round.guesses = G.raw ? s.guesses.filter(G.raw) : s.guesses.map(x => W.byId.get(x)).filter(Boolean); round.over = s.over; if (s.over && !done) keep('played', {guesses: s.guesses, over: s.over}); }
+  const g = done?.gain; if (Array.isArray(g?.moved) && g.moved.length === 3 && g.moved.every(ids => Array.isArray(ids) && ids.every(x => W.byId.has(x))) && Number.isInteger(g.found)) round.gain = {moved: g.moved, found: g.found, text: typeof g.text === 'string' ? g.text : ''};
   round.guesses.length = Math.min(round.guesses.length, limit() || 195);
   if (round.guesses.length && !round.over) { const how = ending(); if (how) record(how); }   // the page closed, or the save was damaged, before it could be settled
   $('q').value = ''; hits = []; showHits();
@@ -325,7 +326,7 @@ function record(how) {
     const log = dailyLog(), days = log[id] ??= {};
     if (!(round.seed in days)) { days[round.seed] = how === 'won' ? tally() : -1; store.set('log', log); }   // the first result of a day stands, whichever tab it came from
   }
-  if (!store.get('played', {})[roundKey()]) { grow(); keep('played', {guesses: kept(), over: how}); }
+  if (!store.get('played', {})[roundKey()]) { grow(); keep('played', {guesses: kept(), over: how, gain: round.gain}); }
 }
 /** Shows how a settled round ended. */
 function present() {
@@ -382,7 +383,7 @@ function paint(moved) {
   $('title').replaceChildren(G.title); $('title').append(el('small', {}, groupOf(id) + (rivals().length ? ', challenge' : round.daily ? '' : isDay(round.seed) ? ', ' + dayName(round.seed) : ', ' + (id === 'landmarks' ? 'unlimited' : headerRange(rangeOf(round.seed))))));
   cv.hidden = board() !== 'globe'; $('flag').hidden = board() !== 'flag'; $('flag-error').hidden = true; if (board() === 'flag') flag();
   $('photo').hidden = board() !== 'photo'; if (G.board === 'photo') photo();
-  cv.setAttribute('aria-label', G.quiz || G.slide || G.borders ? 'Globe with the country marked. Arrow keys turn it, plus and minus zoom.' : 'Globe showing your guesses, which are also listed below. Arrow keys turn it, plus and minus zoom.');
+  cv.setAttribute('aria-label', over ? 'Globe with the answers named. They are also listed below. Arrow keys turn it, plus and minus zoom.' : G.quiz || G.slide || G.borders ? 'Globe with the country marked. Arrow keys turn it, plus and minus zoom.' : 'Globe showing your guesses, which are also listed below. Arrow keys turn it, plus and minus zoom.');
   cv.tabIndex = board() === 'globe' ? 0 : -1;
   document.body.toggleAttribute('data-pin', !!G.pin); document.body.toggleAttribute('data-big', !!G.quiz || !!G.slide); document.body.toggleAttribute('data-slide', !!G.slide);
   $('slide').hidden = !G.slide || !!over || !!round.shown; $('note').hidden = !!over || !(G.after || G.slide) || !round.shown;
@@ -398,7 +399,7 @@ function paint(moved) {
     $('done').replaceChildren(el('h2', {tabIndex: -1}, G.label(answer) + (note ? ', ' + note : '')),
       el('p', {}, [outcome(tally(), over === 'won'), G.route && `The shortest way needs ${answer.between}`, inARow()].filter(Boolean).join('. ') + (G.route ? '.' : '')), (G.route || G.borders) && reveal() ? el('p', {}, reveal()) : '',
       G.scored || G.route ? '' : el('p', {}, about(answer)), gained(), acts());
-    if (G.count) [...$('rows').children].forEach((li, i) => { const old = li.querySelector('.name'); old.replaceWith(el('button', {type: 'button', className: 'name', title: 'Show on the globe', onclick: () => showPlace(i)}, ...old.childNodes)); });
+    [...$('rows').children].forEach((li, i) => { const old = li.querySelector('.name'); old.replaceWith(el('button', {type: 'button', className: 'name', title: 'Show on the globe', onclick: () => showPlace(G.count ? i : list[i])}, ...old.childNodes)); });
     if (G.board === 'flag') $('done').prepend(el('img', {src: `flags/${answer.id}.svg`, alt: `Flag of ${answer.name}`, width: 120, height: 80}));
   }
   armed = false; $('giveup').textContent = G.quiz ? 'I don’t know' : 'Give up';
@@ -407,13 +408,13 @@ function paint(moved) {
 /** The next of today's games not finished yet, going on from this one. */
 function nextGame() {
   const all = Object.values(GROUPS).flat(), from = all.indexOf(id);
-  return [...all.slice(from + 1), ...all.slice(0, from)].find(name => { const s = saved('day.' + name); return !(s?.day === dayKey() && s.over); });
+  return [...all.slice(from + 1), ...all.slice(0, from), ...round.seed === dayKey() ? [] : [id]].find(name => { const s = saved('day.' + name); return !(s?.day === dayKey() && s.over); });
 }
 /** What to do after a round, with the likeliest first. */
 function acts(inPanel) {
   const versus = rivals().length > 0, reply = versus && !full(), next = !versus && !inPanel && round.daily && nextGame(), more = !versus && !inPanel && !round.daily, lead = next || more;
   return el('div', {className: 'acts'},
-    next ? el('a', {className: 'pill wide', href: '#' + next}, `Next: ${GAMES[next].title}`) : more ? el('button', {className: 'pill wide', onclick: another}, 'Play another') : !versus && !inPanel && round.daily ? el('p', {}, 'That was the last of today’s eight games.') : '',
+    next ? el('a', {className: 'pill wide', href: '#' + next, onclick: e => { if (next === id) { e.preventDefault(); nextDay(); } }}, `Next: ${GAMES[next].title}`) : more ? el('button', {className: 'pill wide', onclick: another}, 'Play another') : !versus && !inPanel && round.daily ? el('p', {}, 'That was the last of today’s eight games.') : '',
     el('button', {className: 'pill' + (lead ? ' plain' : ''), onclick: reply ? challenge : share}, reply ? 'Send your result' : 'Share'),
     versus ? (inPanel ? '' : el('button', {className: 'pill plain', onclick: results}, 'Scores')) : el('button', {className: 'pill plain', onclick: challenge}, 'Challenge a friend'),
     more ? '' : el('button', {className: 'link', onclick: another}, round.daily ? 'Play unlimited' : 'Play another'));
@@ -422,15 +423,16 @@ const inARow = () => { const n = round.daily ? statsOf(id).streak : 0; return n 
 /** Where place i of a round of questions is, and what to call it on the globe. */
 const spotOf = i => { const p = round.answer.places[i]; return G.pin ? round.answer.city[i] ? city(p) : p.center : G.spot ? G.spot(p) : p.center; };
 const captionOf = i => G.pin ? shortName(i) : (G.caption ?? G.label)(round.answer.places[i]);
-/** Turns the globe to one of the places after a round. */
-function showPlace(i) {
-  round.at = i; cam.set({center: spotOf(i)}, false, 2.2); $('board').scrollIntoView({block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth'});
+/** Turns the globe to a country, or to place i of a round of questions, after a round. */
+function showPlace(x) {
+  round.at = x; cam.set(G.count ? {center: spotOf(x)} : x, false, 2.2); $('board').scrollIntoView({block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth'});
+  $('spoken').textContent = `The globe shows ${G.count ? captionOf(x) : x.name}`;
 }
 
 /* ---------- your map ---------- */
 /** The countries it counts: all but the two that no game asks about. */
 const mapped = W.countries.filter(c => c.id !== 'ISR' && c.id !== 'PSE'), mappedIds = new Set(mapped.map(c => c.id));
-const atlas = () => clean(store.get('atlas'), mappedIds);
+const atlas = () => clean(store.get('atlas'), mappedIds, dayKey(), dayFrom(1));
 /** An excellent daily round in each game, judged by its result in the log. */
 const EXCELLENT = {
   countries: ['3 guesses or fewer', n => n > 0 && n < 4], routes: ['no guess to spare', (n, day) => n === todays('routes', day).between], neighbours: ['no misses', n => n === 0], pinpoint: ['450 points', n => n >= 450],
@@ -446,12 +448,12 @@ function learned() {
   if (G.quiz) return guesses.filter((_, i) => right(i));
   if (G.slide || G.pin) return answer.places.filter((_, i) => (G.pin ? landed(i).points : G.points(i)) >= 50).map(c => c.id);
   if (G.borders) return guesses.filter(c => G.mark(c) === 'x').map(c => c.id);
-  return over !== 'won' ? [] : G.route ? guesses.filter(c => land.extra(c, answer) < 2).map(c => c.id) : [answer.id];
+  return over !== 'won' ? [] : G.route ? land.used(guesses, answer).map(c => c.id) : [answer.id];
 }
 function grow() {
   const a = atlas(), moved = add(a, learned().filter(x => mappedIds.has(x)), dayKey()), reached = award(a, goals(a), dayKey());
   if (!moved.flat().length && !reached.length) return;
-  store.set('atlas', a); round.gain = {moved, reached, found: totals(a)[0]};
+  store.set('atlas', a); round.gain = {moved, text: reached.at(-1)?.text ?? '', found: totals(a)[0]};   // one milestone a round is enough; the rest are on the map's page
 }
 /** The countries behind past daily wins, for a device that has none yet: only these two games' answers follow from the date. */
 function fromLog(log) {
@@ -459,13 +461,17 @@ function fromLog(log) {
   for (const [day, name] of wins) add(a, [todays(name, day).id].filter(x => mappedIds.has(x)), day);
   return a;
 }
-function startAtlas() { if (store.get('atlas')) return; const a = fromLog(dailyLog()); award(a, goals(a), dayKey()); store.set('atlas', a); }
+/** Makes the first map, or a new one for a damaged save, and mends days that a clock set wrong has put ahead. */
+function startAtlas() {
+  const old = store.get('atlas'); if (old?.c && typeof old.c === 'object') { const a = atlas(); if (JSON.stringify(a) !== JSON.stringify(old)) store.set('atlas', a); return; }
+  const a = fromLog(dailyLog()); award(a, goals(a), dayKey()); store.set('atlas', a);
+}
 /** What the round added to the map, in the shape of a guess row. */
 function gained() {
   if (!round.gain) return '';
-  const {moved, reached, found} = round.gain, names = ids => { const n = ids.map(x => W.byId.get(x).name); return n.length > 3 ? `${n.slice(0, 2).join(', ')} and ${n.length - 2} more` : listed(n); };
-  const lines = moved.flatMap((ids, i) => ids.length ? [`${['New on your map', 'Now known', 'Now by heart'][i]}: ${names(ids)}`] : []);
-  return el('button', {type: 'button', className: 'gain', onclick: showAtlas}, el('i', {}, icon('i-map')), el('span', {}, reached.length ? el('b', {}, reached.at(-1).text) : '', ...lines.map(t => el('span', {}, t))), el('small', {}, `${num(found)} of ${mapped.length}`));
+  const {moved, text, found} = round.gain, most = text || moved.filter(ids => ids.length).length > 1 ? 2 : 3, names = ids => { const n = ids.map(x => W.byId.get(x).name); return n.length > most ? `${n.slice(0, most - 1).join(', ')} and ${n.length - most + 1} more` : listed(n); };
+  const lines = moved.flatMap((ids, i) => ids.length ? [`${['New on your map', 'Known', 'By heart'][i]}: ${names(ids)}`] : []);
+  return el('button', {type: 'button', className: 'gain', onclick: showAtlas}, el('i', {}, icon('i-map')), el('span', {}, text ? el('b', {}, text) : '', ...lines.map(t => el('span', {}, t))), el('small', {}, `${num(found)} of ${mapped.length}`));
 }
 function showAtlas() {
   const a = atlas(), [found, knownWell, heart] = totals(a), all = goals(a), when = day => new Date(day + 'T12:00').toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
@@ -483,8 +489,10 @@ function showAtlas() {
     }),
     done.length ? el('h3', {}, 'Milestones') : '', done.length ? el('ul', {className: 'marks'}, ...done.map(m => line(m, when(a.m[m.key])))) : '',
     next.length ? el('h3', {}, 'Still to come') : '', next.length ? el('ul', {className: 'marks'}, ...next.map(m => line(m, m.need > 1 ? `${num(m.have)} of ${num(m.need)}` : m.key.startsWith('best') ? 'Daily' : ''))) : '');
-  drawWorld(world, a);
+  redrawWorld = () => { if (world.isConnected && panel.open) drawWorld(world, a); }; redrawWorld();
 }
+let redrawWorld = () => {};
+addEventListener('resize', () => redrawWorld());
 /** The whole world, flat, with each country as strong as you know it. */
 function drawWorld(canvas, a) {
   const w = canvas.clientWidth, h = Math.round(w * .47), dpr = Math.min(3, devicePixelRatio || 1), c2 = canvas.getContext('2d'), css = getComputedStyle(document.documentElement), color = n => css.getPropertyValue(n).trim();
@@ -706,13 +714,14 @@ function globe(color) {
   }
   ctx.font = '700 14px "Libre Franklin", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4;
   const names = [];   // where a name already stands, so that none covers another; the ends come first
-  for (const c of G.borders ? [...ends, ...guesses.filter(c => G.mark(c) === 'x'), ...missed] : ends) {
+  const told = [...new Set([...round.at ? [round.at] : [], ...G.borders ? [...ends, ...guesses.filter(c => G.mark(c) === 'x'), ...missed] : G.route ? ends : over ? [answer] : []])];
+  for (const c of told) {
     if (d3.geoDistance(here, c.center) > 1.5) continue;
-    ctx.font = `${ends.includes(c) ? '700 14px' : '600 12px'} "Libre Franklin", sans-serif`;
-    const box = path.bounds(c.main), small = ends.includes(c) && box[1][1] - box[0][1] < 44;   // name a small country from above, not over it
-    const [x, mid] = p(c.center), y = small ? box[0][1] - 10 : mid, half = ctx.measureText(c.name).width / 2 + 4, tx = Math.max(half, Math.min(view.w - half, x));
-    if (Math.hypot(x - view.w / 2, mid - view.h / 2) > r || G.borders && names.some(n => Math.abs(n.y - y) < 14 && Math.abs(n.x - tx) < n.half + half)) continue;
-    if (G.borders && small) continue;   // the question names it, and above it is another country
+    const chief = ends.includes(c) || c === answer || c === round.at; ctx.font = `${chief ? '700 14px' : '600 12px'} "Libre Franklin", sans-serif`;
+    const box = path.bounds(c.main), small = chief && box[1][1] - box[0][1] < 44, dot = Math.max(box[1][0] - box[0][0], box[1][1] - box[0][1]) <= 9;   // name a small country from above, not over it
+    const [x, mid] = p(c.center), y = dot ? mid - 19 : small ? box[0][1] - 10 : mid, half = ctx.measureText(c.name).width / 2 + 4, tx = Math.max(half, Math.min(view.w - half, x));
+    if (Math.hypot(x - view.w / 2, mid - view.h / 2) > r || c !== round.at && names.some(n => Math.abs(n.y - y) < 14 && Math.abs(n.x - tx) < n.half + half)) continue;
+    if (G.borders && small && c !== round.at) continue;   // the question names it, and above it is another country
     names.push({x: tx, y, half}); ctx.strokeStyle = color('--bg'); ctx.strokeText(c.name, tx, y + 5); ctx.fillStyle = color('--ink'); ctx.fillText(c.name, tx, y + 5);
   }
 }
@@ -724,12 +733,13 @@ function quizMap(color, p, path, r) {
   for (const [n, c] of marked) { ctx.beginPath(); path(c.shape); ctx.fillStyle = tint(n); ctx.fill(); }
   ctx.lineJoin = 'round'; ctx.strokeStyle = color('--coast'); ctx.lineWidth = .8; ctx.beginPath(); path(view.map.borders); path(view.map.coast); ctx.stroke(); ctx.restore();
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.strokeStyle = color('--coast'); ctx.lineWidth = 1; ctx.stroke();
+  const dots = [];
   for (const [n, c] of marked) {   // too small to see without a marker
     const [[x0, y0], [x1, y1]] = path.bounds(c.main); if (Math.max(x1 - x0, y1 - y0) > 9 || d3.geoDistance([view.lon, view.lat], c.center) > 1.5) continue;
     const [x, y] = p(c.center); if (Math.hypot(x - cx, y - cy) > r) continue;
-    ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fillStyle = tint(n); ctx.fill(); ctx.strokeStyle = color('--bg'); ctx.lineWidth = 2; ctx.stroke();
+    dots.push([x, y]); ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fillStyle = tint(n); ctx.fill(); ctx.strokeStyle = color('--bg'); ctx.lineWidth = 2; ctx.stroke();
   }
-  if (over) return placeNames(color, p, r);
+  if (over) return placeNames(color, p, r, dots);
   if (!shown || !G.spot) return;
   const spot = G.spot(answer.places[i]); if (d3.geoDistance([view.lon, view.lat], spot) > 1.5) return;
   const [x, y] = p(spot), name = G.caption(answer.places[i]); if (Math.hypot(x - cx, y - cy) > r) return;
@@ -738,14 +748,14 @@ function quizMap(color, p, path, r) {
   const half = ctx.measureText(name).width / 2 + 4, tx = Math.max(half, Math.min(view.w - half, x)); ctx.strokeStyle = color('--bg'); ctx.strokeText(name, tx, y - 13); ctx.fillStyle = color('--ink'); ctx.fillText(name, tx, y - 13);
 }
 /** After a round of questions, the names of its places, leaving out any that would cover another. The one asked for comes first. */
-function placeNames(color, p, r) {
-  const taken = [], order = round.answer.places.map((_, i) => i).sort((a, b) => (b === round.at) - (a === round.at));
+function placeNames(color, p, r, dots, heads = []) {
+  const taken = [...dots.map(([x, y]) => ({x, y, half: 8, tall: 13})), ...heads.map(([x, y]) => ({x, y: y - 19, half: 10, tall: 16}))], order = round.answer.places.map((_, i) => i).sort((a, b) => (b === round.at) - (a === round.at));
   ctx.textAlign = 'center'; ctx.lineWidth = 4;
   for (const i of order) {
     const spot = spotOf(i), name = captionOf(i); if (d3.geoDistance([view.lon, view.lat], spot) > 1.5) continue;
     const [x, y] = p(spot); if (Math.hypot(x - view.w / 2, y - view.h / 2) > r) continue;
     ctx.font = `${i === round.at ? '700 14px' : '600 12px'} "Libre Franklin", sans-serif`;
-    const half = ctx.measureText(name).width / 2 + 4, tx = Math.max(half, Math.min(view.w - half, x)), ty = [y - 14, y + 17].find(t => !taken.some(n => Math.abs(n.y - t) < 15 && Math.abs(n.x - tx) < n.half + half)); if (ty === undefined) continue;
+    const half = ctx.measureText(name).width / 2 + 4, tx = Math.max(half, Math.min(view.w - half, x)), spots = G.pin ? [y + 17, y - 14] : [y - 14, y + 17], ty = spots.find(t => !taken.some(n => Math.abs(n.y - t) < (n.tall ?? 15) && Math.abs(n.x - tx) < n.half + half)) ?? (i === round.at ? spots[0] : null); if (ty === null) continue;
     taken.push({x: tx, y: ty, half}); ctx.strokeStyle = color('--bg'); ctx.strokeText(name, tx, ty + 4); ctx.fillStyle = color('--ink'); ctx.fillText(name, tx, ty + 4);
   }
 }
@@ -761,12 +771,13 @@ function pins(color, p, path, r) {
   ctx.restore();
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.strokeStyle = color('--coast'); ctx.lineWidth = 1; ctx.stroke();
   const seen = spot => { if (d3.geoDistance(here, spot) > 1.5) return null; const q = p(spot); return Math.hypot(q[0] - cx, q[1] - cy) <= r ? q : null; };
+  const dots = [], heads = [];
   for (const i of which) {
     const c = answer.places[i], town = answer.city[i], spot = town || c.tiny ? seen(town ? city(c) : c.center) : null, pin = seen(guesses[i]);
-    if (spot) { ctx.beginPath(); ctx.arc(...spot, 7, 0, 7); ctx.fillStyle = color('--right'); ctx.fill(); ctx.strokeStyle = color('--ink'); ctx.lineWidth = 1.5; ctx.stroke(); }
-    if (pin) marker(color, ...pin, over ? .7 : 1);
+    if (spot) { dots.push(spot); ctx.beginPath(); ctx.arc(...spot, 7, 0, 7); ctx.fillStyle = color('--right'); ctx.fill(); ctx.strokeStyle = color('--ink'); ctx.lineWidth = 1.5; ctx.stroke(); }
+    if (pin) { heads.push(pin); marker(color, ...pin, over ? .7 : 1); }
   }
-  if (over) placeNames(color, p, r); else if (!shown) marker(color, cx, cy, 1);
+  if (over) placeNames(color, p, r, dots, heads); else if (!shown) marker(color, cx, cy, 1);
 }
 /** A pin whose tip is at x, y. */
 function marker(color, x, y, s) {
@@ -958,10 +969,10 @@ const ours = () => Object.entries(localStorage).filter(([k]) => k.startsWith(SAV
 async function moveIn(code) {
   const theirs = await unpack(code, rules(), dayKey());
   if (!theirs) return open('That link is incomplete', el('p', {}, 'Copy your progress again on the other device, and make sure the whole link comes across.'));
-  const {added} = combine(dailyLog(), theirs.log), theirMap = theirs.atlas ? clean(theirs.atlas, mappedIds, dayKey()) : fromLog(theirs.log), ordered = a => JSON.stringify([a.c, a.m].map(x => Object.entries(x).sort())), more = ordered(join(atlas(), theirMap)) !== ordered(atlas());
+  const {added} = combine(dailyLog(), theirs.log), theirMap = theirs.atlas ? clean(theirs.atlas, mappedIds, dayKey(), dayFrom(1)) : fromLog(theirs.log), ordered = a => JSON.stringify([a.c, a.m].map(x => Object.entries(x).sort())), more = ordered(join(atlas(), theirMap)) !== ordered(atlas());
   if (!added && !more) return open('Already up to date', el('p', {}, 'Every daily result in that link is on this device.'));
   const replaced = Object.keys(theirs.today).filter(name => { const s = saved('day.' + name); return s?.day === dayKey() && !s.over && s.guesses.length; }).map(name => `${GAMES[name].title} (${groupOf(name)})`);
-  open('Is this your progress?', el('p', {}, `It is from ${theirs.name ? `${theirs.name} on ` : ''}another device, and has ${added ? `${num(added)} daily ${added === 1 ? 'result' : 'results'}` : 'countries on its map'} that ${added === 1 ? 'is' : 'are'} not here. Add it only if it is yours. Results already here stay as they are.`),
+  open('Is this your progress?', el('p', {}, `It is from ${theirs.name ? `${theirs.name} on ` : ''}another device, and has ${added ? `${num(added)} daily ${added === 1 ? 'result' : 'results'}` : 'progress on its map'} that ${added > 1 ? 'are' : 'is'} not here. Add it only if it is yours. Results already here stay as they are.`),
     replaced.length ? el('p', {}, `Finished there today, so your unfinished round here is replaced: ${replaced.join(', ')}.`) : '',
     el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: () => {
       const before = ours();
@@ -992,7 +1003,7 @@ $('paste').onclick = () => {
   }}, el('label', {className: 'stack'}, 'A challenge from a friend, or your progress from another device.', box), el('div', {className: 'acts'}, el('button', {className: 'pill'}, 'Open'))));
 };
 $('atlas').onclick = showAtlas; $('open-help').onclick = help; $('open-stats').onclick = stats; $('open-settings').onclick = settings;
-dark.addEventListener('change', () => { applyPrefs(); view.dirty = true; });
+dark.addEventListener('change', () => { applyPrefs(); view.dirty = true; redrawWorld(); });
 
 /* ---------- sharing ---------- */
 const titled = () => `${G.title}, ${groupOf(id).toLowerCase()}`;

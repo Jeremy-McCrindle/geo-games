@@ -47,10 +47,11 @@ export function join(a, b) {
   return {c, m};
 }
 /** Only what a real atlas could hold, as it may come from a damaged save or from a link that anyone could write. */
-export function clean(raw, ids, today = '9999-12-31') {
-  const good = day => typeof day === 'string' && isDay(day) && day <= today, pairs = x => x && typeof x === 'object' && !Array.isArray(x) ? Object.entries(x) : [];
+export function clean(raw, ids, today = '9999-12-31', latest = today) {
+  // A day later than `latest` comes from a clock set wrong. Left alone it would hold a country back until then.
+  const good = day => typeof day === 'string' && isDay(day), fit = day => day > latest ? today : day, pairs = x => x && typeof x === 'object' && !Array.isArray(x) ? Object.entries(x) : [];
   return {
-    c: Object.fromEntries(pairs(raw?.c).filter(([id, v]) => ids.has(id) && Array.isArray(v) && [1, 2, 3].includes(v[0]) && good(v[1])).map(([id, v]) => [id, [v[0], v[1]]])),
-    m: Object.fromEntries(pairs(raw?.m).filter(([key, day]) => /^(found|heart|all|best)[A-Za-z0-9 ]{1,20}$/.test(key) && good(day))),
+    c: Object.fromEntries(pairs(raw?.c).filter(([id, v]) => ids.has(id) && Array.isArray(v) && [1, 2, 3].includes(v[0]) && good(v[1])).map(([id, v]) => [id, [v[0], fit(v[1])]])),
+    m: Object.fromEntries(pairs(raw?.m).filter(([key, day]) => /^(found|heart|all|best)[A-Za-z0-9 ]{1,20}$/.test(key) && good(day)).map(([key, day]) => [key, fit(day)])),
   };
 }
