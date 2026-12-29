@@ -233,5 +233,5 @@ dialog .rows { margin-top: 0; }
   #side { margin-top: -12px; }
 }
 @media (max-width: 300px) { header { grid-template-columns: 44px 1fr; } header h1 { grid-column: 1 / -1; order: 1; padding-bottom: 6px; }
-  #games .day { grid-template-columns: 56px minmax(0, 1fr); } #games .day .pill { grid-column: 1 / -1; } #top { flex-wrap: wrap; } dialog { padding-inline: 14px; } }   /* zoomed in to 200% */
+  #games .day { grid-template-columns: 56px minmax(0, 1fr); } #games .day .pill { grid-column: 1 / -1; } #top { flex-wrap: wrap; } dialog { padding-inline: 14px; } .seg.steps { flex-wrap: wrap; } .seg.steps label { flex-basis: 40%; } }   /* zoomed in to 200% */
 @media (prefers-reduced-motion: reduce) { *, ::backdrop { animation: none !important; transition: none !important; } }

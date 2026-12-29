@@ -560,10 +560,12 @@ function freshSet(name, end) {
   for (let i = 0; i < (lately.size ? 20 : 1) && least; i++) { const seed = newSeed() + end, again = of(seed).filter(p => lately.has(p)).length; if (again < least) { best = seed; least = again; } }
   return best;
 }
+/** The continents last chosen, unless the save is damaged. */
+const wishedRange = () => typeof prefs.range === 'string' ? prefs.range : '';
 /** The chosen options as the end of a seed. */
 function endOf(name) {
   if (name === 'landmarks') { const {most, kind} = landmarkChoice(); return `-${most}${kind}`; }
-  const range = prefs.range && enough(name, prefs.range) ? prefs.range : '', kind = name === 'pinpoint' && ['c', 'l'].includes(prefs.pins) ? prefs.pins : '';
+  const range = wishedRange() && enough(name, wishedRange()) ? wishedRange() : '', kind = name === 'pinpoint' && ['c', 'l'].includes(prefs.pins) ? prefs.pins : '';
   return range || kind ? `-${range}${kind}` : '';
 }
 /** Which landmarks unlimited rounds draw from, as last chosen. */
@@ -583,12 +585,12 @@ function bar(name, title, options, value, onchange, kind = 'three') {
   return {head, g, get value() { return g.querySelector(':checked').value; }};
 }
 function chooseLandmarks() {
-  let {kind, most} = landmarkChoice(), size; const note = el('p', {className: 'count'}), place = el('div');
-  const maker = bar('maker', 'Made by', [['', 'Both'], ['n', 'Nature'], ['b', 'People']], kind, () => { const wasAll = most === famous(kind).length; kind = maker.value; const all = famous(kind).length; most = wasAll ? all : stepFor(most, all); draw(); });
+  let {kind, most} = landmarkChoice(), size, wish = most === famous(kind).length ? Infinity : most; const note = el('p', {className: 'count'}), place = el('div');
+  const maker = bar('maker', 'Made by', [['', 'Both'], ['n', 'Nature'], ['b', 'People']], kind, () => { kind = maker.value; most = stepFor(wish, famous(kind).length); draw(); });   // from the step last tapped, so that a look at another kind changes nothing
   note.setAttribute('role', 'status');
   function draw() {
     const all = famous(kind).length;
-    size = bar('most', 'How well known', stepsOf(all).map(n => [String(n), n === all ? `All ${n}` : `Top ${n}`]), String(most), () => { most = +size.value; tell(); }, 'steps'); place.replaceChildren(size.head, size.g); tell();
+    size = bar('most', 'How well known', stepsOf(all).map(n => [String(n), n === all ? `All ${n}` : `Top ${n}`]), String(most), () => { most = +size.value; wish = most === all ? Infinity : most; tell(); }, 'steps'); place.replaceChildren(size.head, size.g); tell();
   }
   function tell() { const list = famous(kind); note.replaceChildren(el('span', {}, `Best known: ${list[0].name}`), el('span', {}, `Least known: ${list[most - 1].name}`)); }
   draw();
@@ -598,7 +600,7 @@ const newSeed = () => Array.from({length: 6}, () => Math.floor(Math.random() * 3
 /** Which countries unlimited rounds draw from, asked before the first one and remembered. */
 function chooseRange(name) {
   if (name === 'landmarks') return chooseLandmarks();
-  const all = Object.keys(CONTINENTS), saved = prefs.range || all.join('');
+  const all = Object.keys(CONTINENTS), saved = wishedRange() || all.join('');
   const boxes = all.map(k => el('input', {type: 'checkbox', value: k, checked: saved.includes(k), onchange: count})), small = el('input', {type: 'checkbox', value: 'x', checked: saved.endsWith('x'), onchange: count});
   const note = el('p', {className: 'count'}), play = el('button', {className: 'pill', onclick: () => {
     const r = range(); prefer('range', r === all.join('') ? '' : r); if (pins) prefer('pins', pins.value);
@@ -611,13 +613,13 @@ function chooseRange(name) {
   function count() {
     every.textContent = boxes.every(b => b.checked) ? 'Clear all' : 'Select all';
     const r = range(), none = r.replace('x', '') === '', ok = !none && enough(name, r), n = ok ? poolFor(name, 'xxxxxx-' + r).length : 0; play.disabled = !ok;
-    note.textContent = ok ? `${num(n)} ${GAMES[name].route ? 'routes' : 'countries'} that can come up` : none ? 'Choose at least one continent.' : `Too few for this game. Add a continent${small.checked || !r || !enough(name, r + 'x') ? '' : ', or small countries'}.`;
+    note.textContent = ok ? `${num(n)} ${GAMES[name].route ? 'routes' : name === 'pinpoint' ? 'places' : 'countries'} that can come up` : none ? 'Choose at least one continent.' : `Too few for this game. Add a continent${small.checked || !r || !enough(name, r + 'x') ? '' : ', or small countries'}.`;
   }
   open(`Unlimited ${GAMES[name].title}`, ...pins ? [pins.head, pins.g] : [], el('div', {className: 'over'}, el('h3', {}, 'Where'), every), el('div', {className: 'range'}, ...boxes.map((b, i) => el('label', {}, b, el('span', {}, CONTINENTS[all[i]])))),
-    el('label', {className: 'small'}, small, el('span', {}, el('span', {}, 'Small countries too', el('small', {}, 'Such as Malta, Fiji and Barbados')))), note, el('div', {className: 'acts'}, play));
+    el('label', {className: 'small'}, small, el('span', {}, el('span', {}, 'Small countries too', el('small', {}, `Such as ${{routes: 'Brunei, Lebanon and Montenegro', neighbours: 'Botswana, Latvia and Luxembourg'}[name] ?? 'Malta, Fiji and Barbados'}`)))), note, el('div', {className: 'acts'}, play));
   count();
 }
-function another() { if (round.daily || id !== 'landmarks' && prefs.range && !enough(id, prefs.range)) return chooseRange(id); $('panel').close(); location.hash = `${id}/${freshSeed(id)}`; scrollTo(0, 0); }
+function another() { if (round.daily || id !== 'landmarks' && wishedRange() && !enough(id, wishedRange())) return chooseRange(id); $('panel').close(); location.hash = `${id}/${freshSeed(id)}`; scrollTo(0, 0); }
 
 let armed = false;
 $('giveup').onclick = () => {
