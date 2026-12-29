@@ -8,6 +8,7 @@
 | Populations shown and guessed (`site/population.js`) | World Bank, indicator SP.POP.TOTL for 2025, through `tools/build-population.mjs`. Vatican City keeps Natural Earth's | CC BY 4.0 |
 | Landmark photos (`site/landmarks/`) | Wikimedia Commons, shrunk by `tools/build-landmarks.mjs`; `tools/landmarks.txt` names each | Free licences only. The author, licence and page of each are in `site/landmarks.js` and shown under the photo |
 | Fame and place of landmarks | Readers and languages of the Wikipedia article, and Wikidata | CC0 |
+| Rivers and mountain ranges (`site/nature.js`) | Natural Earth `ne_10m_rivers_lake_centerlines` and `ne_10m_geography_regions_polys`, thinned by `tools/build-nature.mjs`. Countries and facts are written by hand in `tools/nature.txt`, compared with the map by that tool, and were checked against sources on 2026-12-28 | Public domain, and ours |
 | Landmark facts | Written by hand in `tools/landmarks.txt` | Ours |
 | Names people type (aliases) | Written by hand in the build script | Ours |
 | Libre Franklin 6.0.0 (`site/fonts/`) | npm `@fontsource-variable/libre-franklin` | OFL 1.1, in `site/fonts/OFL.txt` |
