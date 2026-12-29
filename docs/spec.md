@@ -40,8 +40,8 @@ the branch `checkpoint-one`; `docs/adr/0006` says what changed.
 - No game gives away what another asks the same day. The daily Capitals and Population leave out what Pinpoint asks for, and Capitals
   also what Landmarks mentions, so one may return sooner. The facts at the end of a round leave out what an unfinished daily game asks (`secret`).
 - Challenge links are version 2. A version 1 link to Capitals or Pinpoint, which ask other things now, says that it is too old.
-- Landmarks draws the daily seven from the best known, never two in one country: five with a photo, from the first 100, and since 2026-12-30 also a river and a
-  mountain range, from the first 35 of each. Those two avoid countries that the day's Pinpoint and Neighbours ask for. They were first tried as a game of their own; the user chose
+- Landmarks draws the daily seven from the best known, never two in one country: five with a photo, from the first 100, and since 2026-12-31 also a river and a
+  mountain range, from the first 35 of each, which do not come back within ten days. Those two avoid countries that the day's Pinpoint and Neighbours ask for. They were first tried as a game of their own; the user chose
   to have them here, as part of "Made by: Nature". A feature whose name gives a country away, such as the Niger, is left out.
 - An unlimited Landmarks seed ends in `-50w` for the 50 best known made by nature, `-50b` by people, `-100a` for both. Seeds ending in `n` or in no letter are from before rivers
   and ranges, and still give the same rounds. A landmark on a border has two right answers. A river or range has all its countries; one it only touches, or that some

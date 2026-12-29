@@ -1,4 +1,4 @@
-import {load, norm, search, daily, km, bearing, pick, hash} from './kit.js';
+import {load, norm, search, daily, km, bearing, pick, hash, shuffled, dayNumber} from './kit.js';
 import {encode, decode, merge, rank, isDay, MAX_PLAYERS} from './challenge.js';
 import {network} from './routes.js';
 import {summary, combine, rebuild, pack, unpack} from './progress.js';
@@ -180,17 +180,27 @@ const wildNow = () => { const l = round?.answer?.places?.[asked()]; return l?.li
 /** The countries of a feature, with the one the player gave if only some sources count it. */
 const countriesOf = f => { const x = round.guesses[asked()]; return [...f.ids, ...f.also.includes(x) ? [x] : []].map(c => W.byId.get(c)); };
 /** From this day on, two of the seven are a river and a range. Earlier days stay as they were played. */
-const NATURE_FROM = '2026-12-30';
-const sameLand = (a, b) => a.ids.some(x => b.ids.includes(x));
-function sevenToday(day) {
-  const seven = setOf(poolFor('landmarks'), 'landmarks', day, true, QUIZ, [], sameLand); if (day < NATURE_FROM) return seven;
-  // Answers show countries by name, so leave out those the day's Pinpoint and Neighbours ask for.
-  const out = seven.slice(0, QUIZ - 2), hidden = [...GAMES.pinpoint.puzzle(day, true).places, todays('neighbours', day)].map(c => c.id), turn = hash('turn' + day) % 2;
-  for (const [i, k] of (turn ? 'rm' : 'mr').split('').entries()) {
-    const list = nature.filter(f => f.kind === k).slice(0, DAILY_NATURE), skip = list.filter(f => f.ids.some(x => hidden.includes(x)) || out.some(o => sameLand(o, f) || f.fact.includes(o.name)));
-    out.splice(i ? 5 : 2, 0, ...setOf(list, 'nature' + k, day, true, 1, skip));   // third and sixth
+const NATURE_FROM = '2026-12-31';
+const landsOf = l => [...l.ids, ...l.also ?? []], sameLand = (a, b) => landsOf(a).some(x => landsOf(b).includes(x));
+const sevenPhotos = day => setOf(poolFor('landmarks'), 'landmarks', day, true, QUIZ, [], sameLand);
+/** The river and range of a day. Each stretch of ten days draws from one half of the list, never the same twice, and the next stretch from the
+ *  other half. So nothing comes back within ten days, and a day can be worked out from its own stretch alone. */
+const STRETCH = 10, stretches = new Map();
+function natureOn(day) {
+  const n = dayNumber(day) - dayNumber(NATURE_FROM), block = Math.floor(n / STRETCH); if (stretches.has(block)) return stretches.get(block)[n % STRETCH];
+  const days = [], used = new Set(), order = Object.fromEntries(['r', 'm'].map(k => [k, shuffled(nature.filter(f => f.kind === k).slice(0, DAILY_NATURE).filter((_, i) => i % 2 === block % 2), 'nature' + k + block)]));
+  for (let i = 0; i < STRETCH; i++) {
+    const date = new Date(Date.parse(NATURE_FROM) + (block * STRETCH + i) * 864e5).toISOString().slice(0, 10), out = sevenPhotos(date).slice(0, QUIZ - 2);
+    // Answers show countries by name, so leave out those the day's Pinpoint and Neighbours ask for.
+    const hidden = [...GAMES.pinpoint.puzzle(date, true).places, todays('neighbours', date)].map(c => c.id), fits = f => !used.has(f) && !out.some(o => sameLand(o, f) || f.fact.includes(o.name)), two = [];
+    for (const k of hash('turn' + date) % 2 ? 'rm' : 'mr') { const f = order[k].find(f => fits(f) && !f.ids.some(x => hidden.includes(x))) ?? order[k].find(fits) ?? order[k].find(f => !used.has(f)); used.add(f); out.push(f); two.push(f); }
+    days.push(two);
   }
-  return out;
+  stretches.set(block, days); return days[n % STRETCH];
+}
+function sevenToday(day) {
+  const seven = sevenPhotos(day); if (day < NATURE_FROM) return seven;
+  const [a, b] = natureOn(day); return [...seven.slice(0, 2), a, ...seven.slice(2, 4), b, seven[4]];
 }
 GAMES.landmarks = {
   ...typed, title: 'Landmarks', line: `Say where ${QUIZ} landmarks are`, tile: '#c9b79c', ok: (l, x) => l.ids.includes(x) || !!l.also?.includes(x), spot: l => l.at ?? l.middle, caption: l => l.short ?? l.name, places: l => l.ids.map(x => W.byId.get(x)),
@@ -200,7 +210,7 @@ GAMES.landmarks = {
   first: () => {
     const i = asked(), l = round.answer.places[i], x = round.guesses[i];
     if (!round.shown) return `${i + 1} of ${QUIZ}: ${!l.line ? l.name : l.kind === 'r' ? `Name a country that ${l.name} runs through` : `Name a country with part of ${l.name}`}`;
-    if (l.line) return right(i) ? `Right, ${W.byId.get(x).name}` : x ? `Wrong, not ${named(W.byId.get(x))}` : `It is in ${listed(l.ids.slice(0, 2).map(c => named(W.byId.get(c))))}`;
+    if (l.line) return right(i) ? `Right, ${W.byId.get(x).name}` : `${x ? 'Wrong, it' : 'It'} is in ${listed(l.ids.slice(0, 2).map(c => named(W.byId.get(c))))}`;
     return right(i) ? `Right, ${owners(l)}` : `${skipped(i) ? 'It' : 'Wrong, it'} is in ${owners(l, named)}`;
   },
   after: l => {   // the credit not before, as some names give the country away
@@ -435,7 +445,7 @@ function paint(moved) {
   const {guesses, answer} = round, over = !round.shown && round.over, last = guesses.at(-1);   // the last question shows its answer before the score
   $('title').replaceChildren(G.title); $('title').append(el('small', {}, groupOf(id) + (rivals().length ? ', challenge' : round.daily ? '' : isDay(round.seed) ? ', ' + dayName(round.seed) : ', ' + (KNOWN[id] ? 'unlimited' : headerRange(rangeOf(round.seed))))));
   cv.hidden = board() !== 'globe'; $('flag').hidden = board() !== 'flag'; $('flag-error').hidden = true; if (board() === 'flag') flag(moved);
-  $('photo').hidden = board() !== 'photo'; if (board() === 'photo') photo();
+  $('photo').hidden = board() !== 'photo'; if (id === 'landmarks') photo();
   cv.setAttribute('aria-label', over ? 'Globe with the answers named. They are also listed below. Arrow keys turn it, plus and minus zoom.' : G.paints && round.shown ? 'Globe with all of it and its countries. Arrow keys turn it, plus and minus zoom, and Enter goes on.' : G.paints ? 'Globe with it drawn, and without borders until you answer. Arrow keys turn it, plus and minus zoom.' : G.pin ? round.shown ? 'Globe with your pin and the place. Arrow keys turn it, plus and minus zoom, and Enter goes on.' : 'Map with coasts only, and a pin fixed in the middle. Arrow keys move the map under it, with Shift for small steps. Plus and minus zoom, and Enter drops the pin.' : G.quiz || G.slide || G.borders ? 'Globe with the country marked. Arrow keys turn it, plus and minus zoom.' : 'Globe showing your guesses, which are also listed below. Arrow keys turn it, plus and minus zoom.');
   cv.tabIndex = board() === 'globe' ? 0 : -1;
   document.body.toggleAttribute('data-pin', !!G.pin); document.body.toggleAttribute('data-big', !!G.quiz || !!G.slide); document.body.toggleAttribute('data-slide', !!G.slide);
@@ -609,7 +619,8 @@ function endOf(name) {
 /** What unlimited rounds draw from in these games, as last chosen. */
 function knownChoice(name) {
   const g = KNOWN[name], s = prefs[name] ?? {}, kind = s.kind === 'n' ? 'w' : g.kinds.some(([k]) => k === s.kind) ? s.kind : 'a', all = g.list(kind).length;
-  return {kind, most: stepFor(Number.isInteger(s.most) ? s.most : g.daily, all)};
+  const every = ['', 'n'].includes(s.kind) && s.most >= g.list(s.kind).length;   // “All”, chosen before rivers and ranges joined
+  return {kind, most: every ? all : stepFor(Number.isInteger(s.most) ? s.most : g.daily, all)};
 }
 /** How many of the best known can be chosen from a list of this length: steps of 50, or of 25 in a short one, and then all.
  *  A step that would leave out only a few is skipped, and a long list goes on in hundreds, so that the bar fits a phone. */
@@ -812,7 +823,7 @@ function quizMap(color, p, path, r) {
   const good = n => G.slide ? G.points(n) >= 50 : right(n), tint = n => color(shown || over ? (good(n) ? '--right' : '--h3') : '--ink');
   const marked = (over ? [...answer.places.entries()] : [[i, answer.places[i]]]).flatMap(([n, q]) => q.line ? [] : G.places(q).map(c => [n, c]));   // a river is drawn itself, as its countries would fill the map
   for (const [n, c] of marked) { ctx.beginPath(); path(view.map.shape(c)); ctx.fillStyle = tint(n); ctx.fill(); }
-  ctx.lineJoin = 'round'; ctx.strokeStyle = color('--coast'); ctx.lineWidth = .8; ctx.beginPath(); path(view.map.borders); path(view.map.coast); ctx.stroke(); if (over) for (const q of answer.places) if (q.line) drawWild(color, path, q);
+  ctx.lineJoin = 'round'; ctx.strokeStyle = color('--coast'); ctx.lineWidth = .8; ctx.beginPath(); path(view.map.borders); path(view.map.coast); ctx.stroke(); if (over) for (const [n, q] of answer.places.entries()) if (q.line) drawWild(color, path, q, tint(n));
   ctx.restore(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.strokeStyle = color('--coast'); ctx.lineWidth = 1; ctx.stroke();
   const dots = [];
   for (const [n, c] of marked) {   // too small to see without a marker
@@ -856,8 +867,8 @@ function nameSpots(p, r, f, lands) {
 /** Before the answer, far enough out to see which part of the world it is; after it, close enough to see its countries. */
 const wildAim = now => { const f = wildNow(); cam.set({center: f.middle}, now, round.shown ? f.zoom : Math.min(1.5, f.zoom)); };
 /** Draws a river or range. A range may be several outlines that overlap: the fill comes last, and hides the edges inside. */
-function drawWild(color, path, f) {
-  ctx.beginPath(); path(f.shape); ctx.lineJoin = ctx.lineCap = 'round'; ctx.strokeStyle = color(f.kind === 'm' ? '--range' : '--river'); ctx.lineWidth = 3; ctx.stroke(); if (f.kind === 'm') { ctx.fillStyle = color('--range-in'); ctx.fill(); }
+function drawWild(color, path, f, tint) {
+  ctx.beginPath(); path(f.shape); ctx.lineJoin = ctx.lineCap = 'round'; ctx.strokeStyle = tint ?? color(f.kind === 'm' ? '--range' : '--river'); ctx.lineWidth = 3; ctx.stroke(); if (f.kind === 'm') { ctx.fillStyle = tint ?? color('--range-in'); ctx.fill(); }
 }
 /** A river or range in Landmarks: coasts alone until the answer, then its countries with their names. */
 function wildMap(color, p, path, r) {
@@ -923,6 +934,7 @@ function ladder(c, guess) {
 /** Landmarks: the photo. The next one is fetched early. */
 function photo() {
   const i = asked(), l = round.answer.places[i], next = round.answer.places.slice(i + 1).find(x => !x.line), img = $('photo').querySelector('img'), src = `landmarks/${l?.id}.webp`;
+  if (l?.line && !round.over && next) new Image().src = `landmarks/${next.id}.webp`;   // nothing else to load meanwhile
   if (!l || l.line || round.over || img.getAttribute('src') === src) return;
   img.onload = () => { if (next) new Image().src = `landmarks/${next.id}.webp`; };   // only then, so that it does not hold this one up
   $('photo').classList.remove('failed'); img.onerror = () => $('photo').classList.add('failed'); img.alt = l.name; img.src = src;
@@ -1224,7 +1236,7 @@ function invite() {
 function inGroup(g) { prefer('group', g); }
 $('groups').replaceChildren(...Object.keys(GROUPS).map(g => el('button', {onclick: () => { inGroup(g); home(); }}, g)));
 function home() {
-  round = null; id = null; document.body.classList.add('at-home'); delete document.body.dataset.board; document.title = 'Geo Games'; $('title').textContent = 'Geo Games'; $('title').classList.remove('long');
+  round = null; id = null; document.body.classList.add('at-home'); delete document.body.dataset.board; document.title = 'Geo Games'; $('title').textContent = 'Geo Games';
   $('today').textContent = new Date().toLocaleDateString(undefined, {weekday: 'long', month: 'short', day: 'numeric'});
   const count = totals(atlas())[0]; $('atlas').hidden = !count; $('atlas').lastChild.textContent = `${num(count)} of ${mapped.length}`; $('atlas').setAttribute('aria-label', `Your map: ${count} of ${mapped.length} countries found`);
   $('hint').hidden = Object.keys(dailyLog()).length > 0;   // until the first daily result
