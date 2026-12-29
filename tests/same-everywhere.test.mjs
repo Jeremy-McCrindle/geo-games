@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {player, ready, URL0} from './helper.mjs';
 import {open} from '../tools/shot.mjs';
 
-const GOLDEN = ['RWA IDN PER VNM', 'DNK FRA NIC MOZ', 'MLI-SOM IRQ-KGZ ARE-DEU AUT-KOR', 'KEN TZA FRA VEN', 'ETH* SAU CUB* NOR URY*', 'TZA AFG PER CMR AUS SYR SOM', 'NER BFA TUN FRA RWA',
-  'gateway-arch schonbrunn-palace borobudur great-wall-of-china mount-fuji colosseum darvaza-gas-crater'];
+const GOLDEN = ['RWA IDN PER VNM', 'DNK FRA NIC MOZ', 'MLI-SOM IRQ-KGZ ARE-DEU AUT-KOR', 'KEN TZA FRA VEN', 'ETH* SAU CUB* NOR URY*', 'ITA TZA AFG PER CMR AUS SYR', 'NER BFA TUN FRA RWA',
+  'gateway-arch schonbrunn-palace great-dividing borobudur great-wall-of-china dnieper mount-fuji'];
 const DAYS = ['2026-12-26', '2027-01-01', '2027-01-02', '2028-02-29'];
 const answers = page => page.evaluate(async days => { return [...['countries', 'flags', 'routes', 'neighbours'].map(n => days.map(d => geo.todays(n, d).id).join(' ')),
     ...['pinpoint', 'quiz', 'population', 'landmarks'].map(n => { const a = geo.GAMES[n].puzzle(days[1], true); return a.places.map((c, i) => c.id + (a.city?.[i] ? '*' : '')).join(' '); })]; }, DAYS);

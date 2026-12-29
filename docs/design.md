@@ -72,8 +72,7 @@ added to your map, and one main button for what is next. A milestone is a bold l
 | Capitals | seven capitals, one at a time | one answer each | right or wrong with the answer, then the next |
 | Population | how many people live in five countries, on a slider | one answer each | the figure, up to 100 points, and the two countries closest in size |
 | Flags | the country from its flag, a sixth at a time | 6 | distance, direction, closeness, and another piece of the flag |
-| Rivers and mountains (on trial at `#nature`, not on the home page) | five rivers and ranges: place some, name a country of the others | one answer each | up to 100 points each, the whole feature, its countries and a fact |
-| Landmarks | the country of seven landmarks, from name and photo | one answer each | right or wrong, where it is, and a fact |
+| Landmarks | the country of seven landmarks, from name and photo, or for a river or mountain range from its course on the globe | one answer each | right or wrong, where it is, and a fact |
 
 Pinpoint and Population have no typing. In Pinpoint the pin stays in the middle and the map moves under it, so a finger
 never hides the spot. In Population the slider moves in equal ratios, because twice too many is as wrong as half. More points win

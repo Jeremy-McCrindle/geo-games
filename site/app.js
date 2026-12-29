@@ -1,4 +1,4 @@
-import {load, norm, search, daily, km, bearing, pick, hash} from './kit.js';
+import {load, norm, search, daily, km, bearing, pick, hash, shuffled, dayNumber} from './kit.js';
 import {encode, decode, merge, rank, isDay, MAX_PLAYERS} from './challenge.js';
 import {network} from './routes.js';
 import {summary, combine, rebuild, pack, unpack} from './progress.js';
@@ -75,21 +75,22 @@ const optionsOf = seed => /^[a-z0-9]{6}-((?:[faenso]+x?)?)([cl]?)$/.exec(seed ??
 const rangeOf = seed => optionsOf(seed)[1] ?? '';
 /** Pinpoint can ask for countries only ('l') or capitals only ('c'). */
 const kindOf = seed => optionsOf(seed)[2] ?? '';
-/** Landmarks has its own choice: how many of the best known, and natural ('n') or built ('b') only. 'k3j9x2-50n' is the 50 best-known natural ones. */
-const famousOf = (seed, name = 'landmarks') => { const m = /^[a-z0-9]{6}-(\d{2,3})([a-z]?)$/.exec(seed ?? ''), g = KNOWN[name], fits = m && g.kinds.some(([k]) => k === m[2]); return {most: fits ? +m[1] : g.daily, kind: fits ? m[2] : ''}; };
-const DAILY_LANDMARKS = 100, FEWEST_LANDMARKS = 20;
-const famous = kind => LANDMARKS.filter(l => !kind || l.kind === kind);
-/** Rivers and mountain ranges turn about, so that a shorter list keeps the best known of each. `kind` is 'r', 'm' or neither. */
-const wild = kind => { const [a, b] = ['r', 'm'].map(k => nature.filter(f => f.kind === k)); return kind === 'r' ? a : kind === 'm' ? b : Array.from({length: Math.max(a.length, b.length)}, (_, i) => [a[i], b[i]]).flat().filter(Boolean); };
-/** Games that ask about places in order of fame choose how many of them, and of which kind: 'k3j9x2-50n'. */
+/** Landmarks has its own choice: how many of the best known, and of which kind. 'k3j9x2-50w' is the 50 best known made by nature. Seeds that
+ *  end in 'n' or in no letter are from before rivers and ranges joined, and still give the same landmarks. */
+const famousOf = seed => { const m = /^[a-z0-9]{6}-(\d{2,3})([awbn]?)$/.exec(seed ?? ''); return {most: m ? +m[1] : DAILY_LANDMARKS, kind: m ? m[2] : ''}; };
+const DAILY_LANDMARKS = 100, DAILY_NATURE = 35, FEWEST_LANDMARKS = 20;
+/** Two lists in order of fame as one, each spread evenly over it. */
+const blend = (a, b) => [a, b].flatMap(l => l.map((x, i) => [(i + .5) / l.length, x])).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+const photos = kind => LANDMARKS.filter(l => !kind || l.kind === kind), wild = blend(...['r', 'm'].map(k => nature.filter(f => f.kind === k)));
+const LISTS = {'': photos(''), n: photos('n'), b: photos('b'), w: blend(photos('n'), wild), a: blend(photos(''), wild)}, famous = kind => LISTS[kind];
+/** Games that ask about places in order of fame choose how many of them, and of which kind. */
 const KNOWN = {
-  landmarks: {list: famous, daily: DAILY_LANDMARKS, title: 'Made by', kinds: [['', 'Both'], ['n', 'Nature'], ['b', 'People']], only: {n: ', made by nature', b: ', made by people'}},
-  nature: {list: wild, daily: 75, title: 'What', kinds: [['', 'Both'], ['r', 'Rivers'], ['m', 'Mountains']], only: {r: ', rivers only', m: ', mountains only'}},
+  landmarks: {list: famous, daily: DAILY_LANDMARKS, title: 'Made by', kinds: [['a', 'Both'], ['w', 'Nature'], ['b', 'People']], only: {n: ', made by nature', w: ', made by nature', b: ', made by people'}},
 };
 const within = range => W.countries.filter(c => c.id !== 'ISR' && c.id !== 'PSE' && (range.endsWith('x') || known.includes(c)) && [...range].some(k => CONTINENTS[k] === c.cont));
 const pools = new Map();
 const poolFor = (name, seed) => {
-  if (KNOWN[name]) { const {most, kind} = famousOf(seed, name); return KNOWN[name].list(kind).slice(0, Math.max(FEWEST_LANDMARKS, most)); }
+  if (KNOWN[name]) { const {most, kind} = famousOf(seed); return KNOWN[name].list(kind).slice(0, Math.max(FEWEST_LANDMARKS, most)); }
   const range = rangeOf(seed), key = name + range;
   if (!pools.has(key)) { const list = range ? within(range) : known; pools.set(key, name === 'routes' ? land.puzzles(list) : list.filter(c => !unfair[name]?.includes(c.id) && (name !== 'neighbours' || c.nb.length >= 3))); }
   return pools.get(key);
@@ -174,14 +175,53 @@ GAMES.quiz = {
   how: ['Name the capital of the country on the globe.', 'You see at once whether you were right, and the answer if not. Then comes the next one.', `${QUIZ} countries, and one answer for each.`],
 };
 const owners = (l, name = c => c.name) => l.ids.map(x => name(W.byId.get(x))).join(' and ');
+/** The river or mountain range being asked about in Landmarks, which is drawn on the globe and has no photo. */
+const wildNow = () => { const l = round?.answer?.places?.[asked()]; return l?.line ? l : null; };
+/** The countries of a feature, with the one the player gave if only some sources count it. */
+const countriesOf = f => { const x = round.guesses[asked()]; return [...f.ids, ...f.also.includes(x) ? [x] : []].map(c => W.byId.get(c)); };
+/** From this day on, two of the seven are a river and a range. Earlier days stay as they were played. */
+const NATURE_FROM = '2026-12-31';
+const landsOf = l => [...l.ids, ...l.also ?? []], sameLand = (a, b) => landsOf(a).some(x => landsOf(b).includes(x));
+const sevenPhotos = day => setOf(poolFor('landmarks'), 'landmarks', day, true, QUIZ, [], sameLand);
+/** The river and range of a day. Each stretch of ten days draws from one half of the list, never the same twice, and the next stretch from the
+ *  other half. So nothing comes back within ten days, and a day can be worked out from its own stretch alone. */
+const STRETCH = 10, stretches = new Map();
+function natureOn(day) {
+  const n = dayNumber(day) - dayNumber(NATURE_FROM), block = Math.floor(n / STRETCH); if (stretches.has(block)) return stretches.get(block)[n % STRETCH];
+  const days = [], used = new Set(), order = Object.fromEntries(['r', 'm'].map(k => [k, shuffled(nature.filter(f => f.kind === k).slice(0, DAILY_NATURE).filter((_, i) => i % 2 === block % 2), 'nature' + k + block)]));
+  for (let i = 0; i < STRETCH; i++) {
+    const date = new Date(Date.parse(NATURE_FROM) + (block * STRETCH + i) * 864e5).toISOString().slice(0, 10), out = sevenPhotos(date).slice(0, QUIZ - 2);
+    // Answers show countries by name, so leave out those the day's Pinpoint and Neighbours ask for.
+    const hidden = [...GAMES.pinpoint.puzzle(date, true).places, todays('neighbours', date)].map(c => c.id), fits = f => !used.has(f) && !out.some(o => sameLand(o, f) || f.fact.includes(o.name)), two = [];
+    for (const k of hash('turn' + date) % 2 ? 'rm' : 'mr') { const f = order[k].find(f => fits(f) && !f.ids.some(x => hidden.includes(x))) ?? order[k].find(fits) ?? order[k].find(f => !used.has(f)); used.add(f); out.push(f); two.push(f); }
+    days.push(two);
+  }
+  stretches.set(block, days); return days[n % STRETCH];
+}
+function sevenToday(day) {
+  const seven = sevenPhotos(day); if (day < NATURE_FROM) return seven;
+  const [a, b] = natureOn(day); return [...seven.slice(0, 2), a, ...seven.slice(2, 4), b, seven[4]];
+}
 GAMES.landmarks = {
-  ...typed, title: 'Landmarks', line: `Say where ${QUIZ} landmarks are`, tile: '#c9b79c', board: 'photo', ok: (l, x) => l.ids.includes(x), spot: l => l.at, caption: l => l.name, places: l => l.ids.map(x => W.byId.get(x)),
+  ...typed, title: 'Landmarks', line: `Say where ${QUIZ} landmarks are`, tile: '#c9b79c', ok: (l, x) => l.ids.includes(x) || !!l.also?.includes(x), spot: l => l.at ?? l.middle, caption: l => l.short ?? l.name, places: l => l.ids.map(x => W.byId.get(x)),
+  get board() { return wildNow() ? 'globe' : 'photo'; }, get paints() { return wildNow() ? wildMap : null; },
   label: c => c.name, keys: c => c.keys, ask: 'Country',
-  puzzle: (seed, day) => ({id: 'landmarks', name: 'Your seven landmarks', places: setOf(poolFor('landmarks', day ? '' : seed), 'landmarks', seed, day, QUIZ, [], (a, b) => a.ids.some(x => b.ids.includes(x)))}),
-  first: () => { const i = asked(), l = round.answer.places[i]; return !round.shown ? `${i + 1} of ${QUIZ}: ${l.name}` : right(i) ? `Right, ${owners(l)}` : `${skipped(i) ? 'It' : 'Wrong, it'} is in ${owners(l, named)}`; },
-  after: l => [GAMES.landmarks.places(l).some(c => mentions(l, c) && secret('quiz', c)) ? '' : l.fact, el('small', {}, 'Photo: ', el('a', {href: l.page, target: '_blank', rel: 'noopener'}, l.by), `, ${l.licence}`)],   // not before, as some names give the country away
-  row: (i, latest) => { const l = round.answer.places[i], said = round.guesses[i]; return questionRow(right(i), latest, `${l.name}, ${owners(l)}`, right(i) ? '' : said ? `You said ${W.byId.get(said).name}` : 'Skipped'); },
-  how: ['Name the country where the landmark is.', 'One that stands on a border has two right answers.', `${QUIZ} landmarks, and one answer for each. Today’s come from the ${DAILY_LANDMARKS} best known.`, 'In Unlimited, choose those made by nature, by people or both, and how many of the best known can come up.'],
+  puzzle: (seed, day) => ({id: 'landmarks', name: 'Your seven landmarks', places: day ? sevenToday(seed) : setOf(poolFor('landmarks', seed), 'landmarks', seed, false, QUIZ, [], sameLand)}),
+  first: () => {
+    const i = asked(), l = round.answer.places[i], x = round.guesses[i];
+    if (!round.shown) return `${i + 1} of ${QUIZ}: ${!l.line ? l.name : l.kind === 'r' ? `Name a country that ${l.name} runs through` : `Name a country with part of ${l.name}`}`;
+    if (l.line) return right(i) ? `Right, ${W.byId.get(x).name}` : `${x ? 'Wrong, it' : 'It'} is in ${listed(l.ids.slice(0, 2).map(c => named(W.byId.get(c))))}`;
+    return right(i) ? `Right, ${owners(l)}` : `${skipped(i) ? 'It' : 'Wrong, it'} is in ${owners(l, named)}`;
+  },
+  after: l => {   // the credit not before, as some names give the country away
+    const fact = GAMES.landmarks.places(l).some(c => mentions(l, c) && secret('quiz', c)) ? '' : l.fact; if (!l.line) return [fact, el('small', {}, 'Photo: ', el('a', {href: l.page, target: '_blank', rel: 'noopener'}, l.by), `, ${l.licence}`)];
+    const all = countriesOf(l); return [`${all.length > 1 ? 'Countries' : 'Country'}: ${listed(all.map(c => c.name))}. ${fact}`];
+  },
+  row: (i, latest) => {
+    const l = round.answer.places[i], said = round.guesses[i], where = !l.line ? owners(l) : right(i) ? W.byId.get(said).name : listed(l.ids.slice(0, 2).map(x => W.byId.get(x).name));
+    return questionRow(right(i), latest, `${l.short ?? l.name}, ${where}`, right(i) ? '' : said ? `You said ${W.byId.get(said).name}` : 'Skipped');
+  },
+  how: ['Name the country where the landmark is.', 'Some are rivers or mountain ranges, drawn on a map without borders. Any country they are in is right, and so are both sides of a border.', `${QUIZ} landmarks, and one answer for each. Today’s come from the best known.`, 'In Unlimited, choose those made by nature, by people or both, and how many of the best known can come up.'],
 };
 GAMES.population = {
   ...questions, graded: true, title: 'Population', line: 'Guess how many people', tile: '#b4c0ee', board: 'globe', slide: true, count: SIZES, label: c => c.name, raw: x => Number.isFinite(x) && x > 0 && x < 1e10,
@@ -192,47 +232,15 @@ GAMES.population = {
   row: (i, latest) => { const c = round.answer.places[i]; return pointRow(G.points(i), latest, c.name, people(c.people)); },
   how: ['Slide to the number of people you think live in the country. The buttons at each end move one step.', 'Within a tenth scores 100. Twice or half the number scores 50.', 'After each guess you see the two countries closest in size.', `Five countries, ${SIZES * 100} points in all. The figures are World Bank estimates for ${YEAR}.`],
 };
-/** Rivers and mountains: five questions, in turn to place a feature with the pin, or to name a country it is in. What kind of
- *  question it is changes within a round, so `pin` and `quiz` look at the one being asked. */
-const placing = () => { const a = round?.answer; return !!a?.pin && asked() < a.pin.length ? a.pin[asked()] : null; };
-/** Those shown after the answer: with the one the player gave, if it is one that only some sources count. */
-const countriesOf = f => { const x = round.guesses[asked()]; return [...f.ids, ...f.also.includes(x) ? [x] : []].map(c => W.byId.get(c)); };
-GAMES.nature = {
-  ...questions, title: 'Rivers and mountains', line: 'Place them, and say where they are', tile: '#9ed0a3', board: 'globe', graded: true, count: PLACES, label: f => f.name, keys: c => c.keys, ask: 'Country',
-  get pin() { return placing() === true; }, get quiz() { return placing() === false; },
-  raw: x => x === null || W.byId.has(x) || Array.isArray(x) && x.length === 2 && x.every(Number.isFinite), places: () => [], paints: wildMap, spot: f => f.middle, caption: f => f.short,
-  puzzle: (seed, day) => {
-    const n = PLACES, turn = hash('turn' + seed) % 2, kindAt = i => 'rm'[((i >> 1) + hash('kind' + seed) % 2) % 2], pool = poolFor('nature', day ? '' : seed), {kind} = day ? {kind: ''} : famousOf(seed, 'nature');
-    // An answer here shows its countries on the map, and some facts name a landmark. So leave out what the day's other games ask.
-    const hidden = day ? [...GAMES.pinpoint.puzzle(seed, true).places.map(c => c.id), todays('neighbours', seed).id] : [], sights = day ? GAMES.landmarks.puzzle(seed, true).places.map(l => l.name) : [];
-    const tells = f => f.ids.some(x => hidden.includes(x)) || sights.some(t => f.fact.includes(t)), vast = f => f.ids.includes('RUS'), lists = {};   // one in Russia is enough, or it would be right too often
-    for (const k of kind || 'rm') { const list = pool.filter(f => f.kind === k), had = Object.values(lists).flat().some(vast), skip = list.filter(f => tells(f) || had && vast(f)); lists[k] = setOf(list, 'nature' + k, seed, day, kind ? n : 3, list.length - skip.length < n ? [] : skip, (a, b) => vast(a) && vast(b)); }
-    const all = Array.from({length: n}, (_, i) => lists[kind || kindAt(i)].shift()); return {id: 'nature', name: 'Your five rivers and mountains', places: all, pin: all.map((f, i) => !!f.placed || (i + turn) % 2 === 0)};
-  },
-  /** Whether a saved answer is of the kind its question asks for. */
-  fits: (x, i) => Array.isArray(x) === round.answer.pin[i],
-  points: i => { const x = round.guesses[i]; return round.answer.pin[i] ? Array.isArray(x) ? landed(i).points : 0 : right(i) ? 100 : 0; }, ok: (f, x) => f.ids.includes(x) || f.also.includes(x),
-  landed: i => { const x = round.guesses[i], f = round.answer.places[i], r = Array.isArray(x) ? f.reach(x) : {km: Infinity, at: f.middle}; return {...r, points: Number.isFinite(r.km) ? points(r.km) : 0}; },
-  tally: () => round.guesses.reduce((t, _, i) => t + G.points(i), 0), outcome: n => `${num(n)} of ${BEST} points`, short: n => scored(n), mark: (g, i) => grade(G.points(i)), bands: GAMES.pinpoint.bands,
-  first: () => {
-    const i = asked(), f = round.answer.places[i], x = round.guesses[i];
-    if (!round.shown) return `${i + 1} of ${PLACES}: ${round.answer.pin[i] ? `Place ${f.name}` : f.kind === 'r' ? `Name a country that ${f.name} runs through` : `Name a country with part of ${f.name}`}`;
-    if (round.answer.pin[i]) { const d = landed(i); return `${f.short}: ${d.km ? far(d.km) + ' away' : 'right on it'}, ${scored(d.points)}`; }
-    return right(i) ? `Right, ${W.byId.get(x).name}` : x ? `Wrong, not ${named(W.byId.get(x))}` : `It is in ${listed(f.ids.slice(0, 2).map(c => named(W.byId.get(c))))}`;
-  },
-  after: f => { const all = countriesOf(f); return [`${all.length > 1 ? 'Countries' : 'Country'}: ${listed(all.map(c => c.name))}. ${f.fact}`]; },
-  row: (i, latest) => { const f = round.answer.places[i], x = round.guesses[i], d = landed(i); return pointRow(G.points(i), latest, f.short, round.answer.pin[i] ? d.km ? Number.isFinite(d.km) ? far(d.km) : '' : 'Right on it' : right(i) ? W.byId.get(x).name : x ? `Not ${W.byId.get(x).name}` : 'Skipped'); },
-  how: ['Some questions ask you to place a river or a mountain range. Drag the map until it is under the pin, then drop it. Anywhere along it counts.', 'The others show it on a map without borders. Name any country it runs through.', `After each answer you see the whole of it, and the countries. Five questions, ${BEST} points in all.`, 'In Unlimited, choose rivers or mountains only, and how many of the best known can come up.'],
-};
 /** The home page shows one group at a time. */
 const GROUPS = {Map: ['countries', 'routes', 'neighbours', 'pinpoint'], Facts: ['quiz', 'population', 'flags', 'landmarks']};
 /** Games that ask other things than they did before 2027. */
 const CHANGED = ['quiz', 'pinpoint'];
 /** Games that were here before 2027, for old links. */
-const RETIRED = {capitals: 'countries', shapes: 'countries', clues: 'quiz', higher: 'population', 'pinpoint-capitals': 'pinpoint'};
-const groupOf = name => Object.keys(GROUPS).find(g => GROUPS[g].includes(name)) ?? 'Map';   // Rivers and mountains is not on the home page while it is tried: open it at #nature
+const RETIRED = {capitals: 'countries', shapes: 'countries', clues: 'quiz', higher: 'population', 'pinpoint-capitals': 'pinpoint', nature: 'landmarks'};
+const groupOf = name => Object.keys(GROUPS).find(g => GROUPS[g].includes(name));
 /** How the pin for place i did. */
-const landed = i => { if (G.landed) return G.landed(i); const r = (round.answer.city[i] ? toCity : toCountry)(round.guesses[i], round.answer.places[i]); return {...r, points: points(r.km)}; };
+const landed = i => { const r = (round.answer.city[i] ? toCity : toCountry)(round.guesses[i], round.answer.places[i]); return {...r, points: points(r.km)}; };
 /** The number a round is judged by: guesses, where fewer is better, or a score in the games marked `scored`. */
 const tally = () => G.tally ? G.tally() : round.guesses.length;
 const outcome = (n, won, g = G) => g.scored ? g.outcome(n) : won ? g.borders ? `Found them all, ${misses(n)}` : `Solved in ${tries(n)}` : 'Not solved';
@@ -263,13 +271,12 @@ function begin(name, seed) {
   if (s?.day === round.seed) { round.guesses = G.raw ? s.guesses.filter(G.raw) : s.guesses.map(x => W.byId.get(x)).filter(Boolean); round.over = s.over; if (s.over && !done) keep('played', {guesses: s.guesses, over: s.over}); }
   const g = done?.gain; if (Array.isArray(g?.moved) && g.moved.length === 3 && g.moved.every(ids => Array.isArray(ids) && ids.every(x => W.byId.has(x))) && Number.isInteger(g.found)) round.gain = {moved: g.moved, found: g.found, text: typeof g.text === 'string' ? g.text : ''};
   round.guesses.length = Math.min(round.guesses.length, limit() || 195);
-  if (G.fits) { const odd = round.guesses.findIndex((x, i) => !G.fits(x, i)); if (odd >= 0) { round.guesses.length = odd; round.over = null; } }
   if (round.guesses.length && !round.over) { const how = ending(); if (how) record(how); }   // the page closed, or the save was damaged, before it could be settled
   $('q').value = ''; hits = []; showHits();
   if (G.ask) { $('q').placeholder = G.ask + '…'; $('q').setAttribute('aria-label', G.ask); }
   const last = round.guesses.at(-1);
   if (G.slide) slideTo(START_SIZE);
-  if (G.route) cam.both(round.answer.from.center, round.answer.to.center, true); else if (G.borders) cam.set(round.answer, true, around(round.answer)); else if (G.paints) aim(true); else if (G.quiz || G.slide) aim(true); else if (G.scored) cam.set(null, true); else cam.set(round.over ? round.answer : last || null, true, round.over ? close(round.answer) : 1);
+  if (G.route) cam.both(round.answer.from.center, round.answer.to.center, true); else if (G.borders) cam.set(round.answer, true, around(round.answer)); else if (G.quiz || G.slide) aim(true); else if (G.scored) cam.set(null, true); else cam.set(round.over ? round.answer : last || null, true, round.over ? close(round.answer) : 1);
   say(round.over ? '' : G.route || G.scored || G.borders ? G.first : last ? G.again : rivals().length ? goal() : G.first);
   paint(false);
 }
@@ -281,7 +288,7 @@ function ending() {
   return G.borders && tally() >= MISSES || limit() && guesses.length >= limit() ? 'lost' : null;
 }
 /** Bring what is being asked about into view, or, for a landmark, where it turned out to be. */
-const aim = now => { if (G.paints) return wildAim(now); const p = round.over && !round.shown ? null : round.answer.places[asked()], c = p && G.places(p)[0]; cam.set(!p || board() !== 'globe' ? null : G.board === 'photo' ? {center: p.at} : c, now, c ? Math.min(2.2, close(c)) : 1); };
+const aim = now => { if (wildNow()) return wildAim(now); const p = round.over && !round.shown ? null : round.answer.places[asked()], c = p && G.places(p)[0]; cam.set(!p || board() !== 'globe' ? null : G.board === 'photo' ? {center: p.at} : c, now, c ? Math.min(2.2, close(c)) : 1); };
 /** Zoom that shows a country with its neighbours. */
 const around = c => Math.max(1, Math.min(6, 1 / Math.sin(Math.min(Math.PI / 2, .06 + Math.max(...c.nb.map(x => d3.geoDistance(c.center, W.byId.get(x).center)))))));
 const close = c => c.area > 2e6 ? 1 : c.area > 3e5 ? 1.8 : 3;   // how far to zoom in on the answer
@@ -307,7 +314,7 @@ function reply(x) {
   hold($('drop'));   // Next appears where Guess was, and a double tap must not skip the answer
   round.guesses.push(x); round.shown = true; $('q').value = ''; hits = []; showHits();
   if (round.guesses.length === G.count) record('won'); else save();   // the last answer settles the round, even if the page is closed now
-  say(G.first); paint(true); if (G.board === 'photo' || G.paints) aim();
+  say(G.first); paint(true); if (id === 'landmarks') aim();
   $('q').blur(); $('drop').focus({preventScroll: true});
 }
 function guess(c) {
@@ -351,7 +358,7 @@ function drop() {
     round.shown = false;
     if (round.over) return present();
     if (G.slide) slideTo(START_SIZE);
-    if (G.pin && !G.paints) cam.set(null); else aim();
+    if (G.pin) cam.set(null); else aim();
     say(G.first); paint(false); if (G.slide) $('size').focus({preventScroll: true}); if (G.quiz) $('q').focus({preventScroll: true});
     return;
   }
@@ -359,7 +366,6 @@ function drop() {
   round.guesses.push([((view.lon + 540) % 360 + 360) % 360 - 180, view.lat].map(x => +x.toFixed(3)));
   round.shown = true; if (round.guesses.length === PLACES) record('won'); else save();   // the last pin settles the round, even if the page is closed now
   say(G.first); paint(true);
-  if (G.paints) return wildAim();
   const {at} = landed(round.guesses.length - 1); cam.both(round.guesses.at(-1), at);
 }
 $('drop').onclick = drop;
@@ -437,16 +443,16 @@ function pinRow(i, latest) { const r = landed(i); return pointRow(r.points, late
 function paint(moved) {
   document.body.dataset.board = board(); document.body.dataset.rows = G.max ? 'table' : 'list';
   const {guesses, answer} = round, over = !round.shown && round.over, last = guesses.at(-1);   // the last question shows its answer before the score
-  $('title').replaceChildren(G.title); $('title').classList.toggle('long', G.title.length > 16); $('title').append(el('small', {}, groupOf(id) + (rivals().length ? ', challenge' : round.daily ? '' : isDay(round.seed) ? ', ' + dayName(round.seed) : ', ' + (KNOWN[id] ? 'unlimited' : headerRange(rangeOf(round.seed))))));
+  $('title').replaceChildren(G.title); $('title').append(el('small', {}, groupOf(id) + (rivals().length ? ', challenge' : round.daily ? '' : isDay(round.seed) ? ', ' + dayName(round.seed) : ', ' + (KNOWN[id] ? 'unlimited' : headerRange(rangeOf(round.seed))))));
   cv.hidden = board() !== 'globe'; $('flag').hidden = board() !== 'flag'; $('flag-error').hidden = true; if (board() === 'flag') flag(moved);
-  $('photo').hidden = board() !== 'photo'; if (G.board === 'photo') photo();
-  cv.setAttribute('aria-label', over ? 'Globe with the answers named. They are also listed below. Arrow keys turn it, plus and minus zoom.' : G.paints && round.shown ? 'Globe with all of it and its countries. Arrow keys turn it, plus and minus zoom, and Enter goes on.' : G.paints && !G.pin ? 'Globe with it drawn, and without borders until you answer. Arrow keys turn it, plus and minus zoom.' : G.pin ? round.shown ? 'Globe with your pin and the place. Arrow keys turn it, plus and minus zoom, and Enter goes on.' : 'Map with coasts only, and a pin fixed in the middle. Arrow keys move the map under it, with Shift for small steps. Plus and minus zoom, and Enter drops the pin.' : G.quiz || G.slide || G.borders ? 'Globe with the country marked. Arrow keys turn it, plus and minus zoom.' : 'Globe showing your guesses, which are also listed below. Arrow keys turn it, plus and minus zoom.');
+  $('photo').hidden = board() !== 'photo'; if (id === 'landmarks') photo();
+  cv.setAttribute('aria-label', over ? 'Globe with the answers named. They are also listed below. Arrow keys turn it, plus and minus zoom.' : G.paints && round.shown ? 'Globe with all of it and its countries. Arrow keys turn it, plus and minus zoom, and Enter goes on.' : G.paints ? 'Globe with it drawn, and without borders until you answer. Arrow keys turn it, plus and minus zoom.' : G.pin ? round.shown ? 'Globe with your pin and the place. Arrow keys turn it, plus and minus zoom, and Enter goes on.' : 'Map with coasts only, and a pin fixed in the middle. Arrow keys move the map under it, with Shift for small steps. Plus and minus zoom, and Enter drops the pin.' : G.quiz || G.slide || G.borders ? 'Globe with the country marked. Arrow keys turn it, plus and minus zoom.' : 'Globe showing your guesses, which are also listed below. Arrow keys turn it, plus and minus zoom.');
   cv.tabIndex = board() === 'globe' ? 0 : -1;
   document.body.toggleAttribute('data-pin', !!G.pin); document.body.toggleAttribute('data-big', !!G.quiz || !!G.slide); document.body.toggleAttribute('data-slide', !!G.slide);
   $('slide').hidden = !G.slide || !!over || !!round.shown; $('note').hidden = !!over || !(G.after || G.slide) || !round.shown;
   if (!$('note').hidden) { const p = answer.places[asked()]; $('note').replaceChildren(...G.slide ? ladder(p, last) : G.after(p)); }
   $('drop').hidden = !(G.pin || G.slide || G.quiz && round.shown) || !!over;
-  $('drop').textContent = G.count && !round.shown ? G.pin ? 'Drop the pin' : 'Guess' : guesses.length === G.count ? 'See your score' : G.pin && !G.paints ? 'Next place' : 'Next';
+  $('drop').textContent = G.count && !round.shown ? G.pin ? 'Drop the pin' : 'Guess' : guesses.length === G.count ? 'See your score' : G.pin ? 'Next place' : 'Next';
   const list = G.scored || G.borders || limit() ? guesses : [...guesses].sort((a, b) => (b === answer) - (a === answer) || G.gap(a, answer) - G.gap(b, answer));
   $('rows').replaceChildren(...list.map((c, i) => G.row ? G.row(i, moved && i === guesses.length - 1) : row(c, moved && c === last)));
   if (!over) for (let i = guesses.length; i < limit(); i++) $('rows').append(el('li', {className: 'slot', ariaHidden: 'true'}));
@@ -478,7 +484,7 @@ function acts(inPanel) {
 }
 const inARow = () => { const n = round.daily ? statsOf(id).streak : 0; return n > 1 && round.over === 'won' ? `${num(n)} days in a row` : ''; };
 /** Where place i of a round of questions is, and what to call it on the globe. */
-const spotOf = i => { const p = round.answer.places[i]; return G.paints ? p.middle : G.pin ? round.answer.city[i] ? city(p) : p.center : G.spot ? G.spot(p) : p.center; };
+const spotOf = i => { const p = round.answer.places[i]; return G.pin ? round.answer.city[i] ? city(p) : p.center : G.spot ? G.spot(p) : p.center; };
 const captionOf = i => G.pin ? shortName(i) : (G.caption ?? G.label)(round.answer.places[i]);
 /** Turns the globe to a country, or to place i of a round of questions, after a round. */
 function showPlace(x) {
@@ -493,16 +499,15 @@ const atlas = () => clean(store.get('atlas'), mappedIds, dayKey(), dayFrom(1));
 /** An excellent daily round in each game, judged by its result in the log. */
 const EXCELLENT = {
   countries: ['3 guesses or fewer', n => n > 0 && n < 4], routes: ['no guess to spare', (n, day) => n === todays('routes', day).between], neighbours: ['no misses', n => n === 0], pinpoint: ['450 points', n => n >= 450],
-  quiz: ['7 of 7', n => n === 7], population: ['450 points', n => n >= 450], flags: ['the first guess', n => n === 1], landmarks: ['7 of 7', n => n === 7], nature: ['450 points', n => n >= 450],
+  quiz: ['7 of 7', n => n === 7], population: ['450 points', n => n >= 450], flags: ['the first guess', n => n === 1], landmarks: ['7 of 7', n => n === 7],
 };
 function goals(a) {
   const log = dailyLog();
-  return milestones(a, mapped, Object.fromEntries(Object.entries(EXCELLENT).filter(([name]) => log[name] || Object.values(GROUPS).flat().includes(name)).map(([name, [text, ok]]) => [name, {title: GAMES[name].title, text, done: !!a.m['best' + name] || Object.entries(log[name] ?? {}).some(([day, n]) => isDay(day) && ok(n, day))}])));
+  return milestones(a, mapped, Object.fromEntries(Object.entries(EXCELLENT).map(([name, [text, ok]]) => [name, {title: GAMES[name].title, text, done: !!a.m['best' + name] || Object.entries(log[name] ?? {}).some(([day, n]) => isDay(day) && ok(n, day))}])));
 }
 /** The countries this round got right. */
 function learned() {
   const {guesses, answer, over} = round;
-  if (G.paints) return guesses.filter((x, i) => !answer.pin[i] && right(i));
   if (G.quiz) return guesses.filter((_, i) => right(i));
   if (G.slide || G.pin) return answer.places.filter((_, i) => (G.pin ? landed(i).points : G.points(i)) >= 50).map(c => c.id);
   if (G.borders) return guesses.filter(c => G.mark(c) === 'x').map(c => c.id);
@@ -613,12 +618,13 @@ function endOf(name) {
 }
 /** What unlimited rounds draw from in these games, as last chosen. */
 function knownChoice(name) {
-  const g = KNOWN[name], s = prefs[name] ?? {}, kind = g.kinds.some(([k]) => k === s.kind) ? s.kind : '', all = g.list(kind).length;
-  return {kind, most: stepFor(Number.isInteger(s.most) ? s.most : g.daily, all)};
+  const g = KNOWN[name], s = prefs[name] ?? {}, kind = s.kind === 'n' ? 'w' : g.kinds.some(([k]) => k === s.kind) ? s.kind : 'a', all = g.list(kind).length;
+  const every = ['', 'n'].includes(s.kind) && s.most >= g.list(s.kind).length;   // “All”, chosen before rivers and ranges joined
+  return {kind, most: every ? all : stepFor(Number.isInteger(s.most) ? s.most : g.daily, all)};
 }
 /** How many of the best known can be chosen from a list of this length: steps of 50, or of 25 in a short one, and then all.
- *  A step that would leave out only a few is skipped. */
-const stepsOf = all => { const by = all < 100 ? 25 : 50; return [...Array.from({length: Math.floor((all - 10) / by)}, (_, i) => (i + 1) * by), all]; };
+ *  A step that would leave out only a few is skipped, and a long list goes on in hundreds, so that the bar fits a phone. */
+const stepsOf = all => { const by = all < 100 ? 25 : 50; return [...Array.from({length: Math.floor((all - 10) / by)}, (_, i) => (i + 1) * by).filter(n => all <= 200 || n === 50 || n % 100 === 0), all]; };
 /** The step nearest to a number, for a choice made with another list or before there were steps. */
 const stepFor = (n, all) => n >= all ? all : stepsOf(all).reduce((best, x) => Math.abs(x - n) < Math.abs(best - n) ? x : best);
 /** A bar of choices, of which one is on. `options` are [value, label]. */
@@ -635,7 +641,7 @@ function chooseKnown(name) {
     const all = famous(kind).length;
     size = bar('most', 'How well known', stepsOf(all).map(n => [String(n), n === all ? `All ${n}` : `Top ${n}`]), String(most), () => { most = +size.value; wish = most === all ? Infinity : most; tell(); }, 'steps'); place.replaceChildren(size.head, size.g); tell();
   }
-  function tell() { const list = famous(kind); note.replaceChildren(el('span', {}, `Best known: ${list[0].name}`), el('span', {}, `Least known: ${list[most - 1].name}`)); }
+  function tell() { const list = famous(kind), called = l => l.short ?? l.name; note.replaceChildren(el('span', {}, `Best known: ${called(list[0])}`), el('span', {}, `Least known: ${called(list[most - 1])}`)); }
   draw();
   open(`Unlimited ${GAMES[name].title}`, maker.head, maker.g, place, note, el('div', {className: 'acts'}, el('button', {className: 'pill', onclick: () => { prefer(name, {kind, most}); panel.close(); location.hash = `${name}/${freshSeed(name)}`; }}, 'Play')));
 }
@@ -815,10 +821,10 @@ function flooded(p, r) {
 function quizMap(color, p, path, r) {
   const {guesses, answer, shown} = round, over = !shown && round.over, i = asked(), cx = view.w / 2, cy = view.h / 2;
   const good = n => G.slide ? G.points(n) >= 50 : right(n), tint = n => color(shown || over ? (good(n) ? '--right' : '--h3') : '--ink');
-  const marked = (over ? [...answer.places.entries()] : [[i, answer.places[i]]]).flatMap(([n, q]) => G.places(q).map(c => [n, c]));
+  const marked = (over ? [...answer.places.entries()] : [[i, answer.places[i]]]).flatMap(([n, q]) => q.line ? [] : G.places(q).map(c => [n, c]));   // a river is drawn itself, as its countries would fill the map
   for (const [n, c] of marked) { ctx.beginPath(); path(view.map.shape(c)); ctx.fillStyle = tint(n); ctx.fill(); }
-  ctx.lineJoin = 'round'; ctx.strokeStyle = color('--coast'); ctx.lineWidth = .8; ctx.beginPath(); path(view.map.borders); path(view.map.coast); ctx.stroke(); ctx.restore();
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.strokeStyle = color('--coast'); ctx.lineWidth = 1; ctx.stroke();
+  ctx.lineJoin = 'round'; ctx.strokeStyle = color('--coast'); ctx.lineWidth = .8; ctx.beginPath(); path(view.map.borders); path(view.map.coast); ctx.stroke(); if (over) for (const [n, q] of answer.places.entries()) if (q.line) drawWild(color, path, q, tint(n));
+  ctx.restore(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.strokeStyle = color('--coast'); ctx.lineWidth = 1; ctx.stroke();
   const dots = [];
   for (const [n, c] of marked) {   // too small to see without a marker
     const [[x0, y0], [x1, y1]] = path.bounds(c.main); if (Math.max(x1 - x0, y1 - y0) > 9 || d3.geoDistance([view.lon, view.lat], c.center) > 1.5) continue;
@@ -850,8 +856,8 @@ function nameSpots(p, r, f, lands) {
   const key = `${roundKey()}/${asked()}`; if (round.spots?.key === key) return round.spots.list; if (cam.move || view.dirty) return [];
   const cx = view.w / 2, cy = view.h / 2, line = f.lines.flat().map(x => d3.geoDistance(x, [view.lon, view.lat]) < 1.5 ? p(x) : null).filter(Boolean), grid = [];
   for (let x = -.84; x <= .85; x += .12) for (let y = -.84; y <= .85; y += .12) if (Math.hypot(x, y) < .86) { const q = [cx + x * r, cy + y * r], at = p.invert(q); if (at) grid.push({at, q, clear: Math.min(34, ...line.map(l => Math.hypot(l[0] - q[0], (l[1] - q[1]) * 1.6))) - Math.hypot(x, y) * 12}); }
-  // The smallest country has the least choice, so it goes first. Each keeps clear of the pin and of the names before it.
-  const pin = round.answer.pin[asked()] && p(round.guesses[asked()]), put = pin ? [{x: pin[0], y: pin[1] - 20, half: 18, tall: 32}] : [];
+  // The smallest country has the least choice, so it goes first. Each keeps clear of the names before it.
+  const put = [];
   const list = [...lands].sort((a, b) => a.area - b.area).map(c => {
     const s = W.moving.shape(c), half = c.name.length * 3.6 + 4, clash = ([x, y]) => put.some(n => Math.abs(n.y - y) < n.tall && Math.abs(n.x - x) < n.half + half) ? 80 : 0;
     const best = grid.filter(g => d3.geoContains(s, g.at)).map(g => ({...g, clear: g.clear - clash(g.q)})).reduce((a, b) => b.clear > (a?.clear ?? -999) ? b : a, null); if (best) put.push({x: best.q[0], y: best.q[1], half, tall: 17}); return [c, best?.at ?? c.center];
@@ -859,34 +865,24 @@ function nameSpots(p, r, f, lands) {
   round.spots = {key, list}; return list;
 }
 /** Before the answer, far enough out to see which part of the world it is; after it, close enough to see its countries. */
-function wildAim(now) {
-  const f = round.over && !round.shown || G.pin && !round.shown ? null : round.answer.places[asked()], pin = f && G.pin && round.guesses[asked()];
-  if (!pin) return cam.set(f && {center: f.middle}, now, !f ? 1 : round.shown ? f.zoom : Math.min(1.5, f.zoom));
-  const ends = [pin, ...f.lines.flat()], center = d3.geoCentroid({type: 'MultiPoint', coordinates: [pin, f.middle, f.middle]}), far = Math.max(...ends.map(x => d3.geoDistance(center, x)));   // all of it, and the pin
-  cam.set({center}, now, Math.max(1, Math.min(7, 1 / Math.sin(Math.min(Math.PI / 2, far + .08)))));
+const wildAim = now => { const f = wildNow(); cam.set({center: f.middle}, now, round.shown ? f.zoom : Math.min(1.5, f.zoom)); };
+/** Draws a river or range. A range may be several outlines that overlap: the fill comes last, and hides the edges inside. */
+function drawWild(color, path, f, tint) {
+  ctx.beginPath(); path(f.shape); ctx.lineJoin = ctx.lineCap = 'round'; ctx.strokeStyle = tint ?? color(f.kind === 'm' ? '--range' : '--river'); ctx.lineWidth = 3; ctx.stroke(); if (f.kind === 'm') { ctx.fillStyle = tint ?? color('--range-in'); ctx.fill(); }
 }
-/** Rivers and mountains: coasts alone until the answer, then the countries with their names. At the end, all five. */
+/** A river or range in Landmarks: coasts alone until the answer, then its countries with their names. */
 function wildMap(color, p, path, r) {
-  const {answer, guesses, shown} = round, over = !shown && round.over, i = asked(), f = answer.places[i], mine = shown && !answer.pin[i] && guesses[i] && !right(i) ? W.byId.get(guesses[i]) : null;
-  // A range may be several outlines that overlap: the fill comes last, and hides the edges inside.
-  const draw = x => { ctx.beginPath(); path(x.shape); ctx.lineJoin = ctx.lineCap = 'round'; ctx.strokeStyle = color(x.kind === 'm' ? '--range' : '--river'); ctx.lineWidth = 3; ctx.stroke(); if (x.kind === 'm') { ctx.fillStyle = color('--range-in'); ctx.fill(); } };
-  const lands = shown ? countriesOf(f) : [];
-  if (shown) { ctx.globalAlpha = .3; for (const c of lands) { ctx.beginPath(); path(view.map.shape(c)); ctx.fillStyle = color('--right'); ctx.fill(); } ctx.globalAlpha = 1; if (mine) { ctx.beginPath(); path(view.map.shape(mine)); ctx.fillStyle = color('--h3'); ctx.fill(); } }
-  ctx.lineJoin = 'round'; ctx.strokeStyle = color('--coast'); ctx.lineWidth = .8; ctx.beginPath(); path(view.map.coast); if (shown || over) path(view.map.borders); ctx.stroke();
-  if (over) answer.places.forEach(draw); else if (shown || !answer.pin[i]) draw(f);
-  const pin = shown && answer.pin[i] ? guesses[i] : null, d = pin && landed(i); if (d?.km) { ctx.beginPath(); path({type: 'LineString', coordinates: [pin, d.at]}); ctx.strokeStyle = color('--ink'); ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]); }
-  ctx.restore(); ctx.beginPath(); ctx.arc(view.w / 2, view.h / 2, r, 0, 7); ctx.strokeStyle = color('--coast'); ctx.lineWidth = 1; ctx.stroke();
-  const seen = spot => { if (d3.geoDistance([view.lon, view.lat], spot) > 1.5) return null; const q = p(spot); return Math.hypot(q[0] - view.w / 2, q[1] - view.h / 2) <= r ? q : null; };
-  if (over) return placeNames(color, p, r, []);
-  if (shown) {
-    const taken = [], at = pin && seen(pin); if (at) taken.push({x: at[0], y: at[1] - 20, half: 14, tall: 28});
-    ctx.font = '600 12px "Libre Franklin", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4;
-    for (const [c, spot] of nameSpots(p, r, f, [...mine ? [mine] : [], ...lands])) {
-      const q = seen(spot); if (!q) continue; const half = ctx.measureText(c.name).width / 2 + 4, x = Math.max(half, Math.min(view.w - half, q[0]));
-      if (taken.some(n => Math.abs(n.y - q[1]) < (n.tall ?? 15) && Math.abs(n.x - x) < n.half + half)) continue; taken.push({x, y: q[1], half}); ctx.strokeStyle = color('--bg'); ctx.strokeText(c.name, x, q[1] + 4); ctx.fillStyle = color('--ink'); ctx.fillText(c.name, x, q[1] + 4);
-    }
-    if (at) marker(color, ...at, 1);
-  } else if (answer.pin[i]) marker(color, view.w / 2, view.h / 2, 1);
+  const {guesses, shown} = round, i = asked(), f = wildNow(), mine = shown && guesses[i] && !right(i) ? W.byId.get(guesses[i]) : null, lands = shown ? countriesOf(f) : [];
+  ctx.globalAlpha = .3; for (const c of lands) { ctx.beginPath(); path(view.map.shape(c)); ctx.fillStyle = color('--right'); ctx.fill(); } ctx.globalAlpha = 1; if (mine) { ctx.beginPath(); path(view.map.shape(mine)); ctx.fillStyle = color('--h3'); ctx.fill(); }
+  ctx.lineJoin = 'round'; ctx.strokeStyle = color('--coast'); ctx.lineWidth = .8; ctx.beginPath(); path(view.map.coast); if (shown) path(view.map.borders); ctx.stroke();
+  drawWild(color, path, f);
+  ctx.restore(); ctx.beginPath(); ctx.arc(view.w / 2, view.h / 2, r, 0, 7); ctx.strokeStyle = color('--coast'); ctx.lineWidth = 1; ctx.stroke(); if (!shown) return;
+  const taken = []; ctx.font = '600 12px "Libre Franklin", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4;
+  for (const [c, spot] of nameSpots(p, r, f, [...mine ? [mine] : [], ...lands])) {
+    if (d3.geoDistance([view.lon, view.lat], spot) > 1.5) continue; const q = p(spot); if (Math.hypot(q[0] - view.w / 2, q[1] - view.h / 2) > r) continue;
+    const half = ctx.measureText(c.name).width / 2 + 4, x = Math.max(half, Math.min(view.w - half, q[0]));
+    if (taken.some(n => Math.abs(n.y - q[1]) < 15 && Math.abs(n.x - x) < n.half + half)) continue; taken.push({x, y: q[1], half}); ctx.strokeStyle = color('--bg'); ctx.strokeText(c.name, x, q[1] + 4); ctx.fillStyle = color('--ink'); ctx.fillText(c.name, x, q[1] + 4);
+  }
 }
 /** Pinpoint: only coasts until a pin has landed, then the place, its pin and the gap between them. */
 function pins(color, p, path, r) {
@@ -937,8 +933,9 @@ function ladder(c, guess) {
 }
 /** Landmarks: the photo. The next one is fetched early. */
 function photo() {
-  const i = asked(), l = round.answer.places[i], next = round.answer.places[i + 1], img = $('photo').querySelector('img'), src = `landmarks/${l?.id}.webp`;
-  if (!l || round.over || img.getAttribute('src') === src) return;
+  const i = asked(), l = round.answer.places[i], next = round.answer.places.slice(i + 1).find(x => !x.line), img = $('photo').querySelector('img'), src = `landmarks/${l?.id}.webp`;
+  if (l?.line && !round.over && next) new Image().src = `landmarks/${next.id}.webp`;   // nothing else to load meanwhile
+  if (!l || l.line || round.over || img.getAttribute('src') === src) return;
   img.onload = () => { if (next) new Image().src = `landmarks/${next.id}.webp`; };   // only then, so that it does not hold this one up
   $('photo').classList.remove('failed'); img.onerror = () => $('photo').classList.add('failed'); img.alt = l.name; img.src = src;
 }
@@ -1225,7 +1222,7 @@ function results() {
 }
 /** What a challenge draws from, when it is not everything. */
 function choiceName() {
-  if (KNOWN[id]) { if (round.daily || isDay(round.seed)) return ''; const {kind} = famousOf(round.seed, id); return `the ${poolFor(id, round.seed).length} best known${KNOWN[id].only[kind] ?? ''}`; }
+  if (KNOWN[id]) { if (round.daily || isDay(round.seed)) return ''; const {kind} = famousOf(round.seed); return `the ${poolFor(id, round.seed).length} best known${KNOWN[id].only[kind] ?? ''}`; }
   return [rangeOf(round.seed) && rangeName(rangeOf(round.seed)), {c: 'capitals only', l: 'countries only'}[kindOf(round.seed)]].filter(Boolean).join(', ');
 }
 function invite() {
@@ -1239,7 +1236,7 @@ function invite() {
 function inGroup(g) { prefer('group', g); }
 $('groups').replaceChildren(...Object.keys(GROUPS).map(g => el('button', {onclick: () => { inGroup(g); home(); }}, g)));
 function home() {
-  round = null; id = null; document.body.classList.add('at-home'); delete document.body.dataset.board; document.title = 'Geo Games'; $('title').textContent = 'Geo Games'; $('title').classList.remove('long');
+  round = null; id = null; document.body.classList.add('at-home'); delete document.body.dataset.board; document.title = 'Geo Games'; $('title').textContent = 'Geo Games';
   $('today').textContent = new Date().toLocaleDateString(undefined, {weekday: 'long', month: 'short', day: 'numeric'});
   const count = totals(atlas())[0]; $('atlas').hidden = !count; $('atlas').lastChild.textContent = `${num(count)} of ${mapped.length}`; $('atlas').setAttribute('aria-label', `Your map: ${count} of ${mapped.length} countries found`);
   $('hint').hidden = Object.keys(dailyLog()).length > 0;   // until the first daily result
@@ -1306,4 +1303,4 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) retur
 try { startLog(); startAtlas(); } catch (e) { reportError(e); }   // damaged data must not stop the games
 go();
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // plays offline; see sw.js
-if (location.hostname === 'localhost') window.geo = {famous, wild, landed, pointRow, coloursOf, colourName, special, get round() { return round; }, view, W, GAMES, known, poolFor, get mine() { return mine; }, todays, stats: name => dailyLog()[name] ? statsOf(name) : null};
+if (location.hostname === 'localhost') window.geo = {famous, wild, sevenToday, landed, pointRow, coloursOf, colourName, special, get round() { return round; }, view, W, GAMES, known, poolFor, get mine() { return mine; }, todays, stats: name => dailyLog()[name] ? statsOf(name) : null};
