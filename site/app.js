@@ -701,7 +701,7 @@ new ResizeObserver(() => {
 }).observe(cv);
 const radius = () => Math.min(view.w, view.h) / 2 - 9;   // room for a marker at the edge
 // Zoomed in, only the part inside the circle is worth working out.
-const projection = () => d3.geoOrthographic().rotate([-view.lon, -view.lat]).translate([view.w / 2, view.h / 2]).scale(radius() * view.k).clipAngle(view.k > 1.05 ? Math.min(90, Math.asin(1 / view.k) * 57.3 + 4) : 90).precision(.4);
+const projection = (nudge = 0) => d3.geoOrthographic().rotate([-view.lon - nudge, -view.lat]).translate([view.w / 2, view.h / 2]).scale(radius() * view.k).clipAngle(view.k > 1.05 ? Math.min(90, Math.asin(1 / view.k) * 57.3 + 4) : 90).precision(.4);
 
 function frame(now) { requestAnimationFrame(frame); draw(now); }
 function draw(now) {
@@ -724,9 +724,12 @@ function draw(now) {
   view.told = spot; clearTimeout(resting); resting = setTimeout(() => { if (G?.pin && !round.over && !round.shown) speak(`Pin at ${where()}`); }, 500);   // once the map rests, however it was moved
 }
 function globe(color) {
-  const p = projection(), path = d3.geoPath(p, ctx), {guesses, over, answer} = round, r = radius();   // zooming magnifies the map inside the same circle
+  let p = projection(), path = d3.geoPath(p, ctx); const {guesses, over, answer} = round, r = radius();   // zooming magnifies the map inside the same circle
   ctx.save(); ctx.beginPath(); ctx.arc(view.w / 2, view.h / 2, r, 0, 7); ctx.fillStyle = color('--sea'); ctx.fill(); ctx.clip();
-  ctx.beginPath(); path(view.map.land); ctx.fillStyle = color('--land'); ctx.fill();
+  ctx.beginPath(); path(view.map.land);
+  // At a few exact angles d3 takes the whole disc for land. A hundred metres to the side it does not, and nobody can see the difference.
+  for (let i = 1; i < 4 && !view.dirty && flooded(p, r); i++) { p = projection(i * .001); path = d3.geoPath(p, ctx); ctx.beginPath(); path(view.map.land); }
+  ctx.fillStyle = color('--land'); ctx.fill();
   if (G.pin) return pins(color, p, path, r);
   if (G.quiz || G.slide) return quizMap(color, p, path, r);
   const ends = G.route ? [answer.from, answer.to] : G.borders ? [answer] : [], pale = G.route || G.borders;
@@ -758,6 +761,11 @@ function globe(color) {
     const y = (chief ? [first, first - 14, dot ? mid + 19 : box[1][1] + 12, first - 28] : [first]).find(free) ?? (chief ? first : null); if (y === null) continue;
     names.push({x: tx, y, half}); ctx.strokeStyle = color('--bg'); ctx.strokeText(c.name, tx, y + 5); ctx.fillStyle = color('--ink'); ctx.fillText(c.name, tx, y + 5);
   }
+}
+/** Whether the land about to be filled covers sea as well. Only a disc that is land all over is looked at closely, as that takes time. */
+function flooded(p, r) {
+  const spots = Array.from({length: 13}, (_, i) => { const a = i * 2.4, d = r * .95 * Math.sqrt(i / 12); return [view.w / 2 + d * Math.cos(a), view.h / 2 + d * Math.sin(a)]; });
+  return spots.every(([x, y]) => ctx.isPointInPath(x * view.dpr, y * view.dpr)) && spots.some(s => { const at = p.invert(s); return at && [W.moving, view.map].every(m => !d3.geoContains(m.land, at)); });   // the light map answers most of it sooner
 }
 /** The country being asked about, then its answer. At the end, every one, green where you were right. */
 function quizMap(color, p, path, r) {
