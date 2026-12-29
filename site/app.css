@@ -196,7 +196,7 @@ dialog .close { position: absolute; top: 14px; right: 10px; width: 44px; height:
 .scores li.me { border-color: var(--ink); font-weight: 600; } .scores li > span { overflow-wrap: anywhere; }
 .trail { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; } .trail i { width: 16px; height: 16px; border-radius: 3px; display: grid; place-items: center; font: 700 11px/1 system-ui, sans-serif; color: #fff; }
 .name-box { height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; background: var(--bg); font-size: 16px; width: 160px; max-width: 100%; }
-.range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .range label, .small { position: relative; display: block; } .range input, .small input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
 .range span { height: 100%; } .range span, .small span { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; line-height: 1.2; }
 .range span::before, .small span::before { content: ""; flex: none; width: 18px; height: 18px; border: 2px solid var(--soft); border-radius: 4px; }
@@ -205,8 +205,11 @@ dialog .close { position: absolute; top: 14px; right: 10px; width: 44px; height:
 :root[data-theme="dark"] .range input:checked + span::before, :root[data-theme="dark"] .small input:checked + span::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23121213' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
 .range input:focus-visible + span, .small input:focus-visible + span { outline: 2px solid var(--link); outline-offset: 2px; }
 .seg.three { margin-bottom: 12px; } .seg.three label { flex: 1; } .seg.three span { padding: 0 6px; }
-.stack.most { gap: 4px; margin: 18px 0 0; }
-.small { margin-top: 8px; } .count { color: var(--soft); text-align: center; margin: 14px 0 0; }
+.seg.steps { flex-wrap: nowrap; } .seg.steps label { flex: 1; } .seg.steps label + label { border-left: 1px solid var(--line); } .seg.steps span { padding: 0 2px; font-weight: 600; font-size: 15px; white-space: nowrap; } .count span { display: block; }
+.seg.steps label:has(~ label input:checked) span { background: var(--fill); }   /* those up to the chosen step are in too */
+.over { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; } .over h3 { margin: 0; } .over .link { padding: 0; }
+#panel-body > h3:first-child, #panel-body > .over:first-child { margin-top: 4px; }
+.small { margin-top: 8px; } .small span span { display: block; min-height: 0; padding: 0; border: 0; } .small span span::before { content: none; } .small small { display: block; color: var(--soft); font-size: 14px; font-weight: 400; } .count { color: var(--soft); text-align: center; margin: 14px 0 0; }
 .pill:disabled { opacity: .4; cursor: default; }
 .stack { display: grid; gap: 12px; margin-bottom: 16px; } .stack .name-box { width: 100%; }
 dialog .rows { margin-top: 0; }
@@ -230,5 +233,5 @@ dialog .rows { margin-top: 0; }
   #side { margin-top: -12px; }
 }
 @media (max-width: 300px) { header { grid-template-columns: 44px 1fr; } header h1 { grid-column: 1 / -1; order: 1; padding-bottom: 6px; }
-  #games .day { grid-template-columns: 56px minmax(0, 1fr); } #games .day .pill { grid-column: 1 / -1; } #top { flex-wrap: wrap; } dialog { padding-inline: 14px; } }   /* zoomed in to 200% */
+  #games .day { grid-template-columns: 56px minmax(0, 1fr); } #games .day .pill { grid-column: 1 / -1; } #top { flex-wrap: wrap; } dialog { padding-inline: 14px; } .seg.steps { flex-wrap: wrap; } .seg.steps label { flex-basis: 40%; } }   /* zoomed in to 200% */
 @media (prefers-reduced-motion: reduce) { *, ::backdrop { animation: none !important; transition: none !important; } }

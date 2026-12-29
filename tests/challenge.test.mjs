@@ -22,7 +22,7 @@ test('the first result stands, places are shared, unsolved is last', () => {
 });
 
 test('two friends play the same puzzle and swap scores', async () => {
-  const [sam, kim] = await Promise.all([player(), player({help: true})]);
+  const date = '2026-12-28T12:00', [sam, kim] = await Promise.all([player({date}), player({date, help: true})]);   // the words for each guess depend on the day's answer
   await sam.go('#countries'); await sam.guess('Peru'); await sam.guess('Fiji'); await sam.win();
   const answer = (await sam.state()).answer;
   await sam.page.locator('#done .acts button', {hasText: 'Challenge a friend'}).tap();
