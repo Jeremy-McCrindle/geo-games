@@ -1,7 +1,7 @@
 # Rivers and mountain ranges, for tools/build-nature.mjs. Best known first within each kind: that is the order "How well known" uses.
 # id | r or m | name in a sentence | names in Natural Earth | countries, as ids | fact
 # Names in Natural Earth are joined by +. @lon,lat keeps only the lines near there, as names repeat round the world. !w,s,e,n cuts a box out, and may be repeated.
-# * after r or m: only ever placed with the pin, because its name gives a country away.
+# Left out because the name gives a country away: the Congo, the Niger, the Senegal River and the Ethiopian Highlands.
 # ~ marks a country that is accepted but not shown: the feature only touches it, or sources differ.
 nile | r | the Nile | Nile+White Nile+Albert Nile+Victoria Nile+Blue Nile+Bahr el Jebel+Abbai+Abay+Bahr el Jabal | EGY SDN SSD UGA ETH ~TZA ~RWA ~BDI | The White Nile and the Blue Nile meet in Sudan and flow north to the Mediterranean.
 amazon | r | the Amazon | Amazonas+Amazon+Solimões+Marañón+Ucayali | BRA PER COL | It carries more water to the sea than any other river.
@@ -10,7 +10,6 @@ mississippi | r | the Mississippi | Mississippi | USA | It rises in a small lake
 rhine | r | the Rhine | Rhine+Rhein+Waal+Lek+Neder Rijn+Vorderrhein+Alpenrhein+Alpine Rhine+Rhin | CHE LIE AUT DEU FRA NLD | It begins in the Swiss Alps and reaches the North Sea.
 yangtze | r | the Yangtze | Yangtze+Jinsha+Tongtian+Chang Jiang | CHN | The longest river in Asia, and the longest to stay within one country.
 ganges | r | the Ganges | Ganges+Padma+Bhagirathi | IND BGD | It is sacred to Hindus, and shares one of the largest deltas on Earth with the Brahmaputra.
-congo | r* | the Congo | Congo+Lualaba | COD COG AGO | The deepest river known, and it crosses the Equator twice.
 volga | r | the Volga | Volga | RUS ~KAZ | The longest river in Europe, and it flows into the Caspian Sea.
 mekong | r | the Mekong | Mekong+Lancang | CHN MMR LAO THA KHM VNM | It starts on the Tibetan Plateau and ends in a wide delta on the South China Sea.
 thames | r | the Thames | Thames | GBR | The longest river that is wholly in England.
@@ -22,7 +21,6 @@ yellow | r | the Yellow River | Huang | CHN | It is named after the silt that co
 euphrates | r | the Euphrates | Euphrates+Firat+Karasu+Al Furat | TUR SYR IRQ | With the Tigris it enclosed Mesopotamia, "the land between the rivers".
 tigris | r | the Tigris | Tigris+Dicle | TUR SYR IRQ | It touches Syria for only a few dozen kilometres.
 zambezi | r | the Zambezi | Zambezi | ZMB AGO NAM BWA ZWE MOZ | It drops over Victoria Falls on its way to the Indian Ocean.
-niger | r* | the Niger | Niger | GIN MLI NER BEN NGA | It starts near the Atlantic, flows away from it, and reaches it again after a long bend.
 elbe | r | the Elbe | Elbe+Labe | CZE DEU | It reaches the North Sea below Hamburg.
 rhone | r | the Rhône | Rhône+Rhone | CHE FRA | It flows through Lake Geneva and ends in the Camargue.
 loire | r | the Loire | Loire | FRA | The longest river in its country, known for the castles along it.
@@ -50,7 +48,6 @@ columbia | r | the Columbia | Columbia!-118.88,40,-109,47.2 | CAN USA | It is on
 mackenzie | r | the Mackenzie | Mackenzie@-121,63 | CAN | It flows north to the Arctic Ocean, and is iced over for much of the year.
 orange | r | the Orange River | Orange+Senqu+Sinqu | LSO ZAF NAM | It was named after a Dutch royal house, not the colour.
 limpopo | r | the Limpopo | Limpopo+Krokodil+Crocodile | ZAF BWA ZWE MOZ | Kipling called it "great grey-green, greasy".
-senegal-river | r* | the Senegal River | Senegal+Sénégal+Bafing+Bakoye | GIN MLI MRT SEN | It separates the edge of the Sahara from the savanna to the south.
 magdalena | r | the Magdalena | Magdalena | COL | It flows north between two chains of the Andes to the Caribbean.
 sao-francisco | r | the São Francisco | São  Francisco+São Francisco | BRA | The longest river that is wholly in its country.
 salween | r | the Salween | Salween+Nu+Thanlwin | CHN MMR THA | Much of it still flows freely, which is rare for a great Asian river.
@@ -78,7 +75,6 @@ tian-shan | m | the Tian Shan | Tian Shan | CHN KGZ KAZ UZB TJK | The name means
 altai | m | the Altai Mountains | Altai Mountains | RUS KAZ MNG CHN | Russia, Kazakhstan, China and Mongolia all share these mountains.
 pamirs | m | the Pamirs | Pamir mountains | TJK AFG CHN KGZ ~PAK | Several of Asia's greatest ranges meet here, at "the roof of the world".
 zagros | m | the Zagros Mountains | Zagros Mountains | IRN IRQ ~TUR | Goats were among the first farm animals, herded here about 10,000 years ago.
-ethiopian | m* | the Ethiopian Highlands | Ethiopian Highlands | ETH ERI | Coffee grows wild in their forests, and the Blue Nile starts here.
 taurus | m | the Taurus Mountains | Taurus mountains | TUR | They separate a high plateau from the Mediterranean coast.
 sierra-madre | m | the Sierra Madre Occidental | Sierra Madre Occidental | MEX ~USA | The Copper Canyon, a group of canyons deeper in places than the Grand Canyon, cuts through it.
 western-ghats | m | the Western Ghats | Western Ghats | IND | They catch the monsoon rain, and are one of the richest places on Earth for wildlife.

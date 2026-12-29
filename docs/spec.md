@@ -13,7 +13,7 @@ the branch `checkpoint-one`; `docs/adr/0006` says what changed.
 - **Your map:** every country you get right is found; right again a week later, known; right once more a month after that, by heart.
   A few milestones mark the way. The user approved it on 2026-12-28 (`docs/improvements.md`).
 - **Unlimited rounds** can be kept to some continents, and can let small countries in. The choice is remembered.
-  Pinpoint can be kept to countries or capitals. Landmarks has its own choice: made by nature, by people or both, and how many of the best known, in steps of 50 (25 in a short list) up to all.
+  Pinpoint can be kept to countries or capitals. Landmarks has its own choice: made by nature, by people or both, and how many of the best known, in steps of 50 (25 in a short list, 100 in the far part of a long one) up to all.
 - **On several devices:** a link carries your daily results to another device, where the two histories are joined.
 - **With friends:** a challenge link gives a friend the same puzzle and your score to beat. Their reply
   adds their score, so a group of up to twelve builds one table by passing the link on.
@@ -40,12 +40,14 @@ the branch `checkpoint-one`; `docs/adr/0006` says what changed.
 - No game gives away what another asks the same day. The daily Capitals and Population leave out what Pinpoint asks for, and Capitals
   also what Landmarks mentions, so one may return sooner. The facts at the end of a round leave out what an unfinished daily game asks (`secret`).
 - Challenge links are version 2. A version 1 link to Capitals or Pinpoint, which ask other things now, says that it is too old.
-- Landmarks draws the daily seven from the 100 best known, never two in one country. An unlimited seed ends in `-50n` for the
-  50 best-known natural ones, or `-120` for the first 120 of both kinds. A landmark on a border has two right answers.
+- Landmarks draws the daily seven from the best known, never two in one country: five with a photo, from the first 100, and since 2026-12-30 also a river and a
+  mountain range, from the first 35 of each. Those two avoid countries that the day's Pinpoint and Neighbours ask for. They were first tried as a game of their own; the user chose
+  to have them here, as part of "Made by: Nature". A feature whose name gives a country away, such as the Niger, is left out.
+- An unlimited Landmarks seed ends in `-50w` for the 50 best known made by nature, `-50b` by people, `-100a` for both. Seeds ending in `n` or in no letter are from before rivers
+  and ranges, and still give the same rounds. A landmark on a border has two right answers. A river or range has all its countries; one it only touches, or that some
+  sources count, is accepted (`also`), and shown only to a player who gave it.
 - Population gives 100 points within a tenth of the figure, 50 for twice or half, 8 for ten times.
 - Neighbours needs at least three neighbours. Borders through overseas or disputed parts are neither right nor wrong (`special` in `site/app.js`).
-- Rivers and mountains: three of one kind and two of the other, in turn placed with the pin and named by country. The daily round leaves out features in a country that
-  Pinpoint asks for that day. A country the feature only touches, or that some sources count, is accepted (`also`) but not shown.
 - In a challenge the first result stands. Your own score comes from your phone, never from a link, and the
   last 100 finished rounds are remembered.
 - A challenge for a day that has not started where you are waits until it does.
