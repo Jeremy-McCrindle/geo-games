@@ -13,7 +13,7 @@ the branch `checkpoint-one`; `docs/adr/0006` says what changed.
 - **Your map:** every country you get right is found; right again a week later, known; right once more a month after that, by heart.
   A few milestones mark the way. The user approved it on 2026-12-28 (`docs/improvements.md`).
 - **Unlimited rounds** can be kept to some continents, and can let small countries in. The choice is remembered.
-  Pinpoint can be kept to countries or capitals. Landmarks has its own choice: natural, built or both, and how many of the best known, from 20 to all.
+  Pinpoint can be kept to countries or capitals. Landmarks has its own choice: made by nature, by people or both, and how many of the best known, in steps of 50 (25 in a short list) up to all.
 - **On several devices:** a link carries your daily results to another device, where the two histories are joined.
 - **With friends:** a challenge link gives a friend the same puzzle and your score to beat. Their reply
   adds their score, so a group of up to twelve builds one table by passing the link on.

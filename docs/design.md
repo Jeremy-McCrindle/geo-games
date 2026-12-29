@@ -45,6 +45,12 @@ light or dark, high contrast, giving up, challenging a friend by link, moving st
 
 Distance is always the gap between the nearest borders, or between cities when the answer is a city.
 
+## Options
+
+From the user's notes on 2026-12-28. Every group of options has a heading that says what it decides. Choices are named so that they read as a set ("Made by: Both, Nature,
+People"). A number is a bar of a few clear steps with the labels inside it, never a continuous slider, and the line below gives an example of what
+the choice means. No combination of options should be impossible to play without saying why.
+
 ## Without seeing the screen
 
 Every game can be played by keyboard and followed by a screen reader. `speak()` says what the page shows only as a picture: the verdict on

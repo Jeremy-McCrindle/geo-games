@@ -20,7 +20,7 @@ test('every game keeps to its range, for every range it offers', async () => {
 test('choosing a range, too few countries, playing on in it, and sharing it with a challenge', async () => {
   const p = await player(); await p.page.evaluate(() => { localStorage.setItem('geo.prefs', '{"theme":"auto","units":"km","contrast":"normal","name":"Sam"}'); }); await p.go('');
   const box = n => p.page.locator('#panel label', {hasText: n}), play = p.page.locator('#panel .pill'), count = () => p.page.textContent('#panel .count');
-  await p.page.locator('#games .more').nth(0).tap(); assert.equal(await p.title(), 'Unlimited Hot and cold'); assert.equal(await count(), '129 countries to draw from');
+  await p.page.locator('#games .more').nth(0).tap(); assert.equal(await p.title(), 'Unlimited Hot and cold'); assert.equal(await count(), '129 countries that can come up');
   for (const n of ['Africa', 'Asia', 'Europe', 'North America', 'South America']) await box(n).tap();
   assert.match(await count(), /Too few/); assert.ok(await play.isDisabled()); await box('Small countries').tap(); assert.ok(!(await play.isDisabled()));
   await play.tap(); await p.page.waitForFunction(() => geo.round); assert.match(await p.page.evaluate(() => geo.round.seed), /^[a-z0-9]{6}-ox$/); assert.equal(await p.page.evaluate(() => geo.round.answer.cont), 'Oceania'); assert.match(await p.page.textContent('#title'), /Map, Oceania/);
@@ -44,4 +44,10 @@ test('small numbers of people are written out, and tiny countries can be seen in
 test('playing on in a small range does not give the same answer twice running', async () => {
   const p = await player(); await p.page.evaluate(() => localStorage.setItem('geo.prefs', '{"theme":"auto","units":"km","contrast":"normal","range":"ox"}')); await p.go('#countries/abcdef-ox'); let last = null;
   for (let i = 0; i < 12; i++) { const {answer} = await p.state(); assert.notEqual(answer, last, `round ${i}`); last = answer; await p.win(); await p.page.locator('#done button', {hasText: 'Play another'}).tap(); await p.page.waitForFunction(() => !geo.round.over); }
+});
+test('every continent can be cleared at once, and an older landmark choice moves to the nearest step', async () => {
+  const p = await player(); await p.go(''); await p.page.locator('#games .more').nth(0).tap(); const all = p.page.locator('.over .link'); assert.equal(await all.textContent(), 'Clear all'); await all.tap(); assert.equal(await p.page.textContent('.count'), 'Choose at least one continent.'); assert.ok(await p.page.isDisabled('#panel .pill'));
+  await p.page.locator('.range label', {hasText: 'Africa'}).tap(); assert.ok(!await p.page.isDisabled('#panel .pill')); await all.tap(); assert.equal(await p.page.textContent('.count'), '129 countries that can come up');
+  for (const [saved, on] of [[{kind: '', most: 63}, 'Top 50'], [{kind: 'n', most: 120}, 'All 67'], [{kind: 'b', most: 88}, 'Top 100'], [{kind: 'x', most: 'y'}, 'Top 100']]) { await p.page.evaluate(v => localStorage.setItem('geo.prefs', JSON.stringify({theme: 'auto', units: 'km', contrast: 'normal', group: 'Facts', landmarks: v})), saved); await p.go(''); await p.page.locator('#games .more').nth(3).tap(); assert.equal(await p.page.locator('.steps label:has(:checked)').textContent(), on, JSON.stringify(saved)); }
+  await p.page.setViewportSize({width: 320, height: 568}); assert.equal(await p.page.evaluate(() => [...document.querySelectorAll('.steps span')].filter(x => x.scrollWidth > x.clientWidth).length), 0, 'the steps fit a small phone');
 });
