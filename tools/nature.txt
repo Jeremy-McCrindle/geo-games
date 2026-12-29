@@ -1,0 +1,96 @@
+# Rivers and mountain ranges, for tools/build-nature.mjs. Best known first within each kind: that is the order "How well known" uses.
+# id | r or m | name in a sentence | names in Natural Earth | countries, as ids | fact
+# Names in Natural Earth are joined by +. @lon,lat keeps only the lines near there, as names repeat round the world. !w,s,e,n cuts a box out, and may be repeated.
+# * after r or m: only ever placed with the pin, because its name gives a country away.
+# ~ marks a country that is accepted but not shown: the feature only touches it, or sources differ.
+nile | r | the Nile | Nile+White Nile+Albert Nile+Victoria Nile+Blue Nile+Bahr el Jebel+Abbai+Abay+Bahr el Jabal | EGY SDN SSD UGA ETH ~TZA ~RWA ~BDI | The White Nile and the Blue Nile meet in Sudan and flow north to the Mediterranean.
+amazon | r | the Amazon | Amazonas+Amazon+Solimões+Marañón+Ucayali | BRA PER COL | It carries more water to the sea than any other river.
+danube | r | the Danube | Danube+Donau+Donau (Danube) | DEU AUT SVK HUN HRV SRB ROU BGR MDA UKR | It touches ten countries, more than any other river.
+mississippi | r | the Mississippi | Mississippi | USA | It rises in a small lake in Minnesota and ends in the Gulf of Mexico.
+rhine | r | the Rhine | Rhine+Rhein+Waal+Lek+Neder Rijn+Vorderrhein+Alpenrhein+Alpine Rhine+Rhin | CHE LIE AUT DEU FRA NLD | It begins in the Swiss Alps and reaches the North Sea.
+yangtze | r | the Yangtze | Yangtze+Jinsha+Tongtian+Chang Jiang | CHN | The longest river in Asia, and the longest to stay within one country.
+ganges | r | the Ganges | Ganges+Padma+Bhagirathi | IND BGD | It is sacred to Hindus, and shares one of the largest deltas on Earth with the Brahmaputra.
+congo | r* | the Congo | Congo+Lualaba | COD COG AGO | The deepest river known, and it crosses the Equator twice.
+volga | r | the Volga | Volga | RUS ~KAZ | The longest river in Europe, and it flows into the Caspian Sea.
+mekong | r | the Mekong | Mekong+Lancang | CHN MMR LAO THA KHM VNM | It starts on the Tibetan Plateau and ends in a wide delta on the South China Sea.
+thames | r | the Thames | Thames | GBR | The longest river that is wholly in England.
+seine | r | the Seine | Seine | FRA | It winds in wide loops through northern France to the Channel.
+indus | r | the Indus | Indus | CHN IND PAK | It gave India its name, though most of it now flows through Pakistan.
+rio-grande | r | the Rio Grande | Rio Grande | USA MEX | It forms the border between two countries for about 2,000 kilometres.
+colorado | r | the Colorado | Colorado@-112,36 | USA MEX | It carved the Grand Canyon.
+yellow | r | the Yellow River | Huang | CHN | It is named after the silt that colours it.
+euphrates | r | the Euphrates | Euphrates+Firat+Karasu+Al Furat | TUR SYR IRQ | With the Tigris it enclosed Mesopotamia, "the land between the rivers".
+tigris | r | the Tigris | Tigris+Dicle | TUR SYR IRQ | It touches Syria for only a few dozen kilometres.
+zambezi | r | the Zambezi | Zambezi | ZMB AGO NAM BWA ZWE MOZ | It drops over Victoria Falls on its way to the Indian Ocean.
+niger | r* | the Niger | Niger | GIN MLI NER BEN NGA | It starts near the Atlantic, flows away from it, and reaches it again after a long bend.
+elbe | r | the Elbe | Elbe+Labe | CZE DEU | It reaches the North Sea below Hamburg.
+rhone | r | the Rhône | Rhône+Rhone | CHE FRA | It flows through Lake Geneva and ends in the Camargue.
+loire | r | the Loire | Loire | FRA | The longest river in its country, known for the castles along it.
+po | r | the Po | Po | ITA | It crosses the plain south of the Alps from west to east.
+dnieper | r | the Dnieper | Dnieper+Dnepr+Dniepr | RUS BLR UKR | It flows south to the Black Sea.
+don | r | the Don | Don | RUS | It ends in the Sea of Azov, and a canal joins it to the Volga.
+yukon | r | the Yukon | Yukon | CAN USA | Its valley drew thousands in the gold rush of the 1890s.
+amur | r | the Amur | Amur+Heilong | RUS CHN | It marks a long stretch of the border between two of the largest countries.
+murray | r | the Murray | Murray | AUS | It forms most of the border between New South Wales and Victoria.
+orinoco | r | the Orinoco | Orinoco | VEN COL | A natural channel links it to the Amazon's waters.
+parana | r | the Paraná | Paraná!-60,-25.3,-54.9,-10!-60,-27.2,-57.2,-25.3 | BRA PRY ARG | The Itaipu Dam on it is one of the largest power stations in the world.
+missouri | r | the Missouri | Missouri | USA | It is longer than the Mississippi, which it joins.
+brahmaputra | r | the Brahmaputra | Brahmaputra+Yarlung Zangbo+Dihang+Jamuna+Yarlung Tsangpo+Damqog+Maquan | CHN IND BGD | It turns sharply round the eastern end of the Himalayas through one of the deepest canyons on Earth.
+irrawaddy | r | the Irrawaddy | Irrawaddy+Ayeyarwady | MMR | Its country's main waterway, and home to a rare dolphin named after it.
+lena | r | the Lena | Lena | RUS | It is frozen for more than half the year.
+ob | r | the Ob | Ob | RUS | With the Irtysh, its largest tributary, it is one of the longest river systems in the world.
+yenisey | r | the Yenisey | Yenisey+Verkhniy Yenisey | RUS ~MNG | It brings more water to the Arctic Ocean than any other river.
+ural-river | r | the Ural River | Ural | RUS KAZ | It is often taken as part of the line between Europe and Asia.
+tagus | r | the Tagus | Tagus+Tajo+Tejo | ESP PRT | The longest river on its peninsula.
+ebro | r | the Ebro | Ebro | ESP | The Greeks and Romans may have named the whole peninsula, Iberia, after it.
+vistula | r | the Vistula | Vistula+Wisła+Wisla | POL | It flows from the Carpathians to the Baltic Sea.
+oder | r | the Oder | Oder+Odra | CZE POL DEU | With the Neisse it forms a border drawn in 1945.
+dniester | r | the Dniester | Dniester+Dnister | UKR MDA | It runs along the edge of the breakaway region of Transnistria.
+columbia | r | the Columbia | Columbia!-118.88,40,-109,47.2 | CAN USA | It is one of the great sources of hydroelectric power in North America.
+mackenzie | r | the Mackenzie | Mackenzie@-121,63 | CAN | It flows north to the Arctic Ocean, and is iced over for much of the year.
+orange | r | the Orange River | Orange+Senqu+Sinqu | LSO ZAF NAM | It was named after a Dutch royal house, not the colour.
+limpopo | r | the Limpopo | Limpopo+Krokodil+Crocodile | ZAF BWA ZWE MOZ | Kipling called it "great grey-green, greasy".
+senegal-river | r* | the Senegal River | Senegal+Sénégal+Bafing+Bakoye | GIN MLI MRT SEN | It separates the edge of the Sahara from the savanna to the south.
+magdalena | r | the Magdalena | Magdalena | COL | It flows north between two chains of the Andes to the Caribbean.
+sao-francisco | r | the São Francisco | São  Francisco+São Francisco | BRA | The longest river that is wholly in its country.
+salween | r | the Salween | Salween+Nu+Thanlwin | CHN MMR THA | Much of it still flows freely, which is rare for a great Asian river.
+amu-darya | r | the Amu Darya | Amu  Darya+Amu Darya+Pyandzh+Panj | TJK AFG TKM UZB | It once fed the Aral Sea, and now seldom reaches it.
+syr-darya | r | the Syr Darya | Syr  Darya+Syr Darya+Naryn | KGZ UZB TJK KAZ | Alexander the Great founded a city on it, at the edge of his empire.
+alps | m | the Alps | Alps | FRA ~MCO CHE ITA LIE DEU AUT SVN | Their highest mountain is Mont Blanc.
+himalayas | m | the Himalayas | Himalayas | PAK IND NPL BTN CHN | The highest mountains on Earth, still rising a few millimetres a year.
+andes | m | the Andes | Andes+Cordillera de Mérida | VEN COL ECU PER BOL CHL ARG | The longest mountain range on land.
+rockies | m | the Rocky Mountains | Rocky Mountains | CAN USA | Rivers that start here run to three different oceans.
+urals | m | the Ural Mountains | Ural Mountains | RUS KAZ | They are often taken as the line between Europe and Asia.
+pyrenees | m | the Pyrenees | Pyrenees | FRA ESP AND | They cut a peninsula off from the rest of Europe.
+atlas | m | the Atlas Mountains | Atlas Mountains+High Atlas+Moyen Atlas+Anti-Atlas+Saharan Atlas+Tell Atlas | MAR DZA TUN | They stand between the Mediterranean and the Sahara.
+caucasus | m | the Caucasus | Caucasus Mountains+Lesser Caucasus | RUS GEO AZE ARM ~TUR ~IRN | Mount Elbrus, the highest in Europe by many counts, is here.
+appalachians | m | the Appalachians | Appalachian Mountains | USA CAN | A footpath of about 3,500 kilometres follows them.
+carpathians | m | the Carpathians | Carpathian Mountains+Southern Carpathians+Tatra Mountains | CZE SVK POL UKR ROU ~HUN SRB | They bend in an arc round the plain of the middle Danube, and shelter many of Europe's brown bears.
+great-dividing | m | the Great Dividing Range | Great Dividing Range+Australian Alps | AUS | It runs down the whole eastern side of its continent.
+karakoram | m | the Karakoram | Karakoram | PAK CHN IND ~AFG ~TJK | K2, the second-highest mountain on Earth, is here.
+hindu-kush | m | the Hindu Kush | Hindu Kush | AFG PAK ~TJK | Its highest peak, Tirich Mir, stands in Pakistan at about 7,700 metres.
+apennines | m | the Apennines | Appennino Ligure+Calabria | ITA SMR | They run the length of a boot.
+scandinavian | m | the Scandinavian Mountains | Scandinavian Mountains | NOR SWE ~FIN | Their western side drops steeply into the fjords.
+sierra-nevada | m | the Sierra Nevada of California | Sierra Nevada@-119,37 | USA | Yosemite and the giant sequoias are here.
+southern-alps | m | the Southern Alps | Southern Alps/Kā Tiritiri o te Moana | NZL | Some glaciers on their western side lie in valleys lined with rainforest.
+drakensberg | m | the Drakensberg | Drakensberg | ZAF LSO ~SWZ | The name means "dragon's mountain", and their caves hold thousands of San rock paintings.
+tian-shan | m | the Tian Shan | Tian Shan | CHN KGZ KAZ UZB TJK | The name means "mountains of heaven".
+altai | m | the Altai Mountains | Altai Mountains | RUS KAZ MNG CHN | Russia, Kazakhstan, China and Mongolia all share these mountains.
+pamirs | m | the Pamirs | Pamir mountains | TJK AFG CHN KGZ ~PAK | Several of Asia's greatest ranges meet here, at "the roof of the world".
+zagros | m | the Zagros Mountains | Zagros Mountains | IRN IRQ ~TUR | Goats were among the first farm animals, herded here about 10,000 years ago.
+ethiopian | m* | the Ethiopian Highlands | Ethiopian Highlands | ETH ERI | Coffee grows wild in their forests, and the Blue Nile starts here.
+taurus | m | the Taurus Mountains | Taurus mountains | TUR | They separate a high plateau from the Mediterranean coast.
+sierra-madre | m | the Sierra Madre Occidental | Sierra Madre Occidental | MEX ~USA | The Copper Canyon, a group of canyons deeper in places than the Grand Canyon, cuts through it.
+western-ghats | m | the Western Ghats | Western Ghats | IND | They catch the monsoon rain, and are one of the richest places on Earth for wildlife.
+cascades | m | the Cascade Range | Cascade Range | USA CAN | Its volcanoes include Mount St. Helens, which erupted in 1980.
+dinaric | m | the Dinaric Alps | Dinaric Alps | SVN HRV BIH SRB MNE ALB ~ITA ~MKD | Much of the range is limestone, full of caves and sinking rivers.
+balkan | m | the Balkan Mountains | Balkan Mountains | BGR SRB | A whole peninsula is named after them.
+jura | m | the Jura Mountains | Jura Mountains | FRA CHE | The Jurassic period is named after their limestone.
+kunlun | m | the Kunlun Mountains | Kunlun Mountains | CHN | They form the northern edge of the Tibetan Plateau.
+elburz | m | the Alborz | Elburz Mountains | IRN | Mount Damavand, a volcano and Iran's highest mountain, is here.
+annamite | m | the Annamite Range | Annamite Range | LAO VNM KHM | The saola, a kind of wild ox, was unknown to science until 1992, when it was found here.
+tibesti | m | the Tibesti Mountains | Tibesti Mountains | TCD LBY | Its volcanoes include Emi Koussi, the highest point in the Sahara.
+rwenzori | m | the Rwenzori Mountains | Rwenzori Mountains | UGA COD | They have glaciers almost on the Equator.
+guiana | m | the Guiana Highlands | Guiana Highlands+Pakaraima Mountains | VEN GUY BRA SUR ~COL ~FRA | Flat-topped mountains here inspired The Lost World.
+verkhoyansk | m | the Verkhoyansk Range | Verkhoyansk Range | RUS | Some of the coldest places where people live are near it.
+kopet-dag | m | the Kopet Dag | Kopet Dag | TKM IRN | It stands between a desert and a high plateau.

@@ -6,7 +6,7 @@ test('every game keeps to its range, for every range it offers', async () => {
   const p = await player();
   const wrong = await p.page.evaluate(() => {
     const out = [], names = {f: 'Africa', a: 'Asia', e: 'Europe', n: 'North America', s: 'South America', o: 'Oceania'}, need = {quiz: 10, routes: 10, population: 10};
-    for (const game of Object.keys(geo.GAMES).filter(g => g !== 'landmarks')) for (const r of ['f', 'a', 'e', 'n', 's', 'o', 'sox', 'fx', 'ax', 'ex', 'nx', 'ox', 'faenso', 'faensox', 'ns']) for (let i = 0; i < 6; i++) {
+    for (const game of Object.keys(geo.GAMES).filter(g => g !== 'landmarks' && g !== 'nature')) for (const r of ['f', 'a', 'e', 'n', 's', 'o', 'sox', 'fx', 'ax', 'ex', 'nx', 'ox', 'faenso', 'faensox', 'ns']) for (let i = 0; i < 6; i++) {
       const seed = `seed0${i}-${r}`, pool = geo.poolFor(game, seed); if (pool.length < (need[game] ?? 5)) continue;
       const g = geo.GAMES[game], a = g.puzzle ? g.puzzle(seed, false) : null, all = !a ? pool : a.places ?? [a.from, a.to];
       if (all.some(c => !(c.from ? [c.from, c.to] : [c]).every(x => [...r].some(k => names[k] === x.cont)))) out.push(`${game} ${r} leaves its continents`);

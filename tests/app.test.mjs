@@ -16,7 +16,7 @@ test('the home page shows one group at a time and remembers which', async () => 
   await p.page.locator('#groups button', {hasText: 'Facts'}).tap(); assert.deepEqual(await games(), ['#quiz', '#population', '#flags', '#landmarks']);
   await p.go(''); assert.equal(await on(), 'Facts');
   await p.go('#routes/x'); await p.go(''); assert.equal(await on(), 'Map', 'goes back to the group of the game just played');
-  assert.equal(await p.page.evaluate(() => Object.keys(geo.GAMES).length), 8, 'a new game must be added to a group in app.js');
+  assert.deepEqual(await p.page.evaluate(shown => Object.keys(geo.GAMES).filter(g => !shown.includes(g)), ['countries', 'routes', 'neighbours', 'pinpoint', 'quiz', 'population', 'flags', 'landmarks']), ['nature'], 'a new game must be added to a group in app.js, once it has been tried');
 });
 test('a game opens at the top, whatever was scrolled before', async () => {
   const p = await player(); await p.page.locator('#games .day').last().scrollIntoViewIfNeeded(); await p.page.evaluate(() => scrollTo(0, 999)); await p.page.locator('#games .day').nth(3).tap();

@@ -44,6 +44,8 @@ the branch `checkpoint-one`; `docs/adr/0006` says what changed.
   50 best-known natural ones, or `-120` for the first 120 of both kinds. A landmark on a border has two right answers.
 - Population gives 100 points within a tenth of the figure, 50 for twice or half, 8 for ten times.
 - Neighbours needs at least three neighbours. Borders through overseas or disputed parts are neither right nor wrong (`special` in `site/app.js`).
+- Rivers and mountains: three of one kind and two of the other, in turn placed with the pin and named by country. The daily round leaves out features in a country that
+  Pinpoint asks for that day. A country the feature only touches, or that some sources count, is accepted (`also`) but not shown.
 - In a challenge the first result stands. Your own score comes from your phone, never from a link, and the
   last 100 finished rounds are remembered.
 - A challenge for a day that has not started where you are waits until it does.

@@ -6,18 +6,18 @@
   color-scheme: light;
   --bg: #fff; --ink: #1a1a1a; --soft: #5f6368; --line: #d3d6da; --fill: #f1f2f4; --cover: #b9bec4;
   --sea: #edf4f9; --land: #dcdfe2; --coast: #8b9298;
-  --button: #1a1a1a; --on-button: #fff; --right: #2e7d4f; --good: #2e7d4f; --miss: #7d858d; --link: #1a5fb4;
+  --button: #1a1a1a; --on-button: #fff; --right: #2e7d4f; --good: #2e7d4f; --miss: #7d858d; --river: #1769c2; --range: #8a5a2b; --range-in: #c2a078; --link: #1a5fb4;
   --h0: #fff0b8; --h1: #fdd279; --h2: #fba04b; --h3: #f0652f; --h4: #cc2a24; --h5: #8a0f22;
 }
-:root[data-contrast="high"] { --h0: #e3eefa; --h1: #b7d3f0; --h2: #7fb0e0; --h3: #4c8ccd; --h4: #1d57a0; --h5: #0a2b61; --right: #b35900; --good: #b35900; --coast: #5f666c; }
+:root[data-contrast="high"] { --h0: #e3eefa; --h1: #b7d3f0; --h2: #7fb0e0; --h3: #4c8ccd; --h4: #1d57a0; --h5: #0a2b61; --right: #b35900; --good: #b35900; --coast: #5f666c; --range: #3d2b8f; --range-in: #8f82cf; }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #121213; --ink: #f5f5f5; --soft: #a5a9ae; --line: #3a3a3c; --fill: #232325; --cover: #4b4f54;
   --sea: #1a2026; --land: #34383c; --coast: #787f86;
-  --button: #f5f5f5; --on-button: #121213; --right: #3f9464; --miss: #7d858d; --link: #8ab8f0;
+  --button: #f5f5f5; --on-button: #121213; --right: #3f9464; --miss: #7d858d; --river: #5aa9f5; --range: #d09a62; --range-in: #7d6145; --link: #8ab8f0;
   --h4: #d8332a; --h5: #b5142f;
 }
-:root[data-theme="dark"][data-contrast="high"] { --h4: #2f72c4; --h5: #1f55a0; --right: #c96a10; --coast: #969da4; }
+:root[data-theme="dark"][data-contrast="high"] { --h4: #2f72c4; --h5: #1f55a0; --right: #c96a10; --coast: #969da4; --range: #c9bfff; --range-in: #7a6bd0; }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -33,6 +33,8 @@ h1, h2, p, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: none; }
 header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 52px; border-bottom: 1px solid var(--line);
   padding: env(safe-area-inset-top) max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left)); }
 header h1 { text-align: center; font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+header h1.long { font-size: 17px; white-space: nowrap; }
+@media (max-width: 359px) { header h1.long { font-size: 16px; line-height: 1.15; white-space: normal; } }
 header h1 small { display: block; font-size: 12px; font-weight: 500; color: var(--soft); text-align: center; line-height: 1; letter-spacing: 0; }
 header nav { display: flex; justify-content: flex-end; }
 header a, header button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 8px; background: none; color: inherit; }
