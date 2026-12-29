@@ -195,16 +195,22 @@ GAMES.population = {
 /** Rivers and mountains: five questions, in turn to place a feature with the pin, or to name a country it is in. What kind of
  *  question it is changes within a round, so `pin` and `quiz` look at the one being asked. */
 const placing = () => { const a = round?.answer; return !!a?.pin && asked() < a.pin.length ? a.pin[asked()] : null; };
+/** Those shown after the answer: with the one the player gave, if it is one that only some sources count. */
+const countriesOf = f => { const x = round.guesses[asked()]; return [...f.ids, ...f.also.includes(x) ? [x] : []].map(c => W.byId.get(c)); };
 GAMES.nature = {
   ...questions, title: 'Rivers and mountains', line: 'Place them, and say where they are', tile: '#9ed0a3', board: 'globe', graded: true, count: PLACES, label: f => f.name, keys: c => c.keys, ask: 'Country',
   get pin() { return placing() === true; }, get quiz() { return placing() === false; },
   raw: x => x === null || W.byId.has(x) || Array.isArray(x) && x.length === 2 && x.every(Number.isFinite), places: () => [], paints: wildMap, spot: f => f.middle, caption: f => f.short,
   puzzle: (seed, day) => {
     const n = PLACES, turn = hash('turn' + seed) % 2, kindAt = i => 'rm'[((i >> 1) + hash('kind' + seed) % 2) % 2], pool = poolFor('nature', day ? '' : seed), {kind} = day ? {kind: ''} : famousOf(seed, 'nature');
-    const hidden = day ? GAMES.pinpoint.puzzle(seed, true).places.map(c => c.id) : [], lists = {};   // an answer here shows its countries on the map
-    for (const k of kind || 'rm') { const list = pool.filter(f => f.kind === k); lists[k] = setOf(list, 'nature' + k, seed, day, kind ? n : 3, list.filter(f => f.ids.some(x => hidden.includes(x)))); }
-    return {id: 'nature', name: 'Your five rivers and mountains', places: Array.from({length: n}, (_, i) => lists[kind || kindAt(i)].shift()), pin: Array.from({length: n}, (_, i) => (i + turn) % 2 === 0)};
+    // An answer here shows its countries on the map, and some facts name a landmark. So leave out what the day's other games ask.
+    const hidden = day ? [...GAMES.pinpoint.puzzle(seed, true).places.map(c => c.id), todays('neighbours', seed).id] : [], sights = day ? GAMES.landmarks.puzzle(seed, true).places.map(l => l.name) : [];
+    const tells = f => f.ids.some(x => hidden.includes(x)) || sights.some(t => f.fact.includes(t)), vast = f => f.ids.includes('RUS'), lists = {};   // one in Russia is enough, or it would be right too often
+    for (const k of kind || 'rm') { const list = pool.filter(f => f.kind === k), had = Object.values(lists).flat().some(vast), skip = list.filter(f => tells(f) || had && vast(f)); lists[k] = setOf(list, 'nature' + k, seed, day, kind ? n : 3, list.length - skip.length < n ? [] : skip, (a, b) => vast(a) && vast(b)); }
+    const all = Array.from({length: n}, (_, i) => lists[kind || kindAt(i)].shift()); return {id: 'nature', name: 'Your five rivers and mountains', places: all, pin: all.map((f, i) => !!f.placed || (i + turn) % 2 === 0)};
   },
+  /** Whether a saved answer is of the kind its question asks for. */
+  fits: (x, i) => Array.isArray(x) === round.answer.pin[i],
   points: i => { const x = round.guesses[i]; return round.answer.pin[i] ? Array.isArray(x) ? landed(i).points : 0 : right(i) ? 100 : 0; }, ok: (f, x) => f.ids.includes(x) || f.also.includes(x),
   landed: i => { const x = round.guesses[i], f = round.answer.places[i], r = Array.isArray(x) ? f.reach(x) : {km: Infinity, at: f.middle}; return {...r, points: Number.isFinite(r.km) ? points(r.km) : 0}; },
   tally: () => round.guesses.reduce((t, _, i) => t + G.points(i), 0), outcome: n => `${num(n)} of ${BEST} points`, short: n => scored(n), mark: (g, i) => grade(G.points(i)), bands: GAMES.pinpoint.bands,
@@ -214,7 +220,7 @@ GAMES.nature = {
     if (round.answer.pin[i]) { const d = landed(i); return `${f.short}: ${d.km ? far(d.km) + ' away' : 'right on it'}, ${scored(d.points)}`; }
     return right(i) ? `Right, ${W.byId.get(x).name}` : x ? `Wrong, not ${named(W.byId.get(x))}` : `It is in ${listed(f.ids.slice(0, 2).map(c => named(W.byId.get(c))))}`;
   },
-  after: f => [`${f.ids.length > 1 ? 'Countries' : 'Country'}: ${listed(f.ids.map(x => W.byId.get(x).name))}. ${f.fact}`],
+  after: f => { const all = countriesOf(f); return [`${all.length > 1 ? 'Countries' : 'Country'}: ${listed(all.map(c => c.name))}. ${f.fact}`]; },
   row: (i, latest) => { const f = round.answer.places[i], x = round.guesses[i], d = landed(i); return pointRow(G.points(i), latest, f.short, round.answer.pin[i] ? d.km ? Number.isFinite(d.km) ? far(d.km) : '' : 'Right on it' : right(i) ? W.byId.get(x).name : x ? `Not ${W.byId.get(x).name}` : 'Skipped'); },
   how: ['Some questions ask you to place a river or a mountain range. Drag the map until it is under the pin, then drop it. Anywhere along it counts.', 'The others show it on a map without borders. Name any country it runs through.', `After each answer you see the whole of it, and the countries. Five questions, ${BEST} points in all.`, 'In Unlimited, choose rivers or mountains only, and how many of the best known can come up.'],
 };
@@ -257,6 +263,7 @@ function begin(name, seed) {
   if (s?.day === round.seed) { round.guesses = G.raw ? s.guesses.filter(G.raw) : s.guesses.map(x => W.byId.get(x)).filter(Boolean); round.over = s.over; if (s.over && !done) keep('played', {guesses: s.guesses, over: s.over}); }
   const g = done?.gain; if (Array.isArray(g?.moved) && g.moved.length === 3 && g.moved.every(ids => Array.isArray(ids) && ids.every(x => W.byId.has(x))) && Number.isInteger(g.found)) round.gain = {moved: g.moved, found: g.found, text: typeof g.text === 'string' ? g.text : ''};
   round.guesses.length = Math.min(round.guesses.length, limit() || 195);
+  if (G.fits) { const odd = round.guesses.findIndex((x, i) => !G.fits(x, i)); if (odd >= 0) { round.guesses.length = odd; round.over = null; } }
   if (round.guesses.length && !round.over) { const how = ending(); if (how) record(how); }   // the page closed, or the save was damaged, before it could be settled
   $('q').value = ''; hits = []; showHits();
   if (G.ask) { $('q').placeholder = G.ask + '…'; $('q').setAttribute('aria-label', G.ask); }
@@ -352,6 +359,7 @@ function drop() {
   round.guesses.push([((view.lon + 540) % 360 + 360) % 360 - 180, view.lat].map(x => +x.toFixed(3)));
   round.shown = true; if (round.guesses.length === PLACES) record('won'); else save();   // the last pin settles the round, even if the page is closed now
   say(G.first); paint(true);
+  if (G.paints) return wildAim();
   const {at} = landed(round.guesses.length - 1); cam.both(round.guesses.at(-1), at);
 }
 $('drop').onclick = drop;
@@ -432,7 +440,7 @@ function paint(moved) {
   $('title').replaceChildren(G.title); $('title').classList.toggle('long', G.title.length > 16); $('title').append(el('small', {}, groupOf(id) + (rivals().length ? ', challenge' : round.daily ? '' : isDay(round.seed) ? ', ' + dayName(round.seed) : ', ' + (KNOWN[id] ? 'unlimited' : headerRange(rangeOf(round.seed))))));
   cv.hidden = board() !== 'globe'; $('flag').hidden = board() !== 'flag'; $('flag-error').hidden = true; if (board() === 'flag') flag(moved);
   $('photo').hidden = board() !== 'photo'; if (G.board === 'photo') photo();
-  cv.setAttribute('aria-label', over ? 'Globe with the answers named. They are also listed below. Arrow keys turn it, plus and minus zoom.' : G.paints && !G.pin ? 'Globe with it drawn, and without borders until you answer. Arrow keys turn it, plus and minus zoom.' : G.pin ? round.shown ? 'Globe with your pin and the place. Arrow keys turn it, plus and minus zoom, and Enter goes on.' : 'Map with coasts only, and a pin fixed in the middle. Arrow keys move the map under it, with Shift for small steps. Plus and minus zoom, and Enter drops the pin.' : G.quiz || G.slide || G.borders ? 'Globe with the country marked. Arrow keys turn it, plus and minus zoom.' : 'Globe showing your guesses, which are also listed below. Arrow keys turn it, plus and minus zoom.');
+  cv.setAttribute('aria-label', over ? 'Globe with the answers named. They are also listed below. Arrow keys turn it, plus and minus zoom.' : G.paints && round.shown ? 'Globe with all of it and its countries. Arrow keys turn it, plus and minus zoom, and Enter goes on.' : G.paints && !G.pin ? 'Globe with it drawn, and without borders until you answer. Arrow keys turn it, plus and minus zoom.' : G.pin ? round.shown ? 'Globe with your pin and the place. Arrow keys turn it, plus and minus zoom, and Enter goes on.' : 'Map with coasts only, and a pin fixed in the middle. Arrow keys move the map under it, with Shift for small steps. Plus and minus zoom, and Enter drops the pin.' : G.quiz || G.slide || G.borders ? 'Globe with the country marked. Arrow keys turn it, plus and minus zoom.' : 'Globe showing your guesses, which are also listed below. Arrow keys turn it, plus and minus zoom.');
   cv.tabIndex = board() === 'globe' ? 0 : -1;
   document.body.toggleAttribute('data-pin', !!G.pin); document.body.toggleAttribute('data-big', !!G.quiz || !!G.slide); document.body.toggleAttribute('data-slide', !!G.slide);
   $('slide').hidden = !G.slide || !!over || !!round.shown; $('note').hidden = !!over || !(G.after || G.slide) || !round.shown;
@@ -489,7 +497,7 @@ const EXCELLENT = {
 };
 function goals(a) {
   const log = dailyLog();
-  return milestones(a, mapped, Object.fromEntries(Object.entries(EXCELLENT).map(([name, [text, ok]]) => [name, {title: GAMES[name].title, text, done: !!a.m['best' + name] || Object.entries(log[name] ?? {}).some(([day, n]) => isDay(day) && ok(n, day))}])));
+  return milestones(a, mapped, Object.fromEntries(Object.entries(EXCELLENT).filter(([name]) => log[name] || Object.values(GROUPS).flat().includes(name)).map(([name, [text, ok]]) => [name, {title: GAMES[name].title, text, done: !!a.m['best' + name] || Object.entries(log[name] ?? {}).some(([day, n]) => isDay(day) && ok(n, day))}])));
 }
 /** The countries this round got right. */
 function learned() {
@@ -837,17 +845,33 @@ function placeNames(color, p, r, dots, heads = []) {
     taken.push({x: tx, y: ty, half}); ctx.strokeStyle = color('--bg'); ctx.strokeText(name, tx, ty + 4); ctx.fillStyle = color('--ink'); ctx.fillText(name, tx, ty + 4);
   }
 }
+/** Where to write each country's name: a spot of it in sight, clear of the feature. Worked out once the globe rests, then kept for the question. */
+function nameSpots(p, r, f, lands) {
+  const key = `${roundKey()}/${asked()}`; if (round.spots?.key === key) return round.spots.list; if (cam.move || view.dirty) return [];
+  const cx = view.w / 2, cy = view.h / 2, line = f.lines.flat().map(x => d3.geoDistance(x, [view.lon, view.lat]) < 1.5 ? p(x) : null).filter(Boolean), grid = [];
+  for (let x = -.84; x <= .85; x += .12) for (let y = -.84; y <= .85; y += .12) if (Math.hypot(x, y) < .86) { const q = [cx + x * r, cy + y * r], at = p.invert(q); if (at) grid.push({at, q, clear: Math.min(34, ...line.map(l => Math.hypot(l[0] - q[0], (l[1] - q[1]) * 1.6))) - Math.hypot(x, y) * 12}); }
+  // The smallest country has the least choice, so it goes first. Each keeps clear of the pin and of the names before it.
+  const pin = round.answer.pin[asked()] && p(round.guesses[asked()]), put = pin ? [{x: pin[0], y: pin[1] - 20, half: 18, tall: 32}] : [];
+  const list = [...lands].sort((a, b) => a.area - b.area).map(c => {
+    const s = W.moving.shape(c), half = c.name.length * 3.6 + 4, clash = ([x, y]) => put.some(n => Math.abs(n.y - y) < n.tall && Math.abs(n.x - x) < n.half + half) ? 80 : 0;
+    const best = grid.filter(g => d3.geoContains(s, g.at)).map(g => ({...g, clear: g.clear - clash(g.q)})).reduce((a, b) => b.clear > (a?.clear ?? -999) ? b : a, null); if (best) put.push({x: best.q[0], y: best.q[1], half, tall: 17}); return [c, best?.at ?? c.center];
+  });
+  round.spots = {key, list}; return list;
+}
 /** Before the answer, far enough out to see which part of the world it is; after it, close enough to see its countries. */
 function wildAim(now) {
-  const f = round.over && !round.shown || G.pin && !round.shown ? null : round.answer.places[asked()];
-  cam.set(f && {center: f.middle}, now, !f ? 1 : round.shown ? f.zoom : Math.min(1.5, f.zoom));
+  const f = round.over && !round.shown || G.pin && !round.shown ? null : round.answer.places[asked()], pin = f && G.pin && round.guesses[asked()];
+  if (!pin) return cam.set(f && {center: f.middle}, now, !f ? 1 : round.shown ? f.zoom : Math.min(1.5, f.zoom));
+  const ends = [pin, ...f.lines.flat()], center = d3.geoCentroid({type: 'MultiPoint', coordinates: [pin, f.middle, f.middle]}), far = Math.max(...ends.map(x => d3.geoDistance(center, x)));   // all of it, and the pin
+  cam.set({center}, now, Math.max(1, Math.min(7, 1 / Math.sin(Math.min(Math.PI / 2, far + .08)))));
 }
 /** Rivers and mountains: coasts alone until the answer, then the countries with their names. At the end, all five. */
 function wildMap(color, p, path, r) {
   const {answer, guesses, shown} = round, over = !shown && round.over, i = asked(), f = answer.places[i], mine = shown && !answer.pin[i] && guesses[i] && !right(i) ? W.byId.get(guesses[i]) : null;
   // A range may be several outlines that overlap: the fill comes last, and hides the edges inside.
   const draw = x => { ctx.beginPath(); path(x.shape); ctx.lineJoin = ctx.lineCap = 'round'; ctx.strokeStyle = color(x.kind === 'm' ? '--range' : '--river'); ctx.lineWidth = 3; ctx.stroke(); if (x.kind === 'm') { ctx.fillStyle = color('--range-in'); ctx.fill(); } };
-  if (shown) { ctx.globalAlpha = .3; for (const c of f.ids) { ctx.beginPath(); path(view.map.shape(W.byId.get(c))); ctx.fillStyle = color('--right'); ctx.fill(); } ctx.globalAlpha = 1; if (mine) { ctx.beginPath(); path(view.map.shape(mine)); ctx.fillStyle = color('--h3'); ctx.fill(); } }
+  const lands = shown ? countriesOf(f) : [];
+  if (shown) { ctx.globalAlpha = .3; for (const c of lands) { ctx.beginPath(); path(view.map.shape(c)); ctx.fillStyle = color('--right'); ctx.fill(); } ctx.globalAlpha = 1; if (mine) { ctx.beginPath(); path(view.map.shape(mine)); ctx.fillStyle = color('--h3'); ctx.fill(); } }
   ctx.lineJoin = 'round'; ctx.strokeStyle = color('--coast'); ctx.lineWidth = .8; ctx.beginPath(); path(view.map.coast); if (shown || over) path(view.map.borders); ctx.stroke();
   if (over) answer.places.forEach(draw); else if (shown || !answer.pin[i]) draw(f);
   const pin = shown && answer.pin[i] ? guesses[i] : null, d = pin && landed(i); if (d?.km) { ctx.beginPath(); path({type: 'LineString', coordinates: [pin, d.at]}); ctx.strokeStyle = color('--ink'); ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]); }
@@ -855,10 +879,10 @@ function wildMap(color, p, path, r) {
   const seen = spot => { if (d3.geoDistance([view.lon, view.lat], spot) > 1.5) return null; const q = p(spot); return Math.hypot(q[0] - view.w / 2, q[1] - view.h / 2) <= r ? q : null; };
   if (over) return placeNames(color, p, r, []);
   if (shown) {
-    const taken = [], at = pin && seen(pin); if (at) taken.push({x: at[0], y: at[1] - 27, half: 13, tall: 22});
+    const taken = [], at = pin && seen(pin); if (at) taken.push({x: at[0], y: at[1] - 20, half: 14, tall: 28});
     ctx.font = '600 12px "Libre Franklin", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4;
-    for (const c of [...mine ? [mine] : [], ...f.ids.map(x => W.byId.get(x)).sort((a, b) => b.area - a.area)]) {
-      const q = seen(c.center); if (!q) continue; const half = ctx.measureText(c.name).width / 2 + 4, x = Math.max(half, Math.min(view.w - half, q[0]));
+    for (const [c, spot] of nameSpots(p, r, f, [...mine ? [mine] : [], ...lands])) {
+      const q = seen(spot); if (!q) continue; const half = ctx.measureText(c.name).width / 2 + 4, x = Math.max(half, Math.min(view.w - half, q[0]));
       if (taken.some(n => Math.abs(n.y - q[1]) < (n.tall ?? 15) && Math.abs(n.x - x) < n.half + half)) continue; taken.push({x, y: q[1], half}); ctx.strokeStyle = color('--bg'); ctx.strokeText(c.name, x, q[1] + 4); ctx.fillStyle = color('--ink'); ctx.fillText(c.name, x, q[1] + 4);
     }
     if (at) marker(color, ...at, 1);
@@ -982,7 +1006,7 @@ cv.addEventListener('touchstart', e => { const t = e.touches[0], r = cv.getBound
 cv.addEventListener('wheel', e => { if ((!G || !round || board() !== 'globe')) return; e.preventDefault(); zoom(Math.exp(-e.deltaY / 400)); }, {passive: false});
 cv.addEventListener('keydown', e => {
   const d = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]}[e.key];
-  if (G?.pin && e.key === 'Enter') { e.preventDefault(); if (!e.repeat) drop(); return; }
+  if ((G?.pin || G?.paints && round?.shown) && e.key === 'Enter') { e.preventDefault(); if (!e.repeat) drop(); return; }
   if ((!G || !round || board() !== 'globe') || !d && !'+=-'.includes(e.key)) return;
   e.preventDefault(); cam.move = null;
   if (!d) return zoom(e.key === '-' ? 1 / 1.3 : 1.3);

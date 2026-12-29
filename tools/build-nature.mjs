@@ -28,15 +28,15 @@ function crossed(kind, shapes) {
 }
 const out = [];
 for (const row of fs.readFileSync(here('tools/nature.txt'), 'utf8').split('\n').filter(l => l && l[0] !== '#')) {
-  const [id, kind, name, source, countries, fact] = row.split(' | ').map(x => x.trim()), [, near] = source.match(/@(-?[\d.]+,-?[\d.]+)/) ?? [], [, cut] = source.match(/!(-?[\d.]+(?:,-?[\d.]+){3})/) ?? [];
+  const [id, type, name, source, countries, fact] = row.split(' | ').map(x => x.trim()), [, near] = source.match(/@(-?[\d.]+,-?[\d.]+)/) ?? [], cuts = [...source.matchAll(/!(-?[\d.]+(?:,-?[\d.]+){3})/g)].map(m => m[1].split(',').map(Number)), kind = type[0];
   const names = source.split('+').map(n => n.replace(/[@!].*/, '')), said = countries.split(' '), shown = said.filter(c => c[0] !== '~'), all = said.map(c => c.replace('~', '')); for (const c of all) if (!ids.has(c)) throw new Error(`${id}: no country ${c}`);
   let found = (kind === 'r' ? lines : areas.filter(f => /mtn|Plateau/.test(of(f, 'featurecla')))).filter(f => names.includes(of(f, 'name')) || names.includes(of(f, 'name_en')));
   if (near) found = found.filter(f => d3.geoDistance(d3.geoCentroid(f), near.split(',').map(Number)) * KM < 1500); if (!found.length) throw new Error('nothing for ' + id);
   let shapes = found.flatMap(f => kind === 'r' ? parts(f.geometry, 'LineString').map(l => l.map(p => p.slice(0, 2))) : parts(f.geometry, 'Polygon').map(p => p.slice(0, 1).map(l => l.map(q => q.slice(0, 2)))));
-  if (cut) { const [w, s, e, n] = cut.split(',').map(Number), inside = p => p[0] > w && p[0] < e && p[1] > s && p[1] < n; shapes = shapes.flatMap(l => { const runs = [[]]; for (const p of l) inside(p) ? runs.at(-1).length && runs.push([]) : runs.at(-1).push(p); return runs.filter(x => x.length > 1); }); }
+  for (const [w, s, e, n] of cuts) { const inside = p => p[0] > w && p[0] < e && p[1] > s && p[1] < n; shapes = shapes.flatMap(l => { const runs = [[]]; for (const p of l) inside(p) ? runs.at(-1).length && runs.push([]) : runs.at(-1).push(p); return runs.filter(x => x.length > 1); }); }
   const map = crossed(kind, shapes), more = map.filter(c => !all.includes(c)), less = shown.filter(c => !map.includes(c)); if (more.length || less.length) console.log(id.padEnd(16), more.length ? 'only on the map: ' + more.join(' ') : '', less.length ? 'only by hand: ' + less.join(' ') : '');
   const lean = kind === 'r' ? shapes.map(l => simpler(l, .06)) : shapes.flatMap(p => p.map(l => { const half = l.length >> 1; return [...simpler(l.slice(0, half + 1), .08).slice(0, -1), ...simpler(l.slice(half), .08)]; })).filter(l => l.length > 3);
-  out.push({id, kind, name, ids: shown, also: all.filter(c => !shown.includes(c)), fact, line: lean.filter(l => kind === 'm' || l.length > 1).map(pack)});
+  out.push({id, kind, ...type[1] === '*' && {placed: true}, name, ids: shown, also: all.filter(c => !shown.includes(c)), fact, line: lean.filter(l => kind === 'm' || l.length > 1).map(pack)});
 }
 fs.writeFileSync(here('site/nature.js'), `// Rivers ('r') and mountain ranges ('m'), best known first within each kind. Made by tools/build-nature.mjs from tools/nature.txt and Natural Earth\n// (public domain). \`line\` holds the course or outline in hundredths of a degree, each point as the step from the one before.\nexport const NATURE = [\n${out.map(x => JSON.stringify(x)).join(',\n')}\n];\n`);
 console.log(out.filter(x => x.kind === 'r').length, 'rivers,', out.filter(x => x.kind === 'm').length, 'ranges,', fs.statSync(here('site/nature.js')).size, 'bytes');
